@@ -1,0 +1,55 @@
+{
+  "name": "ur-guru-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
+  },
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve web --port 4200",
+    "start:web": "ng serve web --port 4200",
+    "start:admin": "ng serve admin --port 4201",
+    "build": "npm run build:web && npm run build:admin",
+    "build:web": "ng build web",
+    "build:admin": "ng build admin",
+    "test": "npm run test:web && npm run test:admin",
+    "test:web": "ng test web --watch=false",
+    "test:admin": "ng test admin --watch=false",
+    "format": "prettier --write .",
+    "check:structure": "node scripts/check-workspace.mjs"
+  },
+  "dependencies": {
+    "@angular/animations": "~20.3.0",
+    "@angular/common": "~20.3.0",
+    "@angular/compiler": "~20.3.0",
+    "@angular/core": "~20.3.0",
+    "@angular/forms": "~20.3.0",
+    "@angular/platform-browser": "~20.3.0",
+    "@angular/router": "~20.3.0",
+    "@angular/cdk": "~20.3.0",
+    "@angular/material": "~20.3.0",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.8.1",
+    "zone.js": "~0.15.1",
+    "livekit-client": "^2.15.0",
+    "chart.js": "^4.5.0",
+    "katex": "^0.16.22",
+    "@jsverse/transloco": "^7.6.1",
+    "lucide-angular": "0.543.0"
+  },
+  "devDependencies": {
+    "@angular/build": "~20.3.0",
+    "@angular/cli": "~20.3.0",
+    "@angular/compiler-cli": "~20.3.0",
+    "typescript": "~5.9.2",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/postcss": "^4.1.0",
+    "postcss": "^8.5.0",
+    "@types/katex": "^0.16.7",
+    "vitest": "^3.2.0",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.6.0",
+    "@types/node": "^22.0.0"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "baseUrl": ".",
+    "paths": {
+      "@ur/core/*": [
+        "libs/core/src/*"
+      ],
+      "@ur/api/*": [
+        "libs/api-client/src/*"
+      ],
+      "@ur/ui/*": [
+        "libs/shared-ui/src/*"
+      ],
+      "@ur/models/*": [
+        "libs/models/src/*"
+      ],
+      "@ur/integrations/*": [
+        "libs/integrations/src/*"
+      ]
+    }
+  },
+  "angularCompilerOptions": {
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  }
+}

@@ -1,0 +1,1 @@
+Use backend-created, signed checkout parameters and the official PayHere hosted checkout. Do not add a merchant secret or trust browser success callbacks. Verify payment status with backend before granting access. Provider policy remains subject to BRD sign-off. No fake checkout included.

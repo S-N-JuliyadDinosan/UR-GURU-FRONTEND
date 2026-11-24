@@ -1,0 +1,7 @@
+import { Routes } from '@angular/router';
+import { roleGuard } from '@ur/core/guards/role.guard';
+export const routes:Routes=[
+{path:'',pathMatch:'full',redirectTo:'login'},
+{path:'login',loadComponent:()=>import('./features/auth/login.component').then(m=>m.LoginComponent)},
+{path:'admin',canActivate:[roleGuard('admin','academic-reviewer','finance-reviewer','operations')],canActivateChild:[roleGuard('admin','academic-reviewer','finance-reviewer','operations')],loadComponent:()=>import('./features/admin/layout.component').then(m=>m.LayoutComponent),loadChildren:()=>import('./features/admin/admin.routes').then(m=>m.routes)},
+{path:'**',redirectTo:'login'}];
