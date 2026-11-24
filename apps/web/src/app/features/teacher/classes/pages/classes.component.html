@@ -1,0 +1,76 @@
+@if (step() === 'create' || ((step() === 'resources' || step() === 'review') && !saved)) {
+  <h1>Create New Subject</h1>
+  <form ngNativeValidate (ngSubmit)="save()" class="card grid">
+    <label>Subject Title<input name="title" [(ngModel)]="draft.title" required></label>
+    <label>Grade<select name="grade" [(ngModel)]="draft.grade" required>
+      <option value="">Select grade</option><option>Grade 12</option><option>Grade 13</option>
+    </select></label>
+    <label>A/L Stream<select name="stream" [(ngModel)]="draft.stream" (change)="draft.subject = ''" required>
+      <option value="">Select stream</option>
+      @for (stream of streams; track stream.name) { <option>{{ stream.name }}</option> }
+    </select></label>
+    <label>Subject<select name="subject" [(ngModel)]="draft.subject" required>
+      <option value="">Select subject</option>
+      @for (stream of streams; track stream.name) {
+        @if (stream.name === draft.stream) {
+          @for (subject of stream.subjects; track subject) { <option>{{ subject }}</option> }
+        }
+      }
+    </select></label>
+    <label>Teaching Medium<select name="medium" [(ngModel)]="draft.medium" required>
+      <option value="">Select medium</option><option>Tamil</option><option>Sinhala</option><option>English</option>
+    </select></label>
+    <label>Subject Description<textarea name="description" [(ngModel)]="draft.description" required></textarea></label>
+    <label>Maximum Students ({{ draft.capacity }})<input type="range" min="10" max="30" name="capacity" [(ngModel)]="draft.capacity"></label>
+    <label>Subject Fee (LKR)<input type="number" min="0" step="0.01" name="price" [(ngModel)]="draft.price" required></label>
+    <label>Billing Type<select name="billing" [(ngModel)]="draft.billing"><option>Per Subject</option><option>Per Month</option><option>Per Session</option></select></label>
+    <label>Class Date<input type="date" name="date" [(ngModel)]="draft.date" required></label>
+    <label>Start Time<input type="time" name="time" [(ngModel)]="draft.time" required></label>
+    <label>Duration (Minutes)<input type="number" min="1" name="duration" [(ngModel)]="draft.duration" required></label>
+    <div class="actions"><button>Save &amp; Continue →</button><a routerLink="/teacher/classes">Back to Subjects</a></div>
+  </form>
+} @else if (step() === 'resources') {
+  <h1>Learning Resources</h1>
+  <section class="card">
+    <h2>Learning Materials</h2>
+    <label>Learning Resource<input #picker type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="selectFile(picker)"></label>
+    <p>PDF, JPG or PNG · up to 5 MB</p>
+    @if (fileError) { <p role="alert">{{ fileError }}</p> }
+    @if (resource) { <a [href]="previewUrl" target="_blank" rel="noopener">Preview {{ resource.name }}</a> }
+    <div class="actions">
+      <a class="primary" routerLink="/teacher/classes" [queryParams]="{ step: 'review' }">Review Subject →</a>
+      <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">Edit Subject</a>
+    </div>
+  </section>
+} @else if (step() === 'review') {
+  <h1>Subject Preview &amp; Publish</h1>
+  <section class="card">
+    <h2>{{ draft.title }}</h2>
+    <p>{{ draft.grade }} · {{ draft.subject }} · {{ draft.medium }}</p>
+    <p>{{ draft.description }}</p>
+    <dl>
+      <dt>Subject Price</dt><dd>LKR {{ draft.price }} · {{ draft.billing }}</dd>
+      <dt>Maximum Students</dt><dd>{{ draft.capacity }}</dd>
+      <dt>Class Schedule</dt><dd>{{ draft.date }} · {{ draft.time }} · {{ draft.duration }} minutes</dd>
+      @if (resource) { <dt>Learning Resource</dt><dd>{{ resource.name }}</dd> }
+    </dl>
+    <h2>Publishing Checklist</h2>
+    <p>Subject details, pricing and student limit entered. Publishing requires tutor verification and subject approval.</p>
+    <p>Live submission is currently unavailable.</p>
+    <div class="actions"><button disabled>Submit for Review</button>
+      <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">Edit Subject</a>
+      <a routerLink="/teacher/classes">Back to Subjects</a></div>
+  </section>
+} @else {
+  <h1>Subjects &amp; Classes</h1>
+  <section class="card">
+    <h2>My Subjects</h2>
+    @if (saved) { <p>{{ draft.title }} · Draft</p> } @else { <p>No subject draft yet.</p> }
+    <a class="primary" routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">{{ saved ? 'Edit Subject' : 'Create Subject' }} →</a>
+  </section>
+  <section class="card">
+    <h2>Class Schedule</h2>
+    @if (saved) { <p>{{ draft.title }} · {{ draft.date }} · {{ draft.time }} · {{ draft.duration }} minutes · Draft</p> }
+    <a routerLink="/teacher/schedule">View Today’s Schedule</a>
+  </section>
+}

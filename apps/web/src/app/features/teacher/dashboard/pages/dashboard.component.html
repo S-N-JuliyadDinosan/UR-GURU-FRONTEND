@@ -65,6 +65,7 @@
     <section class="dashboard-card">
       <h2>My Subjects</h2>
       <p>Published subjects will appear here when available.</p>
+      <a class="dashboard-link" routerLink="/teacher/classes">Manage Subjects &amp; Classes</a>
     </section>
     <section class="dashboard-card">
       <h2>Today’s Classes</h2>
@@ -92,7 +93,7 @@
   <div class="action-grid">
     @for (action of actions; track action.label) {
       @if (action.route) {
-        <a class="action-tile" [routerLink]="action.route">
+        <a class="action-tile" [routerLink]="action.route" [queryParams]="action.query">
           <span class="tile-icon" aria-hidden="true">{{ action.icon }}</span>
           <strong>{{ action.label }}</strong>
           <small>{{ action.description }}</small>

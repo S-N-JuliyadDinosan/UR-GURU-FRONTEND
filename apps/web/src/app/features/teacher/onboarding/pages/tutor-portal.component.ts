@@ -1,3 +1,4 @@
+import { teachingStreams } from '../../teaching-streams';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -51,10 +52,7 @@ export class TutorPortalComponent {
   );
   protected readonly registrationSteps = [1, 2, 3, 4, 5, 6, 7];
   protected readonly languages = ['Tamil', 'Sinhala', 'English'];
-  protected readonly teachingStreams = [
-    { name: 'Physical Science (Maths)', subjects: ['Combined Mathematics', 'Chemistry', 'Physics'] },
-    { name: 'Biological Science (Bio)', subjects: ['Biology', 'Chemistry', 'Physics'] },
-  ];
+  protected readonly teachingStreams = teachingStreams;
   private readonly teachingStreamName = linkedSignal({
     source: this.registrationStep,
     computation: () => '',

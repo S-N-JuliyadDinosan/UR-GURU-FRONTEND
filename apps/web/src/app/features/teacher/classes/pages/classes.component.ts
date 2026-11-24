@@ -1,4 +1,56 @@
-import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-teacher-classes',imports:[FeaturePageComponent],template:`<ur-feature-page title="Classes" owner="DEV 5" release="R1" requirement="BR-05" description="Manage approved class offerings." />`})
-export class ClassesPageComponent {}
+import { Component, computed, inject, OnDestroy } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { teachingStreams } from '../../teaching-streams';
+
+@Component({
+  selector: 'ur-teacher-classes',
+  imports: [FormsModule, RouterLink],
+  templateUrl: './classes.component.html',
+  styleUrl: './classes.component.css',
+})
+export class ClassesPageComponent implements OnDestroy {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
+  protected readonly step = computed(() => this.params().get('step'));
+  protected readonly streams = teachingStreams;
+  protected draft = {
+    title: '', grade: '', stream: '', subject: '', medium: '', description: '',
+    capacity: 20, price: null as number | null, billing: 'Per Month', date: '', time: '', duration: 60,
+  };
+  protected saved = false;
+  protected resource?: File;
+  protected previewUrl = '';
+  protected fileError = '';
+
+  protected save(): void {
+    this.saved = true;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { step: 'resources' } });
+  }
+
+  protected selectFile(input: HTMLInputElement): void {
+    this.clearPreview();
+    const file = input.files?.[0];
+    this.fileError = '';
+    this.resource = undefined;
+    if (!file) return;
+    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      this.fileError = 'Choose a PDF, JPG or PNG file up to 5 MB.';
+      input.value = '';
+      return;
+    }
+    this.resource = file;
+    this.previewUrl = URL.createObjectURL(file);
+  }
+
+  ngOnDestroy(): void {
+    this.clearPreview();
+  }
+
+  private clearPreview(): void {
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+    this.previewUrl = '';
+  }
+}

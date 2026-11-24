@@ -23,7 +23,7 @@ export class DashboardPageComponent {
     { icon: '💰', label: 'Monthly Earnings', description: 'Current month' },
   ];
   protected readonly actions = [
-    { icon: '📚', label: 'Create Subject', description: 'Start a new subject' },
+    { icon: '📚', label: 'Create Subject', description: 'Start a new subject', route: '/teacher/classes', query: { step: 'create' } },
     { icon: '📝', label: 'Create Assessment', description: 'Open the XACT paper builder', route: '/teacher/xact' },
     { icon: '👥', label: 'My Students', description: 'Review student progress' },
     { icon: '💰', label: 'View Earnings', description: 'Track income and payouts', route: '/teacher/earnings' },
