@@ -1,0 +1,12 @@
+<header>
+  <h1>Notifications</h1>
+  <a routerLink="/teacher/dashboard">Back to Dashboard</a>
+</header>
+
+<section aria-labelledby="notification-heading">
+  <h2 id="notification-heading">Tutor updates</h2>
+  <p>Live notifications are currently unavailable.</p>
+  <a routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">
+    View Tutor Verification Status
+  </a>
+</section>

@@ -2,6 +2,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { SessionService } from '@ur/core/auth/session.service';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { Eye, EyeOff, LucideAngularModule } from 'lucide-angular';
 
 @Component({
@@ -13,6 +15,9 @@ import { Eye, EyeOff, LucideAngularModule } from 'lucide-angular';
 })
 export class TutorPortalComponent {
   private readonly router = inject(Router);
+  private readonly session = inject(SessionService);
+  private readonly settings = inject(APP_SETTINGS);
+  protected readonly dashboardPreviewEnabled = this.settings.previewEnabled && !this.settings.production;
   private readonly queryParams = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   private readonly registrationPages = [
     { route: 'register', heading: 'Tutor Registration' },
@@ -24,6 +29,15 @@ export class TutorPortalComponent {
     { route: 'review-application', heading: 'Review Application' },
   ];
   protected readonly showingWelcome = computed(() => this.queryParams().get('step') === 'welcome');
+  private readonly verificationPages = [
+    { route: 'verification-status', heading: 'Verification Status', back: 'review-application' },
+    { route: 'submitted-documents', heading: 'Submitted Documents', back: 'verification-status' },
+    { route: 'verification-feedback', heading: 'Verification Feedback', back: 'verification-status' },
+    { route: 'resubmit-documents', heading: 'Resubmit Documents', back: 'verification-status' },
+  ];
+  protected readonly verificationPage = computed(
+    () => this.verificationPages.find(({ route }) => route === this.queryParams().get('step')),
+  );
   protected readonly registrationStep = computed(
     () => this.registrationPages.findIndex(({ route }) => route === this.queryParams().get('step')) + 1,
   );
@@ -31,7 +45,9 @@ export class TutorPortalComponent {
     () => this.registrationPages[this.registrationStep() - 1]?.heading,
   );
   protected readonly previousStep = computed(
-    () => this.registrationPages[this.registrationStep() - 2]?.route ?? 'welcome',
+    () => this.verificationPage()?.back
+      ?? this.registrationPages[this.registrationStep() - 2]?.route
+      ?? 'welcome',
   );
   protected readonly registrationSteps = [1, 2, 3, 4, 5, 6, 7];
   protected readonly languages = ['Tamil', 'Sinhala', 'English'];
@@ -59,6 +75,12 @@ export class TutorPortalComponent {
   protected readonly otpSlots = [1, 2, 3, 4, 5, 6];
   protected readonly eyeIcon = Eye;
   protected readonly eyeOffIcon = EyeOff;
+
+  protected previewDashboard(): void {
+    if (!this.dashboardPreviewEnabled) return;
+    if (!this.session.current()) this.session.enterPreview('teacher');
+    void this.router.navigate(['/teacher/dashboard']);
+  }
   protected applicationSummary = { tutor: '', grades: '', subjects: '', qualification: '' };
 
   protected startApplication(): void {

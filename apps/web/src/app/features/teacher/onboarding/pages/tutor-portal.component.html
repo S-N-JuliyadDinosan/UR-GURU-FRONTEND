@@ -6,7 +6,7 @@
       <span aria-hidden="true">‹</span>
     </a>
     <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32">
-    <span>{{ registrationStep() ? 'Tutor Registration' : 'Tutor Portal' }}</span>
+    <span>{{ verificationPage()?.heading ?? (registrationStep() ? 'Tutor Registration' : 'Tutor Portal') }}</span>
   </header>
 
   <main class="portal-content" [class.intro-content]="showingWelcome()">
@@ -22,6 +22,87 @@
           </a>
           <a class="cancel-link" routerLink="/teacher/portal">I already have an account</a>
         </div>
+      </section>
+    } @else if (verificationPage()?.route === 'verification-status') {
+      <section class="portal-panel" aria-labelledby="verification-heading">
+        <span class="verification-badge">Draft</span>
+        <h1 id="verification-heading">Application Draft</h1>
+        <p class="portal-status">Submit your tutor application to start verification.</p>
+        <p class="portal-status">Application submission is currently unavailable.</p>
+        <div class="form-actions">
+          <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'review-application' }">
+            Review Application →
+          </a>
+          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'submitted-documents' }">
+            View Submitted Documents
+          </a>
+          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verification-feedback' }">
+            Read Feedback
+          </a>
+          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'resubmit-documents' }">
+            Resubmit Documents
+          </a>
+          @if (dashboardPreviewEnabled) {
+            <button class="cancel-link" type="button" (click)="previewDashboard()">
+              Preview Tutor Dashboard
+            </button>
+          }
+        </div>
+      </section>
+    } @else if (verificationPage()?.route === 'submitted-documents') {
+      <section class="portal-panel" aria-labelledby="submitted-documents-heading">
+        <h1 id="submitted-documents-heading">Submitted Documents</h1>
+        <p class="portal-status">Your application is still a draft.</p>
+        <dl class="application-summary">
+          <dt>Qualification Certificate</dt>
+          <dd>Not submitted</dd>
+          <dt>NIC Front</dt>
+          <dd>Not submitted</dd>
+          <dt>NIC Back</dt>
+          <dd>Not submitted</dd>
+        </dl>
+        <div class="form-actions">
+          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'resubmit-documents' }">
+            Resubmit Documents
+          </a>
+          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
+            Back to Verification Status
+          </a>
+        </div>
+      </section>
+    } @else if (verificationPage()?.route === 'verification-feedback') {
+      <section class="portal-panel" aria-labelledby="feedback-heading">
+        <h1 id="feedback-heading">Verification Feedback</h1>
+        <p class="portal-status">No administrator feedback yet. Your application is still a draft.</p>
+        <div class="form-actions">
+          <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'resubmit-documents' }">
+            Resubmit Documents →
+          </a>
+          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
+            Back to Verification Status
+          </a>
+        </div>
+      </section>
+    } @else if (verificationPage()?.route === 'resubmit-documents') {
+      <section class="portal-panel" aria-labelledby="resubmit-heading">
+        <h1 id="resubmit-heading">Resubmit Documents</h1>
+        <p class="portal-status" id="resubmit-status">
+          Document resubmission is currently unavailable. Use a sample file to try the file picker.
+        </p>
+        <form aria-describedby="resubmit-status" (submit)="$event.preventDefault()">
+          <div class="portal-field">
+            <label for="replacement-document">Replacement Document</label>
+            <input id="replacement-document" type="file" accept=".pdf,.jpg,.jpeg,.png"
+              aria-describedby="replacement-document-hint" required>
+            <small id="replacement-document-hint">PDF, JPG or PNG · maximum 5 MB</small>
+          </div>
+          <div class="form-actions">
+            <button class="access-primary" type="submit" disabled>Save Document →</button>
+            <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
+              Cancel
+            </a>
+          </div>
+        </form>
       </section>
     } @else if (registrationStep()) {
       <section aria-labelledby="registration-heading">
@@ -53,6 +134,9 @@
               <button class="access-primary" type="button" disabled>Submit Application →</button>
               <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'teaching-preferences' }">
                 Edit Details
+              </a>
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">
+                View Verification Status
               </a>
             </div>
           </div>

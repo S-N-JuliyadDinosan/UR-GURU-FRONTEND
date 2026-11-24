@@ -37,3 +37,95 @@
   outline: 3px solid #75baff;
   outline-offset: 2px;
 }
+
+.tutor-workspace {
+  --portal-accent: #0d47ff;
+
+  .shell {
+    grid-template-columns: 218px minmax(0, 1fr);
+    background: #f3f9ff;
+    color: #07173f;
+  }
+
+  .sidebar {
+    padding: 22px 14px;
+    background: #111c40;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+  }
+
+  .portal-brand-logo {
+    flex: 0 0 auto;
+    border-radius: 10px;
+    background: #fff;
+    object-fit: contain;
+  }
+
+  .sidebar > p {
+    margin: 6px 0 0;
+    color: #bbd6ff;
+    font-size: 13px;
+  }
+
+  .nav a {
+    color: #dfeaff;
+  }
+
+  .nav a.active,
+  .nav a:hover {
+    background: #214b99;
+    color: #fff;
+  }
+
+  .content {
+    padding: clamp(16px, 3vw, 30px);
+  }
+
+  .topbar {
+    padding-bottom: 14px;
+    border-bottom: 1px solid #d9e7f7;
+    margin-bottom: 14px;
+  }
+
+  .topbar .actions {
+    align-items: center;
+    margin: 0;
+  }
+
+  .topbar .eyebrow {
+    color: #0733d8;
+  }
+
+  .btn.secondary {
+    border: 1px solid #b7d3f5;
+    background: #fff;
+    color: #0733d8;
+  }
+
+  .notice {
+    border: 1px solid #c4defa;
+    border-radius: 12px;
+    background: #eaf4ff;
+    color: #24456d;
+    font-size: 13px;
+  }
+
+  :focus-visible {
+    outline-color: #75baff;
+  }
+}
+
+@media (max-width: 760px) {
+  .tutor-workspace .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tutor-workspace .sidebar {
+    min-width: 0;
+  }
+}

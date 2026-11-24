@@ -1,0 +1,109 @@
+@if (page === 'schedule') {
+  <header class="page-heading">
+    <h1>Today’s Schedule</h1>
+    <a class="dashboard-link" routerLink="/teacher/dashboard">Back to Dashboard</a>
+  </header>
+  <section class="dashboard-card" aria-labelledby="scheduled-classes">
+    <h2 id="scheduled-classes">Scheduled Classes</h2>
+    @if (previewRole() === 'teacher') {
+      <p>Sample schedule for the development preview.</p>
+      <ul class="schedule-list">
+        @for (lesson of sampleClasses; track lesson.title) {
+          <li>
+            <span class="tile-icon" aria-hidden="true">🕒</span>
+            <div>
+              <h3>{{ lesson.title }}</h3>
+              <p>{{ lesson.time }} · {{ lesson.minutes }} minutes · {{ lesson.students }} students</p>
+            </div>
+            <span class="schedule-status">Scheduled</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>Class schedule data is currently unavailable.</p>
+    }
+  </section>
+} @else if (page === 'quick-actions') {
+  <header class="page-heading">
+    <h1>Quick Actions</h1>
+    <a class="dashboard-link" routerLink="/teacher/dashboard">Back to Dashboard</a>
+  </header>
+  <ng-container *ngTemplateOutlet="actionCards"></ng-container>
+} @else {
+  <header class="page-heading">
+    <h1>Tutor Dashboard</h1>
+    <a class="dashboard-link" routerLink="/teacher/notifications">Notifications</a>
+  </header>
+
+  <section class="dashboard-hero" aria-labelledby="welcome-heading">
+    <div>
+      <h2 id="welcome-heading">Welcome back, Tutor</h2>
+      <p>Complete tutor verification to start teaching.</p>
+      <a class="dashboard-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">
+        View Verification Status
+      </a>
+    </div>
+    <span aria-hidden="true">🎓</span>
+  </section>
+
+  <section class="dashboard-section" aria-labelledby="overview-heading">
+    <h2 id="overview-heading">My Teaching Overview</h2>
+    <div class="metrics">
+      @for (metric of metrics; track metric.label) {
+        <article class="dashboard-card metric">
+          <span class="tile-icon" aria-hidden="true">{{ metric.icon }}</span>
+          <h3>{{ metric.label }}</h3>
+          <strong aria-label="Unavailable">—</strong>
+          <p>{{ metric.description }}</p>
+        </article>
+      }
+    </div>
+    <p class="dashboard-note">Teaching metrics are currently unavailable.</p>
+  </section>
+
+  <div class="dashboard-columns">
+    <section class="dashboard-card">
+      <h2>My Subjects</h2>
+      <p>Published subjects will appear here when available.</p>
+    </section>
+    <section class="dashboard-card">
+      <h2>Today’s Classes</h2>
+      <p>Class schedule data is currently unavailable.</p>
+      <a class="dashboard-link" routerLink="/teacher/schedule">View Schedule</a>
+    </section>
+    <section class="dashboard-card">
+      <div class="card-heading">
+        <h2>Quick Actions</h2>
+        <a class="dashboard-link" routerLink="/teacher/quick-actions">All Actions</a>
+      </div>
+      <ng-container *ngTemplateOutlet="actionCards"></ng-container>
+    </section>
+    <section class="dashboard-card">
+      <h2>Student Activity</h2>
+      <p>Recent assessments, enrollments, and messages will appear here when available.</p>
+      <h2>Earnings Summary</h2>
+      <p>Earnings data is currently unavailable.</p>
+      <a class="dashboard-link" routerLink="/teacher/earnings">View Earnings</a>
+    </section>
+  </div>
+}
+
+<ng-template #actionCards>
+  <div class="action-grid">
+    @for (action of actions; track action.label) {
+      @if (action.route) {
+        <a class="action-tile" [routerLink]="action.route">
+          <span class="tile-icon" aria-hidden="true">{{ action.icon }}</span>
+          <strong>{{ action.label }}</strong>
+          <small>{{ action.description }}</small>
+        </a>
+      } @else {
+        <button class="action-tile" type="button" disabled>
+          <span class="tile-icon" aria-hidden="true">{{ action.icon }}</span>
+          <strong>{{ action.label }}</strong>
+          <small>Currently unavailable</small>
+        </button>
+      }
+    }
+  </div>
+</ng-template>

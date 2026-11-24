@@ -5,12 +5,14 @@ import { SessionService } from '@ur/core/auth/session.service';
 import { PortalRole } from '@ur/models/session';
 export interface NavItem { path:string; label:string; roles:PortalRole[]; }
 @Component({selector:'ur-portal-shell',imports:[RouterLink,RouterLinkActive,RouterOutlet],template:`
-<div class="shell"><aside class="sidebar"><div class="brand">UR GURU</div><p>{{title()}}</p>
+<div class="shell"><aside class="sidebar"><div class="brand">
+@if (brandLogo(); as logo) { <img class="portal-brand-logo" [src]="logo" alt="" width="40" height="40"> }
+<span>UR GURU</span></div><p>{{title()}}</p>
 <nav class="nav" aria-label="Portal navigation">@for(item of visible(); track item.path){<a [routerLink]="basePath()+'/'+item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{item.label}}</a>}</nav></aside>
 <main class="content"><header class="topbar"><span class="eyebrow">{{title()}}</span><div class="actions"><label>Language <select #lang (change)="setLanguage(lang.value)"><option value="en">English</option><option value="ta">தமிழ்</option><option value="si">සිංහල</option></select></label><button class="btn secondary" (click)="leave()">Exit session</button></div></header>
 @if(session.previewRole()){<div class="notice">Development preview only · no backend login or privileges.</div>}<router-outlet /></main></div>`})
 export class PortalShellComponent {
- title=input.required<string>(); basePath=input.required<string>(); items=input.required<NavItem[]>();
+ title=input.required<string>(); basePath=input.required<string>(); items=input.required<NavItem[]>(); brandLogo=input<string>();
  readonly session=inject(SessionService); private router=inject(Router); private i18n=inject(TranslocoService);
  readonly visible=computed(()=>this.items().filter(i=>this.session.hasRole(i.roles)));
  setLanguage(lang:string){ if(['en','ta','si'].includes(lang)) {this.i18n.setActiveLang(lang); document.documentElement.lang=lang;} }
