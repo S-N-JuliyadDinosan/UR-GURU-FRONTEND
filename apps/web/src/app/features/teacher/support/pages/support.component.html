@@ -1,0 +1,69 @@
+@if (notice()) { <p class="status" role="status">{{ notice() }}</p> }
+@if (page()) { <a routerLink="/teacher/settings" (click)="notice.set('')">← Settings Dashboard</a> }
+@switch (page()) {
+  @case ('security') {
+    <h1>Account &amp; Security</h1>
+    <form class="card" (submit)="checkPassword($event, password, confirmation)">
+      <p>Try the form with sample passwords. Password updates are currently unavailable.</p>
+      <label>Current Password<input type="password" autocomplete="off" required></label>
+      <label>New Password<input #password type="password" autocomplete="new-password" required
+        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}" aria-describedby="rules"></label>
+      <small id="rules">Use at least 8 characters, including uppercase, lowercase, a number and a symbol.</small>
+      <label>Confirm New Password<input #confirmation type="password" autocomplete="new-password" required></label>
+      <div class="links"><button>Update Password</button><a routerLink="/teacher/settings">Cancel</a></div>
+    </form>
+  }
+  @case ('preferences') {
+    <h1>Language &amp; Preferences</h1>
+    <form class="card" (submit)="savePreferences($event, language.value)">
+      <label>Preferred Language<select #language [value]="languages.getActiveLang()">
+        <option value="en">English</option><option value="ta">Tamil</option><option value="si">Sinhala</option>
+      </select></label>
+      <label>Timezone<select><option>Asia/Colombo</option></select></label>
+      <div class="links"><button>Save Preferences</button><a routerLink="/teacher/settings">Cancel</a></div>
+    </form>
+  }
+  @case ('help') {
+    <h1>Help &amp; Support</h1>
+    <div class="grid"><section class="card faq">
+      <h2>Frequently Asked Questions</h2>
+      <a routerLink="/teacher/portal" [queryParams]="{step:'verification-status'}">How do I verify my profile?</a>
+      <p>Review the documents and status of your tutor application.</p>
+      <a routerLink="/teacher/classes" [queryParams]="{step:'create'}">How do I create a subject?</a>
+      <p>Enter subject details, add learning resources and review your subject.</p>
+      <a routerLink="/teacher/earnings">Where can I see earnings?</a>
+      <p>Open Earnings to view your summary and transaction history.</p>
+    </section><section class="card">
+      <h2>Need more help?</h2><p>Use the support form to describe an issue.</p>
+      <a routerLink="/teacher/settings" [queryParams]="{step:'report'}" (click)="notice.set('')">Report a Problem</a>
+      @if (report(); as item) { <h3>Latest demo report</h3><strong>{{ item.title }}</strong><p>{{ item.category }} · {{ item.description }}</p> }
+    </section></div>
+  }
+  @case ('report') {
+    <h1>Report a Problem</h1>
+    <form #form class="card" (submit)="submitReport($event, form)">
+      <p>Preview reports stay in this session. Live support ticket delivery is unavailable.</p>
+      <label>Issue Title<input name="title" placeholder="Briefly describe the problem" pattern=".*\S.*" required></label>
+      <label>Issue Category<select name="category" required><option value="">Select category</option>
+        <option>Account</option><option>Subject</option><option>Live Class</option><option>Payment</option><option>Other</option>
+      </select></label>
+      <label>Description<textarea name="description" rows="4" placeholder="Explain what happened" required></textarea></label>
+      <div class="links"><button>Submit Demo Report</button><a routerLink="/teacher/settings" [queryParams]="{step:'help'}">Cancel</a></div>
+    </form>
+  }
+  @default {
+    <h1>Settings Dashboard</h1>
+    <nav class="grid" aria-label="Tutor settings">
+      @for (card of cards; track card.step) {
+        <a class="card tile" routerLink="/teacher/settings" [queryParams]="{step:card.step}"
+          (click)="notice.set(''); confirmingLogout.set(false)"><span aria-hidden="true">{{ card.icon }}</span>{{ card.title }}</a>
+      }
+    </nav>
+    @if (confirmingLogout()) {
+      <section class="card"><h2>Log out of the tutor workspace?</h2><div class="links">
+        <button type="button" (click)="logout()">Log out</button>
+        <button class="secondary" type="button" (click)="confirmingLogout.set(false)">Cancel</button>
+      </div></section>
+    } @else { <button class="secondary" type="button" (click)="confirmingLogout.set(true)">Log out →</button> }
+  }
+}

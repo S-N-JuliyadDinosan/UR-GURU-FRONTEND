@@ -17,7 +17,9 @@ export const routes: Routes = [
   {path: 'assignments', title: "UR GURU | Assignments", loadComponent: () => import('./assignments/pages/assignments.component').then(m => m.AssignmentsPageComponent)},
   {path: 'xact-reports', title: "UR GURU | XACT reports", loadComponent: () => import('./xact-reports/pages/xact-reports.component').then(m => m.XactReportsPageComponent)},
   {path: 'explanation-videos', title: "UR GURU | Explanation videos", loadComponent: () => import('./explanation-videos/pages/explanation-videos.component').then(m => m.ExplanationVideosPageComponent)},
+  {path: 'inbox', title: 'UR GURU | Tutor Inbox', loadComponent: () => import('./inbox/pages/inbox.component').then(m => m.InboxComponent)},
   {path: 'notifications', title: "UR GURU | Notifications", loadComponent: () => import('./notifications/pages/notifications.component').then(m => m.NotificationsPageComponent)},
-  {path: 'support', title: "UR GURU | Help & safety", loadComponent: () => import('./support/pages/support.component').then(m => m.SupportPageComponent)},
+  {path: 'settings', title: 'UR GURU | Tutor Settings', loadComponent: () => import('./support/pages/support.component').then(m => m.SupportPageComponent)},
+  {path: 'support', data: { step: 'help' }, title: "UR GURU | Help & safety", loadComponent: () => import('./support/pages/support.component').then(m => m.SupportPageComponent)},
   {path:"**",redirectTo:"dashboard"},
 ];

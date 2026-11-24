@@ -1,0 +1,32 @@
+@if (preview() !== 'teacher') {
+  <h1>Tutor Inbox</h1><p>Live messaging is currently unavailable.</p>
+} @else if (selected(); as thread) {
+  <a routerLink="/teacher/inbox">← Tutor Inbox</a>
+  <section class="card">
+    <h1>Conversation with {{ thread.name }}</h1>
+    <p>Preview messages stay in this browser.</p>
+    <div class="chat" role="log" [attr.aria-label]="'Conversation with ' + thread.name">
+      @if (thread.opening) { <div class="bubble"><strong>{{ thread.name }}</strong><div>{{ thread.opening }}</div></div> }
+      @for (reply of visibleReplies(); track reply.id) {
+        <div class="bubble mine"><strong>Tutor</strong><div>{{ reply.text }}</div></div>
+      } @empty { @if (!thread.opening) { <p>No messages yet.</p> } }
+    </div>
+    <form (submit)="send($event, message)">
+      <label for="message">Message to {{ thread.name }}</label>
+      <textarea #message id="message" rows="2" maxlength="1000" required
+        placeholder="Write a message..." (input)="message.setCustomValidity('')"></textarea>
+      <button type="submit">Send Message</button>
+    </form>
+  </section>
+} @else {
+  <h1>Tutor Inbox</h1>
+  <section class="card">
+    <a class="action" routerLink="/teacher/inbox" [queryParams]="{conversation:'admin'}">Message Admin</a>
+    @for (thread of threads; track thread.id) {
+      <a class="thread" routerLink="/teacher/inbox" [queryParams]="{conversation:thread.id}">
+        <strong>{{ thread.name }}</strong><span>{{ latest(thread.id, thread.opening) }}</span>
+      </a>
+    }
+  </section>
+}
+@if (error()) { <p role="alert">{{ error() }}</p> }

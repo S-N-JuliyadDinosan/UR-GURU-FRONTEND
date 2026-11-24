@@ -7,6 +7,7 @@ export const navigation: NavItem[] = [
       "teacher"
     ]
   },
+  { path: 'inbox', label: 'Tutor Inbox', roles: ['teacher'] },
   { path: 'students', label: 'My Students', roles: ['teacher'] },
   {
     "path": "verification",
@@ -100,8 +101,8 @@ export const navigation: NavItem[] = [
     ]
   },
   {
-    "path": "support",
-    "label": "Help & safety",
+    "path": "settings",
+    "label": "Settings & Support",
     "roles": [
       "teacher"
     ]
