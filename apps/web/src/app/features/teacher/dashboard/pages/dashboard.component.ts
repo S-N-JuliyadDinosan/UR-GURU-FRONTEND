@@ -24,7 +24,7 @@ export class DashboardPageComponent {
   ];
   protected readonly actions = [
     { icon: '📚', label: 'Create Subject', description: 'Start a new subject', route: '/teacher/classes', query: { step: 'create' } },
-    { icon: '📝', label: 'Create Assessment', description: 'Open the XACT paper builder', route: '/teacher/xact' },
+    { icon: '📝', label: 'Create Assessment', description: 'Add a quiz or assignment', route: '/teacher/assignments', query: { step: 'create' } },
     { icon: '👥', label: 'My Students', description: 'Review student progress', route: '/teacher/students' },
     { icon: '💰', label: 'View Earnings', description: 'Track income and payouts', route: '/teacher/earnings' },
   ];
