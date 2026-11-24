@@ -1,0 +1,8 @@
+.classroom { overflow: hidden; border: 1px solid #d9e7f7; border-radius: 16px; background: white; }
+.stage { min-height: 290px; padding: 24px; display: grid; place-content: center; text-align: center; background: #17213f; color: white; overflow-wrap: anywhere; }
+.stage span { font-size: 56px; }
+.stage p { color: #cbd5e1; }
+.controls { padding: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.controls strong { margin-right: auto; padding: 5px 10px; border-radius: 16px; color: #92400e; background: #fff3df; font-size: 12px; }
+.controls button, .controls a { padding: 10px; border: 1px solid #bfd1e9; border-radius: 10px; background: white; color: #0733d8; text-decoration: none; }
+.feedback:not(:empty) { margin: 0 16px 16px; }

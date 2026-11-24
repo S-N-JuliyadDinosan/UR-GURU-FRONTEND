@@ -16,6 +16,7 @@
               <p>{{ lesson.time }} · {{ lesson.minutes }} minutes · {{ lesson.students }} students</p>
             </div>
             <span class="schedule-status">Scheduled</span>
+            <a class="dashboard-link" routerLink="/teacher/live-sessions" [queryParams]="{ lesson: lesson.title }">Details</a>
           </li>
         }
       </ul>

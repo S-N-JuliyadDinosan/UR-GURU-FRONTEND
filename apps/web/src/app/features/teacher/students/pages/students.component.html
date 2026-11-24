@@ -1,0 +1,39 @@
+@if (previewRole() === 'teacher' && selected(); as student) {
+  <h1>Student Profile</h1>
+  <a routerLink="/teacher/students">← My Students</a>
+  <section class="card">
+    <small>Enrolled · Sample student</small>
+    <h2>{{ student.name }}</h2>
+    <p>Grade {{ student.grade }} · {{ student.subject }}</p>
+  </section>
+  <section class="card">
+    <h2>Learning Progress</h2>
+    <label>Subject progress · {{ student.progress }}%<progress [value]="student.progress" max="100"></progress></label>
+    <label>Attendance · {{ student.attendance }}%<progress [value]="student.attendance" max="100"></progress></label>
+  </section>
+} @else {
+  <h1>My Students</h1>
+  <a routerLink="/teacher/dashboard">← Dashboard</a>
+  @if (previewRole() === 'teacher') {
+    <section class="card">
+      <p>Sample enrollments for the development preview.</p>
+      <div class="filters">
+        <label>Search students<input #query type="search" [value]="search()" (input)="search.set(query.value)"></label>
+        <label>Subject<select #course [value]="subject()" (change)="subject.set(course.value)">
+          <option value="">All Subjects</option>
+          @for (option of subjects; track option) { <option [value]="option">{{ option }}</option> }
+        </select></label>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Student</th><th>Grade</th><th>Subject</th><th>Attendance</th><th>Progress</th><th>Action</th></tr></thead>
+        <tbody>
+          @for (row of filtered(); track row.id) {
+            <tr><td>{{ row.name }}</td><td>Grade {{ row.grade }}</td><td>{{ row.subject }}</td>
+              <td>{{ row.attendance }}%</td><td>{{ row.progress }}%</td>
+              <td><a routerLink="/teacher/students" [queryParams]="{ student: row.id }" [attr.aria-label]="'View ' + row.name">View</a></td></tr>
+          } @empty { <tr><td colspan="6">No matching students.</td></tr> }
+        </tbody>
+      </table></div>
+    </section>
+  } @else { <p class="card">Enrollment data is currently unavailable.</p> }
+}

@@ -7,6 +7,7 @@ export const navigation: NavItem[] = [
       "teacher"
     ]
   },
+  { path: 'students', label: 'My Students', roles: ['teacher'] },
   {
     "path": "verification",
     "label": "Verification",

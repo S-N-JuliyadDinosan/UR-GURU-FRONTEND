@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 export const routes: Routes = [
   {path:'',pathMatch:'full',redirectTo:'dashboard'},
+  {path: 'students', title: 'UR GURU | My Students', loadComponent: () => import('./students/pages/students.component').then(m => m.StudentsComponent)},
   {path: 'dashboard', title: "UR GURU | Dashboard", loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent)},
   {path: 'quick-actions', title: "UR GURU | Quick Actions", data: { page: 'quick-actions' }, loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent)},
   {path: 'schedule', title: "UR GURU | Today’s Schedule", data: { page: 'schedule' }, loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent)},
