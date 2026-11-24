@@ -1,0 +1,384 @@
+<div class="access-screen">
+  <header class="portal-header">
+    <a class="back-link" [routerLink]="showingWelcome() ? '/login' : '/teacher/portal'"
+      [queryParams]="showingWelcome() ? null : { step: previousStep() }"
+      [attr.aria-label]="showingWelcome() ? 'Back to Welcome' : 'Back'">
+      <span aria-hidden="true">‹</span>
+    </a>
+    <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32">
+    <span>{{ registrationStep() ? 'Tutor Registration' : 'Tutor Portal' }}</span>
+  </header>
+
+  <main class="portal-content" [class.intro-content]="showingWelcome()">
+    @if (showingWelcome()) {
+      <section class="portal-intro" aria-labelledby="intro-heading">
+        <img class="portal-logo" src="branding/ur-guru-logo-clean.png" alt="UR GURU" width="112" height="112">
+        <h1 id="intro-heading">Let’s get teaching</h1>
+        <p>Join UR GURU to teach and inspire learners.</p>
+        <div class="intro-actions">
+          <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'register' }"
+            (click)="startApplication()">
+            Create tutor account →
+          </a>
+          <a class="cancel-link" routerLink="/teacher/portal">I already have an account</a>
+        </div>
+      </section>
+    } @else if (registrationStep()) {
+      <section aria-labelledby="registration-heading">
+        <h1 id="registration-heading">
+          {{ registrationHeading() }}
+        </h1>
+        <ol class="registration-steps" aria-label="Registration steps">
+          @for (step of registrationSteps; track step) {
+            <li [attr.aria-current]="step === registrationStep() ? 'step' : null">{{ step }}</li>
+          }
+        </ol>
+
+        @if (registrationStep() === 7) {
+          <div class="portal-panel">
+            <h2 class="review-title">Review your tutor application</h2>
+            <dl class="application-summary">
+              <dt>Tutor</dt>
+              <dd>{{ applicationSummary.tutor || 'Not entered' }}</dd>
+              <dt>Grades</dt>
+              <dd>{{ applicationSummary.grades || 'Not entered' }}</dd>
+              <dt>Subjects</dt>
+              <dd>{{ applicationSummary.subjects || 'Not entered' }}</dd>
+              <dt>Qualification</dt>
+              <dd>{{ applicationSummary.qualification || 'Not entered' }}</dd>
+            </dl>
+            <p class="portal-status">Admin approval is required before publishing paid subjects.</p>
+            <p class="portal-status">Application submission is currently unavailable.</p>
+            <div class="form-actions">
+              <button class="access-primary" type="button" disabled>Submit Application →</button>
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'teaching-preferences' }">
+                Edit Details
+              </a>
+            </div>
+          </div>
+        } @else if (registrationStep() === 6) {
+          <form class="portal-panel" aria-describedby="qualifications-status"
+            (submit)="reviewApplication($event, qualificationTitle.value)">
+            <p class="portal-status" id="qualifications-status">
+              Use sample details. Only the qualification title appears in the review.
+            </p>
+            <div class="form-grid">
+              <div class="portal-field">
+                <label for="qualification-title">Qualification Title</label>
+                <input #qualificationTitle id="qualification-title" [value]="applicationSummary.qualification"
+                  placeholder="BSc, Diploma, Undergraduate etc." required>
+              </div>
+              <div class="portal-field">
+                <label for="institution">University / Institution</label>
+                <input id="institution" placeholder="Institution name" required>
+              </div>
+              <div class="portal-field">
+                <label for="qualification-status">Qualification Status</label>
+                <select id="qualification-status" required>
+                  <option value="">Select a status</option>
+                  <option>Completed</option>
+                  <option>In Progress</option>
+                </select>
+              </div>
+              <div class="portal-field">
+                <label for="supporting-certificate">Supporting Certificate</label>
+                <input id="supporting-certificate" type="file" accept=".pdf,.jpg,.jpeg,.png"
+                  aria-describedby="certificate-hint">
+                <small id="certificate-hint">PDF, JPG or PNG · maximum 5 MB</small>
+              </div>
+              <div class="portal-field">
+                <label for="teaching-experience">Years of Teaching Experience</label>
+                <input id="teaching-experience" type="number" min="0" step="1" placeholder="0"
+                  aria-describedby="experience-hint" required>
+                <small id="experience-hint">0 is valid for eligible new tutors.</small>
+              </div>
+              <div class="portal-field">
+                <label for="experience-summary">Experience Summary</label>
+                <textarea id="experience-summary" rows="3"
+                  placeholder="Describe your teaching experience" required></textarea>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="access-primary" type="submit">Review Application →</button>
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
+                Cancel
+              </a>
+            </div>
+          </form>
+        } @else if (registrationStep() === 5) {
+          <form #teachingPreferences class="portal-panel" (submit)="$event.preventDefault()">
+            <div class="form-grid">
+              <fieldset class="teaching-options">
+                <legend>Teaching Grades</legend>
+                <p>Select every grade you are qualified to teach.</p>
+                <label class="terms-field">
+                  <input #grade12 type="checkbox" name="grade" value="Grade 12"
+                    (change)="gradesChanged(grade12.checked || grade13.checked)">
+                  Grade 12
+                </label>
+                <label class="terms-field">
+                  <input #grade13 type="checkbox" name="grade" value="Grade 13"
+                    (change)="gradesChanged(grade12.checked || grade13.checked)">
+                  Grade 13
+                </label>
+              </fieldset>
+              @if (grade12.checked || grade13.checked) {
+                <div class="portal-field">
+                  <label for="teaching-stream">A/L Teaching Stream</label>
+                  <select #stream id="teaching-stream" required (change)="selectTeachingStream(stream.value)">
+                    <option value="">Select an A/L stream</option>
+                    @for (option of teachingStreams; track option.name) {
+                      <option [value]="option.name">{{ option.name }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              <fieldset class="teaching-options">
+                <legend>Teaching Subjects</legend>
+                @if (selectedTeachingStream()) {
+                  <p>Select all subjects you can teach for the selected grades.</p>
+                  <div class="subject-options">
+                    @for (subject of teachingSubjects(); track subject.key) {
+                      <label class="terms-field">
+                        <input type="checkbox" name="subject" [value]="subject.name"> {{ subject.name }}
+                      </label>
+                    }
+                  </div>
+                } @else {
+                  <p>{{ grade12.checked || grade13.checked
+                    ? 'Select an A/L stream to see its subjects.' : 'Select a teaching grade first.' }}</p>
+                }
+              </fieldset>
+              <div class="portal-field">
+                <label for="teaching-medium">Teaching Medium</label>
+                <select id="teaching-medium" required>
+                  <option value="">Select a medium</option>
+                  @for (language of languages; track language) {
+                    <option [value]="language">{{ language }}</option>
+                  }
+                </select>
+              </div>
+              <div class="portal-field">
+                <label for="preferred-language">Preferred Language</label>
+                <select id="preferred-language" required>
+                  <option value="">Select a language</option>
+                  @for (language of languages; track language) {
+                    <option [value]="language">{{ language }}</option>
+                  }
+                </select>
+              </div>
+              <div class="portal-field">
+                <label for="professional-biography">Professional Biography</label>
+                <textarea id="professional-biography" rows="3" placeholder="Introduce your teaching approach"></textarea>
+              </div>
+            </div>
+            <div class="form-actions">
+              <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'qualifications' }"
+                (click)="saveTeachingPreferences(teachingPreferences)">
+                Continue →
+              </a>
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
+                Cancel
+              </a>
+            </div>
+          </form>
+        } @else if (registrationStep() === 4) {
+          <form class="portal-panel" aria-describedby="personal-information-status"
+            (submit)="$event.preventDefault()">
+            <p class="portal-status" id="personal-information-status">
+              Use sample details for this step. Form entries and files stay on this page.
+            </p>
+            <div class="form-grid">
+              <div class="portal-field">
+                <label for="full-name">Full Name</label>
+                <input #fullName id="full-name" autocomplete="name" placeholder="Your legal name"
+                  [value]="applicationSummary.tutor" required>
+              </div>
+              <div class="portal-field">
+                <label for="date-of-birth">Date of Birth</label>
+                <input id="date-of-birth" type="date" autocomplete="bday" required>
+              </div>
+              <div class="portal-field">
+                <label for="nic-number">NIC Number</label>
+                <input id="nic-number" placeholder="Enter your NIC number" required>
+              </div>
+              <div class="portal-field">
+                <label for="nic-front">NIC Front</label>
+                <input id="nic-front" type="file" accept=".pdf,application/pdf" aria-describedby="nic-front-hint" required>
+                <small id="nic-front-hint">Front side as a PDF, up to 5 MB.</small>
+              </div>
+              <div class="portal-field">
+                <label for="nic-back">NIC Back</label>
+                <input id="nic-back" type="file" accept=".pdf,application/pdf" aria-describedby="nic-back-hint" required>
+                <small id="nic-back-hint">Back side as a PDF, up to 5 MB.</small>
+              </div>
+              <div class="portal-field">
+                <label for="district">District</label>
+                <select id="district" required>
+                  <option value="">Select your district</option>
+                  @for (district of districts; track district) {
+                    <option [value]="district">{{ district }}</option>
+                  }
+                </select>
+              </div>
+              <div class="portal-field">
+                <label for="address">Address</label>
+                <textarea id="address" rows="3" placeholder="House number, street, town or district"
+                  aria-describedby="address-hint" required></textarea>
+                <small id="address-hint">Include your town or district on a separate line.</small>
+              </div>
+            </div>
+            <div class="form-actions">
+              <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'teaching-preferences' }"
+                (click)="applicationSummary.tutor = fullName.value.trim()">
+                Continue →
+              </a>
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
+                Cancel
+              </a>
+            </div>
+          </form>
+        } @else if (registrationStep() === 3) {
+          <form class="portal-panel" aria-describedby="otp-status" (submit)="$event.preventDefault()">
+            <p class="portal-status" id="otp-status">Code delivery and verification are currently unavailable.</p>
+            <div class="portal-field">
+              <label for="verification-code">6-digit Verification Code</label>
+              <div class="otp-control">
+                <input #otpInput id="verification-code" type="text" inputmode="numeric"
+                  autocomplete="one-time-code" pattern="[0-9]{6}" required
+                  (input)="updateOtp(otpInput)">
+                <div class="otp-slots" aria-hidden="true">
+                  @for (slot of otpSlots; track slot) {
+                    <span [class.otp-active]="slot === otpInput.value.length + 1">
+                      {{ slot <= otpInput.value.length ? '•' : '' }}
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="access-primary" type="submit" disabled>Verify OTP →</button>
+              <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'personal-information' }">
+                Continue →
+              </a>
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verify-contact' }">
+                Cancel
+              </a>
+            </div>
+          </form>
+        } @else if (registrationStep() === 2) {
+          <div class="portal-panel">
+            <p class="portal-status">
+              Verify your registered contact details with a one-time code.
+            </p>
+            <p class="portal-status">Code delivery is currently unavailable.</p>
+            <div class="form-actions">
+              <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'verify-otp' }">
+                Continue →
+              </a>
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'register' }">
+                Cancel
+              </a>
+            </div>
+          </div>
+        } @else {
+          <form class="portal-panel" aria-describedby="registration-status"
+            (submit)="continueRegistration($event, registrationPassword, confirmPassword)">
+            <p class="portal-status" id="registration-status">
+              You can continue to the next step. Your details won’t be saved or sent.
+            </p>
+            <div class="form-grid">
+              <div class="portal-field">
+                <label for="first-name">First Name</label>
+                <input id="first-name" name="given-name" autocomplete="given-name"
+                  placeholder="Your first name" required>
+              </div>
+              <div class="portal-field">
+                <label for="last-name">Last Name</label>
+                <input id="last-name" name="family-name" autocomplete="family-name"
+                  placeholder="Your last name" required>
+              </div>
+              <div class="portal-field">
+                <label for="registration-email">Email Address</label>
+                <input id="registration-email" name="email" type="email" autocomplete="email"
+                  placeholder="Enter email address" required>
+              </div>
+              <div class="portal-field">
+                <label for="mobile">Sri Lankan Mobile Number</label>
+                <input id="mobile" name="tel" type="tel" autocomplete="tel"
+                  placeholder="077 123 4567" pattern="(?:0|\+94\s*)7(?:\s*[0-9]){8}"
+                  title="Enter a Sri Lankan mobile number starting with 07 or +94 7" required>
+              </div>
+              <div class="portal-field">
+                <label for="new-password">Create Password</label>
+                <div class="password-control">
+                  <input #registrationPassword id="new-password" name="new-password" type="password"
+                    autocomplete="new-password" placeholder="At least 8 characters"
+                    aria-describedby="password-hint" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+                    title="Use at least 8 characters with uppercase, lowercase, a number and a symbol" required>
+                  <ng-container *ngTemplateOutlet="passwordToggle; context: {
+                    $implicit: registrationPassword, label: 'password'
+                  }"></ng-container>
+                </div>
+                <small id="password-hint">8+ characters, uppercase, lowercase, number and symbol</small>
+              </div>
+              <div class="portal-field">
+                <label for="confirm-password">Confirm Password</label>
+                <div class="password-control">
+                  <input #confirmPassword id="confirm-password" name="confirm-password" type="password"
+                    autocomplete="new-password" placeholder="Re-enter your password" required>
+                  <ng-container *ngTemplateOutlet="passwordToggle; context: {
+                    $implicit: confirmPassword, label: 'password confirmation'
+                  }"></ng-container>
+                </div>
+              </div>
+              <label class="terms-field">
+                <input type="checkbox" name="terms" required>
+                <span>I agree to the Terms and Privacy Policy.</span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="access-primary" type="submit">Continue →</button>
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'welcome' }">Cancel</a>
+            </div>
+          </form>
+        }
+      </section>
+    } @else {
+      <section class="portal-panel" aria-labelledby="portal-heading">
+        <h1 id="portal-heading">Tutor Sign In</h1>
+        <p class="portal-status" id="sign-in-status">Sign-in is currently unavailable.</p>
+
+        <form aria-describedby="sign-in-status" (submit)="$event.preventDefault()">
+          <div class="form-grid">
+            <div class="portal-field">
+              <label for="tutor-email">Email Address</label>
+              <input id="tutor-email" name="email" type="email" placeholder="Enter email address"
+                autocomplete="username" required>
+            </div>
+
+            <div class="portal-field">
+              <label for="tutor-password">Password</label>
+              <input id="tutor-password" name="password" type="password" placeholder="Enter password"
+                autocomplete="current-password" required>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="access-primary" type="submit" disabled>Sign In</button>
+            <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'welcome' }">Cancel</a>
+          </div>
+        </form>
+      </section>
+    }
+  </main>
+</div>
+
+<ng-template #passwordToggle let-field let-label="label">
+  <button class="password-toggle" type="button" [attr.aria-controls]="field.id"
+    [attr.aria-label]="(field.type === 'password' ? 'Show ' : 'Hide ') + label"
+    (click)="field.type = field.type === 'password' ? 'text' : 'password'">
+    <lucide-icon [img]="field.type === 'password' ? eyeIcon : eyeOffIcon" [size]="18"
+      aria-hidden="true"></lucide-icon>
+  </button>
+</ng-template>

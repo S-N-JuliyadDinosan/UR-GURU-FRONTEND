@@ -1,1 +1,39 @@
 :root { --portal-accent: #116b60; }
+
+.access-screen {
+  min-height: 100dvh;
+  background:
+    url('/branding/ur-guru-top-wave.svg') right top / min(100%, 600px) auto no-repeat,
+    url('/branding/ur-guru-soft-wave.svg') center bottom / 100% min(18vw, 120px) no-repeat,
+    linear-gradient(150deg, #f8fbfd, #eef6ff);
+  color: #07173f;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.access-primary {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 17px;
+  border: 1px solid #0874ed;
+  border-radius: 12px;
+  background: linear-gradient(105deg, #0798d6, #0874ed 47%, #0733d8);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+}
+
+.access-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.access-screen :is(a, button, input):focus-visible {
+  outline: 3px solid #75baff;
+  outline-offset: 2px;
+}
