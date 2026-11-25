@@ -1,8 +1,8 @@
 <div class="access-screen">
   <header class="portal-header">
-    <a class="tutor-back-icon" [routerLink]="showingWelcome() ? '/login' : '/teacher/portal'"
-      [queryParams]="showingWelcome() ? null : { step: previousStep() }"
-      [attr.aria-label]="showingWelcome() ? 'Back to Welcome' : 'Back'" [attr.title]="showingWelcome() ? 'Back to Welcome' : 'Back'"></a>
+    <a class="tutor-back-icon" [routerLink]="isRootSignInOrWelcome() ? '/login' : '/teacher/portal'"
+      [queryParams]="isRootSignInOrWelcome() ? null : { step: previousStep() }"
+      [attr.aria-label]="isRootSignInOrWelcome() ? 'Back to Welcome' : 'Back'" [attr.title]="isRootSignInOrWelcome() ? 'Back to Welcome' : 'Back'"></a>
     <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32">
     <span>{{ verificationPage()?.heading ?? (registrationStep() ? 'Tutor Registration' : 'Tutor Portal') }}</span>
   </header>
@@ -364,29 +364,34 @@
           <form class="portal-panel" aria-describedby="registration-status"
             (submit)="continueRegistration($event, registrationPassword, confirmPassword)">
             <p class="portal-status" id="registration-status">
-              You can continue to the next step. Your details won’t be saved or sent.
+              Create your tutor account to begin onboarding.
             </p>
+            @if (registerErrorMessage() || authService.registerError(); as err) {
+              <div class="auth-alert" role="alert">
+                <p>{{ err }}</p>
+              </div>
+            }
             <div class="form-grid">
               <div class="portal-field">
                 <label for="first-name">First Name</label>
                 <input id="first-name" name="given-name" autocomplete="given-name"
-                  placeholder="Your first name" required>
+                  placeholder="Your first name" required [value]="draft.registration().firstName">
               </div>
               <div class="portal-field">
                 <label for="last-name">Last Name</label>
                 <input id="last-name" name="family-name" autocomplete="family-name"
-                  placeholder="Your last name" required>
+                  placeholder="Your last name" required [value]="draft.registration().lastName">
               </div>
               <div class="portal-field">
                 <label for="registration-email">Email Address</label>
                 <input id="registration-email" name="email" type="email" autocomplete="email"
-                  placeholder="Enter email address" required>
+                  placeholder="Enter email address" required [value]="draft.registration().email">
               </div>
               <div class="portal-field">
                 <label for="mobile">Sri Lankan Mobile Number</label>
                 <input id="mobile" name="tel" type="tel" autocomplete="tel"
                   placeholder="077 123 4567" pattern="(?:0|\+94\s*)7(?:\s*[0-9]){8}"
-                  title="Enter a Sri Lankan mobile number starting with 07 or +94 7" required>
+                  title="Enter a Sri Lankan mobile number starting with 07 or +94 7" required [value]="draft.registration().mobile">
               </div>
               <div class="portal-field">
                 <label for="new-password">Create Password</label>
@@ -418,8 +423,14 @@
               </label>
             </div>
             <div class="form-actions">
-              <button class="access-primary" type="submit">Continue →</button>
-              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'welcome' }">Cancel</a>
+              <button class="access-primary" type="submit" [disabled]="authService.isRegistering()">
+                @if (authService.isRegistering()) {
+                  <span>Creating account...</span>
+                } @else {
+                  <span>Continue →</span>
+                }
+              </button>
+              <a class="cancel-link" routerLink="/teacher/portal">Already have an account? Sign In</a>
             </div>
           </form>
         }
@@ -428,34 +439,59 @@
       <section class="portal-panel" aria-labelledby="portal-heading">
         <h1 id="portal-heading">Tutor Sign In</h1>
         <p class="portal-status" id="sign-in-status">
-          @if (dashboardPreviewEnabled) {
-            Explore the tutor workspace with sample data. No credentials required.
-          } @else {
-            Sign-in is currently unavailable.
-          }
+          Sign in to your UR GURU tutor workspace.
         </p>
 
-        <form aria-describedby="sign-in-status" (submit)="$event.preventDefault()">
+        @if (authService.authError(); as error) {
+          <div class="auth-alert" role="alert" id="login-error-alert">
+            <p>{{ error }}</p>
+          </div>
+        }
+
+        <form aria-describedby="sign-in-status" (submit)="submitLogin($event, tutorEmailInput.value, tutorPasswordInput.value)">
           <div class="form-grid">
             <div class="portal-field">
               <label for="tutor-email">Email Address</label>
-              <input id="tutor-email" name="email" type="email" placeholder="Enter email address"
-                autocomplete="username" required>
+              <input #tutorEmailInput id="tutor-email" name="email" type="email" placeholder="Enter email address"
+                autocomplete="username" required [value]="loginEmail()"
+                (input)="onLoginEmailChange(tutorEmailInput.value)"
+                (blur)="onLoginEmailBlur(tutorEmailInput.value)"
+                [attr.aria-invalid]="emailTouched() && !isEmailValid() ? 'true' : null"
+                [attr.aria-describedby]="emailTouched() && !isEmailValid() ? 'email-error' : null">
+              @if (emailTouched() && !isEmailValid()) {
+                <small id="email-error" class="field-error" role="alert">
+                  {{ !loginEmail().trim() ? 'Email address is required.' : 'Enter a valid email address (e.g. name@example.com).' }}
+                </small>
+              }
             </div>
 
             <div class="portal-field">
               <label for="tutor-password">Password</label>
-              <input id="tutor-password" name="password" type="password" placeholder="Enter password"
-                autocomplete="current-password" required>
+              <div class="password-control">
+                <input #tutorPasswordInput id="tutor-password" name="password" type="password" placeholder="Enter password"
+                  autocomplete="current-password" required [value]="loginPassword()"
+                  (input)="onLoginPasswordChange(tutorPasswordInput.value)">
+                <ng-container *ngTemplateOutlet="passwordToggle; context: {
+                  $implicit: tutorPasswordInput, label: 'password'
+                }"></ng-container>
+              </div>
             </div>
           </div>
 
           <div class="form-actions">
-            <button class="access-primary" type="submit" disabled>Sign In</button>
+            <button class="access-primary" type="submit" [disabled]="!isLoginFormValid() || authService.isAuthenticating()">
+              @if (authService.isAuthenticating()) {
+                <span>Signing in...</span>
+              } @else {
+                <span>Sign In</span>
+              }
+            </button>
+            <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'register' }" (click)="startApplication()">
+              New tutor? Register here →
+            </a>
             @if (dashboardPreviewEnabled) {
               <button type="button" class="cancel-link" (click)="previewDashboard()">Open demo workspace</button>
             }
-            <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'welcome' }">Cancel</a>
           </div>
         </form>
       </section>

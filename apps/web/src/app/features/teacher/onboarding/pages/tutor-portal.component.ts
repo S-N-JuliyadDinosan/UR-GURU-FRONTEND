@@ -1,4 +1,5 @@
 import { TutorDraftService, documentTypes } from '../../tutor-draft.service';
+import { TeacherAuthService } from '../../teacher-auth.service';
 import { teachingStreams } from '../../teaching-streams';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -16,12 +17,21 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
 })
 export class TutorPortalComponent {
   protected readonly draft = inject(TutorDraftService);
+  protected readonly authService = inject(TeacherAuthService);
   protected readonly documentTypes = documentTypes;
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly settings = inject(APP_SETTINGS);
   protected readonly dashboardPreviewEnabled = this.settings.previewEnabled && !this.settings.production;
   private readonly queryParams = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+  loginEmail = signal('');
+  loginPassword = signal('');
+  emailTouched = signal(false);
+  registerErrorMessage = signal<string | null>(null);
+
+  protected readonly isRootSignInOrWelcome = computed(
+    () => this.showingWelcome() || (!this.registrationStep() && !this.verificationPage()),
+  );
   private readonly registrationPages = [
     { route: 'register', heading: 'Tutor Registration' },
     { route: 'verify-contact', heading: 'Contact Verification' },
@@ -83,12 +93,59 @@ export class TutorPortalComponent {
 
   protected startApplication(): void {
     this.draft.profile.set({ name: '', street: '', district: '', bio: '' });
+    this.draft.registration.set({ firstName: '', lastName: '', email: '', mobile: '' });
     this.addressDistrict = '';
     this.draft.documents.set({});
     this.draft.subjects.set([]);
     this.passwordMismatch.set(false);
     this.teachingStreamName.set('');
     this.applicationSummary = { tutor: '', grades: '', subjects: '', qualification: '' };
+    this.registerErrorMessage.set(null);
+    this.authService.registerError.set(null);
+  }
+
+  isEmailValid(email = this.loginEmail()): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  }
+
+  isLoginFormValid(): boolean {
+    return this.isEmailValid() && this.loginPassword().length > 0;
+  }
+
+  onLoginEmailChange(val: string): void {
+    this.loginEmail.set(val);
+    this.authService.authError.set(null);
+  }
+
+  onLoginEmailBlur(val: string): void {
+    this.emailTouched.set(true);
+    this.loginEmail.set(val.trim());
+  }
+
+  onLoginPasswordChange(val: string): void {
+    this.loginPassword.set(val);
+    this.authService.authError.set(null);
+  }
+
+  submitLogin(event: SubmitEvent, email: string, pass: string): void {
+    event.preventDefault();
+    this.emailTouched.set(true);
+    const cleanEmail = email.trim();
+    this.loginEmail.set(cleanEmail);
+    this.loginPassword.set(pass);
+
+    if (!this.isLoginFormValid() || this.authService.isAuthenticating()) {
+      return;
+    }
+
+    this.authService.login({ email: cleanEmail, password: pass }).subscribe({
+      next: () => {
+        void this.router.navigate(['/teacher/dashboard']);
+      },
+      error: () => {
+        // Handled in authService and displayed via authError signal
+      },
+    });
   }
 
   protected checkPasswords(password: HTMLInputElement, confirmation: HTMLInputElement): void {
@@ -181,6 +238,38 @@ export class TutorPortalComponent {
       return;
     }
 
-    void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'verify-contact' } });
+    const form = event.currentTarget as HTMLFormElement;
+    const data = new FormData(form);
+    const firstName = String(data.get('given-name') ?? '').trim();
+    const lastName = String(data.get('family-name') ?? '').trim();
+    const email = String(data.get('email') ?? '').trim();
+    const mobile = String(data.get('tel') ?? '').trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.registerErrorMessage.set('Enter a valid email address.');
+      return;
+    }
+
+    this.draft.registration.set({ firstName, lastName, email, mobile });
+    this.registerErrorMessage.set(null);
+
+    this.authService.registerTeacher({
+      firstName,
+      lastName,
+      email,
+      phone: mobile,
+      password: password.value,
+    }).subscribe({
+      next: () => {
+        void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'verify-contact' } });
+      },
+      error: (err: unknown) => {
+        if (this.dashboardPreviewEnabled) {
+          void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'verify-contact' } });
+        } else {
+          this.registerErrorMessage.set(this.authService.mapError(err, 'registration'));
+        }
+      },
+    });
   }
 }

@@ -3,9 +3,22 @@ import { Injectable, signal } from '@angular/core';
 export const documentTypes = ['Qualification Certificate', 'NIC Front', 'NIC Back'] as const;
 type DocumentType = typeof documentTypes[number];
 
+export interface TutorRegistrationDraft {
+  firstName: string;
+  lastName: string;
+  email: string;
+  mobile: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TutorDraftService {
   readonly profile = signal({ name: '', street: '', district: '', bio: '' });
+  readonly registration = signal<TutorRegistrationDraft>({
+    firstName: '',
+    lastName: '',
+    email: '',
+    mobile: '',
+  });
   readonly subjects = signal<string[]>([]);
   readonly documents = signal<Partial<Record<DocumentType, string>>>({});
 
