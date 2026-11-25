@@ -1,4 +1,5 @@
 @if (step() === 'create' || ((step() === 'resources' || step() === 'review') && !saved)) {
+  <a class="tutor-back-icon" routerLink="/teacher/classes" aria-label="Back to Subjects" title="Back to Subjects"></a>
   <h1>Create New Subject</h1>
   <form ngNativeValidate (ngSubmit)="save()" class="card grid">
     <label>Subject Title<input name="title" [(ngModel)]="draft.title" required></label>
@@ -27,9 +28,10 @@
     <label>Class Date<input type="date" name="date" [(ngModel)]="draft.date" required></label>
     <label>Start Time<input type="time" name="time" [(ngModel)]="draft.time" required></label>
     <label>Duration (Minutes)<input type="number" min="1" name="duration" [(ngModel)]="draft.duration" required></label>
-    <div class="actions"><button>Save &amp; Continue →</button><a routerLink="/teacher/classes">Back to Subjects</a></div>
+    <div class="actions"><button>Save &amp; Continue →</button></div>
   </form>
 } @else if (step() === 'resources') {
+  <a class="tutor-back-icon" routerLink="/teacher/classes" [queryParams]="{ step: 'create' }" aria-label="Back to Create New Subject" title="Back to Create New Subject"></a>
   <h1>Learning Resources</h1>
   <section class="card">
     <h2>Learning Materials</h2>
@@ -43,6 +45,7 @@
     </div>
   </section>
 } @else if (step() === 'review') {
+  <a class="tutor-back-icon" routerLink="/teacher/classes" aria-label="Back to Subjects" title="Back to Subjects"></a>
   <h1>Subject Preview &amp; Publish</h1>
   <section class="card">
     <h2>{{ draft.title }}</h2>
@@ -59,18 +62,36 @@
     <p>Live submission is currently unavailable.</p>
     <div class="actions"><button disabled>Submit for Review</button>
       <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">Edit Subject</a>
-      <a routerLink="/teacher/classes">Back to Subjects</a></div>
+      </div>
   </section>
 } @else {
   <h1>Subjects &amp; Classes</h1>
-  <section class="card">
-    <h2>My Subjects</h2>
-    @if (saved) { <p>{{ draft.title }} · Draft</p> } @else { <p>No subject draft yet.</p> }
-    <a class="primary" routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">{{ saved ? 'Edit Subject' : 'Create Subject' }} →</a>
-  </section>
-  <section class="card">
-    <h2>Class Schedule</h2>
-    @if (saved) { <p>{{ draft.title }} · {{ draft.date }} · {{ draft.time }} · {{ draft.duration }} minutes · Draft</p> }
-    <a routerLink="/teacher/schedule">View Today’s Schedule</a>
-  </section>
+  <div class="class-overview">
+    <a class="overview-card subject-card" routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">
+      <span class="overview-icon" aria-hidden="true"><lucide-icon [img]="bookIcon" [size]="28"></lucide-icon></span>
+      <div>
+        <h2>My Subjects</h2>
+        @if (saved) {
+          <p><strong>{{ draft.title }}</strong> · Draft</p>
+          <p>{{ draft.grade }} · {{ draft.medium }}</p>
+        } @else {
+          <p>Create your first subject and set its class time and fee.</p>
+        }
+      </div>
+      <span class="overview-action"><lucide-icon [img]="saved ? editIcon : plusIcon" [size]="16" aria-hidden="true"></lucide-icon>{{ saved ? 'Edit Subject' : 'Create Subject' }}</span>
+    </a>
+    <a class="overview-card schedule-card" routerLink="/teacher/schedule">
+      <span class="overview-icon" aria-hidden="true"><lucide-icon [img]="calendarIcon" [size]="28"></lucide-icon></span>
+      <div>
+        <h2>Class Schedule</h2>
+        @if (saved) {
+          <p><strong>{{ draft.title }}</strong> · Draft</p>
+          <p>{{ draft.date }} · {{ draft.time }} · {{ draft.duration }} minutes</p>
+        } @else {
+          <p>Check today’s class times and lesson details.</p>
+        }
+      </div>
+      <span class="overview-action">View Today’s Schedule <lucide-icon [img]="nextIcon" [size]="16" aria-hidden="true"></lucide-icon></span>
+    </a>
+  </div>
 }

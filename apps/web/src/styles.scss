@@ -148,3 +148,29 @@
 @media (max-width: 760px) {
   .tutor-workspace .shell { grid-template-rows: auto minmax(0, 1fr); }
 }
+
+a.tutor-back-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid #dfe6f0;
+  border-radius: 13px;
+  background: #f4f7fb;
+  color: #101d38;
+  vertical-align: middle;
+}
+
+a.tutor-back-icon::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: translateX(2px) rotate(45deg);
+}
+
+a.tutor-back-icon:hover { background: #dceaff; }
+a.tutor-back-icon:focus-visible { outline: 3px solid #1548ab; outline-offset: 2px; }

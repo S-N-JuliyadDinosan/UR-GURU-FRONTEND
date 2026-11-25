@@ -1,8 +1,6 @@
 @if (page === 'schedule') {
-  <header class="page-heading">
-    <h1>Today’s Schedule</h1>
-    <a class="dashboard-link" routerLink="/teacher/dashboard">Back to Dashboard</a>
-  </header>
+  <a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to Dashboard" title="Back to Dashboard"></a>
+  <h1>Today’s Schedule</h1>
   <section class="dashboard-card" aria-labelledby="scheduled-classes">
     <h2 id="scheduled-classes">Scheduled Classes</h2>
     @if (previewRole() === 'teacher') {
@@ -25,26 +23,27 @@
     }
   </section>
 } @else if (page === 'quick-actions') {
-  <header class="page-heading">
-    <h1>Quick Actions</h1>
-    <a class="dashboard-link" routerLink="/teacher/dashboard">Back to Dashboard</a>
-  </header>
+  <a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to Dashboard" title="Back to Dashboard"></a>
+  <h1>Quick Actions</h1>
   <ng-container *ngTemplateOutlet="actionCards"></ng-container>
 } @else {
   <header class="page-heading">
-    <h1>Tutor Dashboard</h1>
+    <a class="tutor-back-icon" routerLink="/teacher/portal" aria-label="Back to Tutor Portal" title="Back to Tutor Portal"></a>
     <a class="dashboard-link" routerLink="/teacher/notifications">Notifications</a>
   </header>
+  <h1>Tutor Dashboard</h1>
+  <p>Your personal teaching workspace</p>
 
   <section class="dashboard-hero" aria-labelledby="welcome-heading">
     <div>
-      <h2 id="welcome-heading">Welcome back, Tutor</h2>
+      <strong class="welcome-label">Welcome back, tutor</strong>
+      <h2 id="welcome-heading">{{ greeting }}, Tutor! 👋</h2>
       <p>Complete tutor verification to start teaching.</p>
       <a class="dashboard-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">
         View Verification Status
       </a>
     </div>
-    <lucide-icon [img]="graduationCap" [size]="48" aria-hidden="true"></lucide-icon>
+    <span class="hero-cap" aria-hidden="true">🎓</span>
   </section>
 
   <section class="dashboard-section" aria-labelledby="overview-heading">
@@ -86,12 +85,27 @@
       </div>
       <ng-container *ngTemplateOutlet="actionCards"></ng-container>
     </section>
+  </div>
+  <div class="dashboard-columns summary-cards">
     <section class="dashboard-card">
       <h2>Student Activity</h2>
-      <a class="dashboard-link" routerLink="/teacher/inbox">Open Tutor Inbox</a>
-      <p>Read student questions and follow up on lessons.</p>
+      @for (item of activity; track item.route) {
+        <div class="activity-row">
+          <span class="picture-icon" aria-hidden="true">{{ item.icon }}</span>
+          <div><h3>{{ item.title }}</h3><small>{{ item.detail }}</small></div>
+          <a class="dashboard-link" [routerLink]="item.route" [attr.aria-label]="'View ' + item.title">View</a>
+        </div>
+      }
+    </section>
+    <section class="dashboard-card">
       <h2>Earnings Summary</h2>
-      <p>Review your tutor share, commission and payout details.</p>
+      <div class="earnings-total"><div><small>Estimated monthly earnings{{ previewRole() === 'teacher' ? ' (demo)' : '' }}</small><strong>{{ previewRole() === 'teacher' ? 'LKR 0' : '—' }}</strong></div>
+        @if (previewRole() === 'teacher') { <span>15% platform commission</span> }
+      </div>
+      <div class="activity-row"><span class="picture-icon" aria-hidden="true">💳</span>
+        <div><h3>Transaction History</h3><small>View payment history</small></div>
+        <a class="dashboard-link" routerLink="/teacher/earnings" [queryParams]="{step: 'transactions'}" aria-label="View transaction history">View</a>
+      </div>
       <a class="dashboard-link" routerLink="/teacher/earnings">View Earnings</a>
     </section>
   </div>

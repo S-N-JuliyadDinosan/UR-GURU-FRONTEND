@@ -1,6 +1,6 @@
 @if (previewRole() === 'teacher' && selected(); as student) {
+  <a class="tutor-back-icon" routerLink="/teacher/students" aria-label="Back to My Students" title="Back to My Students"></a>
   <h1>Student Profile</h1>
-  <a routerLink="/teacher/students">← My Students</a>
   <section class="card">
     <small>Enrolled · Sample student</small>
     <h2>{{ student.name }}</h2>
@@ -12,8 +12,8 @@
     <label>Attendance · {{ student.attendance }}%<progress [value]="student.attendance" max="100"></progress></label>
   </section>
 } @else {
+  <a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to Dashboard" title="Back to Dashboard"></a>
   <h1>My Students</h1>
-  <a routerLink="/teacher/dashboard">← Dashboard</a>
   @if (previewRole() === 'teacher') {
     <section class="card">
       <p>Sample enrollments for the development preview.</p>

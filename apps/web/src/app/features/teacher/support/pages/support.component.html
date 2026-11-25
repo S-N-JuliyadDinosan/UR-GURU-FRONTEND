@@ -1,5 +1,5 @@
 @if (notice()) { <p class="status" role="status">{{ notice() }}</p> }
-@if (page()) { <a routerLink="/teacher/settings" (click)="notice.set('')">← Settings Dashboard</a> }
+@if (page()) { <a class="tutor-back-icon" routerLink="/teacher/settings" (click)="notice.set('')" aria-label="Back to Settings Dashboard" title="Back to Settings Dashboard"></a> }
 @switch (page()) {
   @case ('security') {
     <h1>Account &amp; Security</h1>

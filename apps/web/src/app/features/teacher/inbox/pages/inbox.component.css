@@ -11,15 +11,3 @@ button { background: #0d47ff; color: white; justify-self: start; }
 .mine { justify-self: end; background: #deecff; }
 form { display: grid; gap: 8px; margin-top: 16px; }
 textarea { font: inherit; padding: 10px; border: 1px solid #bfd1e9; border-radius: 10px; resize: vertical; }
-
-.inbox-back {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #b5ceff;
-  border-radius: 12px;
-  background: #eef5ff;
-  color: #1548ab;
-}
-.inbox-back:is(:hover, :focus-visible) { background: #dceaff; }

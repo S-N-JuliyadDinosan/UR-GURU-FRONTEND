@@ -1,6 +1,7 @@
 @if (previewRole() !== 'teacher') {
   <h1>Earnings</h1><p>Live earnings and payout data are currently unavailable.</p>
 } @else if (page() === 'payout') {
+  <a class="tutor-back-icon" routerLink="/teacher/earnings" aria-label="Back to Earnings" title="Back to Earnings"></a>
   <h1>Payout Details</h1>
   <form class="card" (submit)="savePayout($event)" autocomplete="off">
     <p>Use sample bank details. Changes last until you leave Earnings.</p>
@@ -13,11 +14,9 @@
     <div class="links"><button>Save Payout Details</button><a routerLink="/teacher/earnings">Cancel</a></div>
   </form>
 } @else {
-  <header>
-    <h1>{{ page() === 'transactions' ? 'Transaction History' : 'Earnings' }}</h1>
-    @if (page() === 'transactions') { <a routerLink="/teacher/earnings">← Earnings</a> }
-    @else { <a routerLink="/teacher/dashboard">← Dashboard</a> }
-  </header>
+  @if (page() === 'transactions') { <a class="tutor-back-icon" routerLink="/teacher/earnings" aria-label="Back to Earnings" title="Back to Earnings"></a> }
+  @else { <a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to Dashboard" title="Back to Dashboard"></a> }
+  <h1>{{ page() === 'transactions' ? 'Transaction History' : 'Earnings' }}</h1>
   <p>Development preview · sample amounts in LKR.</p>
   @if (page() !== 'transactions') {
     <section class="metrics" aria-label="Earnings overview">

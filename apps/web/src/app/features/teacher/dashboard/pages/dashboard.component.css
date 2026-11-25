@@ -44,7 +44,7 @@ p {
   gap: 12px;
   padding: clamp(16px, 4vw, 28px);
   border-radius: 16px;
-  background: linear-gradient(105deg, #1749d2, #0874db 58%, #199fdf);
+  background: radial-gradient(circle at 78% 50%, transparent 0 28%, #ffffff18 28.2% 40%, transparent 40.2%), linear-gradient(110deg, #1144d9, #0874de 62%, #32aff0);
   color: #fff;
 }
 
@@ -56,9 +56,7 @@ p {
   color: inherit;
 }
 
-.dashboard-hero > span {
-  font-size: clamp(28px, 7vw, 54px);
-}
+.dashboard-hero .hero-cap { font-size: clamp(42px, 9cqi, 86px); line-height: 1.2; }
 
 .dashboard-section,
 .dashboard-columns {
@@ -191,3 +189,15 @@ a:focus-visible {
   outline: 3px solid #75baff;
   outline-offset: 2px;
 }
+
+.welcome-label { display: block; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; }
+.summary-cards { gap: 18px; }
+.summary-cards .dashboard-card { padding: clamp(16px, 3cqi, 26px); }
+.activity-row, .earnings-total { display: grid; align-items: center; gap: 12px; padding: 18px 0; }
+.activity-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.activity-row + .activity-row, .earnings-total + .activity-row { border-top: 1px solid #dce7f3; }
+.picture-icon { display: grid; place-items: center; border-radius: 13px; background: #eaf4ff; width: clamp(36px, 6cqi, 50px); aspect-ratio: 1; font-size: 21px; }
+.summary-cards small { color: #536784; }
+.earnings-total { grid-template-columns: 1fr 1fr; }
+.earnings-total strong { display: block; margin-top: 6px; font-size: 26px; }
+.earnings-total span { justify-self: end; padding: 8px 12px; border-radius: 24px; background: #eaf4ff; color: #17489b; font-size: 12px; font-weight: 700; }

@@ -362,3 +362,6 @@ h1 {
 
 .portal-field .field-error { color: #b42318; }
 [hidden] { display: none !important; }
+
+.document-list dt { display: flex; align-items: center; gap: 8px; }
+.document-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #eaf4ff; flex: none; }

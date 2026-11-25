@@ -13,3 +13,42 @@ a { color: #0733d8; }
 p, dd { font-size: 14px; overflow-wrap: anywhere; }
 dt { font-weight: 650; }
 dd { margin: 2px 0 12px; }
+
+.class-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.overview-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid #cfdef3;
+  border-radius: 18px;
+  color: #11254c;
+  background: linear-gradient(130deg, #edf4ff, #fff 85%);
+  text-decoration: none;
+}
+.schedule-card { background: linear-gradient(130deg, #ebf7f7, #fff 85%); }
+.overview-icon, .overview-action { display: inline-flex; align-items: center; justify-content: center; }
+.overview-icon { width: 52px; height: 52px; border-radius: 14px; background: #d9e7ff; color: #184ac5; }
+.schedule-card .overview-icon { background: #d2edec; color: #136565; }
+.overview-card h2 { margin: 0 0 5px; }
+.overview-card p { margin: 0; color: #475b75; }
+.overview-action {
+  grid-column: 1 / -1;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  color: #fff;
+  background: #164bd9;
+  font-weight: 650;
+}
+.schedule-card .overview-action { background: #176664; }
+.overview-card:hover { border-color: #87a8cf; }
+.overview-card:focus-visible { outline: 3px solid #164bd9; outline-offset: 3px; }

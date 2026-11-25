@@ -1,4 +1,4 @@
-import { BookOpen, Users, CalendarDays, Wallet, SquarePen, GraduationCap, LucideAngularModule } from 'lucide-angular';
+import { BookOpen, Users, CalendarDays, Wallet, SquarePen, LucideAngularModule } from 'lucide-angular';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -17,7 +17,13 @@ export class DashboardPageComponent {
     { title: 'Grade 12 Combined Mathematics', time: '10:00 AM', minutes: 60, students: 20 },
     { title: 'Grade 13 Combined Mathematics', time: '4:00 PM', minutes: 60, students: 15 },
   ];
-  protected readonly graduationCap = GraduationCap;
+  private readonly hour = new Date().getHours();
+  protected readonly greeting = this.hour < 12 ? 'Good morning' : this.hour < 18 ? 'Good afternoon' : 'Good evening';
+  protected readonly activity = [
+    { icon: '📝', title: 'Pending Assessments', detail: 'Review student submissions', route: '/teacher/assignments' },
+    { icon: '👥', title: 'New Enrollments', detail: 'View your enrolled students', route: '/teacher/students' },
+    { icon: '💬', title: 'Unread Messages', detail: 'Open your tutor inbox', route: '/teacher/inbox' },
+  ];
   protected readonly metrics = [
     { icon: BookOpen, label: 'Scheduled Subjects', value: '1', description: 'Combined Mathematics' },
     { icon: Users, label: 'Students', value: '4', description: 'In your student directory' },

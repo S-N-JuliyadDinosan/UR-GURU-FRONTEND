@@ -2,6 +2,7 @@
 @if (preview() !== 'teacher') {
   <h1>Assessments</h1><p>Live assessment data is currently unavailable.</p>
 } @else if (page() === 'create') {
+  <a class="tutor-back-icon" routerLink="/teacher/assignments" aria-label="Back to Assessments" title="Back to Assessments"></a>
   <h1>Create Assessment</h1>
   <form class="panel fields" (submit)="save($event)">
     <label>Assessment Title<input name="title" placeholder="Algebra Quiz" required></label>
@@ -15,8 +16,8 @@
     <div class="actions"><button>Save Assessment →</button><a routerLink="/teacher/assignments">Cancel</a></div>
   </form>
 } @else if (page() === 'review') {
+  <a class="tutor-back-icon" routerLink="/teacher/assignments" aria-label="Back to Assessments" title="Back to Assessments"></a>
   <h1>Review Submissions</h1>
-  <a routerLink="/teacher/assignments">← Assessments</a>
   @if (selected(); as assessment) {
     <section class="panel">
       <h2>{{ assessment.title }}</h2>

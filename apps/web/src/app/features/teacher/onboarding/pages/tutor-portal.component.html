@@ -1,10 +1,8 @@
 <div class="access-screen">
   <header class="portal-header">
-    <a class="back-link" [routerLink]="showingWelcome() ? '/login' : '/teacher/portal'"
+    <a class="tutor-back-icon" [routerLink]="showingWelcome() ? '/login' : '/teacher/portal'"
       [queryParams]="showingWelcome() ? null : { step: previousStep() }"
-      [attr.aria-label]="showingWelcome() ? 'Back to Welcome' : 'Back'">
-      <span aria-hidden="true">‹</span>
-    </a>
+      [attr.aria-label]="showingWelcome() ? 'Back to Welcome' : 'Back'" [attr.title]="showingWelcome() ? 'Back to Welcome' : 'Back'"></a>
     <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32">
     <span>{{ verificationPage()?.heading ?? (registrationStep() ? 'Tutor Registration' : 'Tutor Portal') }}</span>
   </header>
@@ -53,9 +51,9 @@
       <section class="portal-panel" aria-labelledby="submitted-documents-heading">
         <h1 id="submitted-documents-heading">Submitted Documents</h1>
         <p class="portal-status">Document status applies to this preview session.</p>
-        <dl class="application-summary">
+        <dl class="application-summary document-list">
           @for (type of documentTypes; track type) {
-            <dt>{{ type }}</dt>
+            <dt><span class="document-icon" aria-hidden="true">{{ type === 'Qualification Certificate' ? '🎓' : '🪪' }}</span>{{ type }}</dt>
             <dd>@if (draft.documents()[type]; as filename) {
               Submitted · {{ filename }}
             } @else { Not submitted }</dd>
@@ -64,9 +62,6 @@
         <div class="form-actions">
           <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'resubmit-documents' }">
             Resubmit Documents
-          </a>
-          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
-            Back to Verification Status
           </a>
         </div>
       </section>
@@ -77,9 +72,6 @@
         <div class="form-actions">
           <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'resubmit-documents' }">
             Resubmit Documents →
-          </a>
-          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
-            Back to Verification Status
           </a>
         </div>
       </section>

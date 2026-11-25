@@ -1,3 +1,4 @@
+import { BookOpen, CalendarDays, ChevronRight, LucideAngularModule, Plus, SquarePen } from 'lucide-angular';
 import { Component, computed, inject, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -6,11 +7,16 @@ import { teachingStreams } from '../../teaching-streams';
 
 @Component({
   selector: 'ur-teacher-classes',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, LucideAngularModule],
   templateUrl: './classes.component.html',
   styleUrl: './classes.component.css',
 })
 export class ClassesPageComponent implements OnDestroy {
+  protected readonly bookIcon = BookOpen;
+  protected readonly calendarIcon = CalendarDays;
+  protected readonly nextIcon = ChevronRight;
+  protected readonly editIcon = SquarePen;
+  protected readonly plusIcon = Plus;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
