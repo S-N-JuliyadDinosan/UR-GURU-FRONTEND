@@ -23,7 +23,8 @@ dd { margin: 2px 0 12px; }
 .overview-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-content: start;
+  grid-template-rows: 1fr auto;
+  align-items: start;
   gap: 16px;
   padding: clamp(16px, 2.5vw, 28px);
   border: 1px solid #cfdef3;
@@ -41,6 +42,7 @@ dd { margin: 2px 0 12px; }
 .overview-action {
   grid-column: 1 / -1;
   justify-self: start;
+  align-self: end;
   gap: 8px;
   min-height: 44px;
   padding: 6px 14px;

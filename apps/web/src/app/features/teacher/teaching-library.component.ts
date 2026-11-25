@@ -18,6 +18,13 @@ export class TeachingLibraryComponent {
   protected title = '';
   protected subject = '';
   protected question = '';
+  protected filename = '';
+  protected pdf?: File;
+  protected choosePdf(input: HTMLInputElement): void {
+    this.pdf = input.files?.[0];
+    input.setCustomValidity(this.pdf && this.pdf.type !== 'application/pdf' ? 'Choose a PDF document.' : '');
+    if (!input.validity.valid) input.reportValidity();
+  }
   protected error = '';
   protected editing?: Material;
   protected preview?: Material;
@@ -27,12 +34,20 @@ export class TeachingLibraryComponent {
     this.subject = item.subject;
     this.question = item.question;
     picker.value = '';
+    this.filename = '';
+    this.pdf = undefined;
+    const attachment = picker.form?.elements.namedItem('attachment') as HTMLInputElement | null;
+    if (attachment) { attachment.value = ''; attachment.setCustomValidity(''); }
     this.error = '';
   }
   protected reset(picker: HTMLInputElement): void {
     this.editing = undefined;
     this.title = this.subject = this.question = this.error = '';
     picker.value = '';
+    this.filename = '';
+    this.pdf = undefined;
+    const attachment = picker.form?.elements.namedItem('attachment') as HTMLInputElement | null;
+    if (attachment) { attachment.value = ''; attachment.setCustomValidity(''); }
   }
   protected save(picker: HTMLInputElement): void {
     const file = picker.files?.[0];
@@ -44,10 +59,12 @@ export class TeachingLibraryComponent {
       return;
     }
     const previous = this.editing;
+    const pdf = this.pdf ? { name: this.pdf.name, url: URL.createObjectURL(this.pdf) } : previous?.pdf;
     const item: Material = { kind:this.kind(), title:this.title.trim(), subject:this.subject, question:this.question,
-      file, url:URL.createObjectURL(file), revision:(previous?.revision ?? 0) + 1 };
+      file, pdf, url:URL.createObjectURL(file), revision:(previous?.revision ?? 0) + 1 };
     this.workspace.materials.update(rows => previous ? rows.map(row => row === previous ? item : row) : [...rows,item]);
     if (previous) URL.revokeObjectURL(previous.url);
+    if (previous?.pdf && previous.pdf !== pdf) URL.revokeObjectURL(previous.pdf.url);
     this.preview = item;
     this.reset(picker);
   }

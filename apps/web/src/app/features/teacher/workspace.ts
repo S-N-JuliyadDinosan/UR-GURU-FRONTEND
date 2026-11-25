@@ -4,7 +4,7 @@ import { TutorDraftService } from './tutor-draft.service';
 
 export interface Batch { name: string; subject: string; date: string; time: string; capacity: number }
 export type LibraryKind = 'resources' | 'demo-videos' | 'explanation-videos';
-export interface Material { kind: LibraryKind; title: string; subject: string; question: string; file: File; url: string; revision: number }
+export interface Material { kind: LibraryKind; title: string; subject: string; question: string; file: File; url: string; pdf?: { name: string; url: string }; revision: number }
 export interface Paper { title: string; subject: string; questions: string[]; version: number }
 export const questions: Record<string, string[]> = {
   Biology: ['Describe the role of mitochondria in respiration.', 'Compare mitosis and meiosis.', 'Explain how osmosis affects a plant cell.'],
@@ -22,6 +22,9 @@ export class TeacherWorkspace implements OnDestroy {
   readonly papers = signal<Paper[]>([]);
   readonly materials = signal<Material[]>([]);
   ngOnDestroy(): void {
-    for (const item of this.materials()) URL.revokeObjectURL(item.url);
+    for (const item of this.materials()) {
+      URL.revokeObjectURL(item.url);
+      if (item.pdf) URL.revokeObjectURL(item.pdf.url);
+    }
   }
 }

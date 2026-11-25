@@ -12,9 +12,16 @@
         @for (q of bank[subject] || []; track q) { <option>{{ q }}</option> }
       </select></label>
     }
-    <label>{{ kind() === 'resources' ? 'Resource file (PDF, JPG or PNG)' : 'Video file (MP4 or WebM)' }}
-      <input #picker type="file" required (change)="error = ''" [accept]="kind() === 'resources' ? '.pdf,.png,.jpg,.jpeg' : '.mp4,.webm'">
+    <label class="file-box"><strong>{{ kind() === 'resources' ? 'Choose a resource file' : 'Choose a video' }}</strong>
+      <span>{{ filename || (kind() === 'resources' ? 'PDF, JPG or PNG' : 'MP4 or WebM') }}</span>
+      <input #picker type="file" required (change)="filename = picker.files?.[0]?.name || ''; error = ''" [accept]="kind() === 'resources' ? '.pdf,.png,.jpg,.jpeg' : '.mp4,.webm'">
     </label>
+    @if (kind() !== 'resources') {
+      <label class="file-box"><strong>Choose a supporting PDF (optional)</strong>
+        <span>{{ pdf?.name || editing?.pdf?.name || 'Select a PDF document' }}</span>
+        <input #attachment name="attachment" type="file" accept=".pdf,application/pdf" (change)="choosePdf(attachment)">
+      </label>
+    }
     @if (error) { <p role="alert">{{ error }}</p> }
     <button type="submit">Save draft</button>@if (editing) { <button type="button" (click)="reset(picker)">Cancel</button> }
   </form>
@@ -26,6 +33,7 @@
         <button (click)="preview = preview === item ? undefined : item">{{ preview === item ? 'Close preview' : 'Preview' }}</button>
         <button (click)="edit(item,picker)">Replace file</button>
         @if (preview === item) {
+          @if (item.pdf) { <a class="action" [href]="item.pdf.url" target="_blank" rel="noopener">Open {{ item.pdf.name }}</a> }
           @if (kind() !== 'resources') { <video controls preload="metadata" [src]="item.url" [attr.aria-label]="item.title"></video> }
           @else if (item.file.type === 'application/pdf') { <a class="action" [href]="item.url" target="_blank" rel="noopener">Open PDF</a> }
           @else { <img [src]="item.url" [alt]="item.title"> }
