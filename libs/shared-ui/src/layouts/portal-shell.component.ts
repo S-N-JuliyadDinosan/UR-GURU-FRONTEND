@@ -1,16 +1,16 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { TranslocoService } from '@jsverse/transloco';
+import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
 import { SessionService } from '@ur/core/auth/session.service';
 import { PortalRole } from '@ur/models/session';
 export interface NavItem { path:string; label:string; roles:PortalRole[]; }
-@Component({selector:'ur-portal-shell',imports:[RouterLink,RouterLinkActive,RouterOutlet],template:`
+@Component({selector:'ur-portal-shell',imports:[RouterLink,RouterLinkActive,RouterOutlet,TranslocoPipe],template:`
 <div class="shell"><aside class="sidebar"><div class="brand">
 @if (brandLogo(); as logo) { <img class="portal-brand-logo" [src]="logo" alt="" width="40" height="40"> }
-<span>UR GURU</span></div><p>{{title()}}</p>
-<nav class="nav" aria-label="Portal navigation">@for(item of visible(); track item.path){<a [routerLink]="basePath()+'/'+item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{item.label}}</a>}</nav></aside>
-<main class="content"><header class="topbar"><span class="eyebrow">{{title()}}</span><div class="actions"><label>Language <select #lang [value]="i18n.getActiveLang()" (change)="setLanguage(lang.value)"><option value="en">English</option><option value="ta">தமிழ்</option><option value="si">සිංහල</option></select></label><button class="btn secondary" (click)="leave()">Exit session</button></div></header>
-@if(session.previewRole()){<div class="notice">Demo workspace · Sample data</div>}<router-outlet /></main></div>`})
+<span>UR GURU</span></div><p>{{basePath() === '/teacher' ? ('tutor.Tutor Workspace' | transloco) : title()}}</p>
+<nav class="nav" aria-label="Portal navigation">@for(item of visible(); track item.path){<a [routerLink]="basePath()+'/'+item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{basePath() === '/teacher' ? (('tutor.' + item.label) | transloco) : item.label}}</a>}</nav></aside>
+<main class="content"><header class="topbar"><span class="eyebrow">{{basePath() === '/teacher' ? ('tutor.Tutor Workspace' | transloco) : title()}}</span><div class="actions"><label>{{ basePath() === '/teacher' ? ('tutor.Language' | transloco) : 'Language' }} <select #lang [value]="i18n.getActiveLang()" (change)="setLanguage(lang.value)"><option value="en">English</option><option value="ta">தமிழ்</option><option value="si">සිංහල</option></select></label><button class="btn secondary" (click)="leave()">{{ basePath() === '/teacher' ? ('tutor.Exit session' | transloco) : 'Exit session' }}</button></div></header>
+@if(session.previewRole()){<div class="notice">{{ basePath() === '/teacher' ? ('tutor.Demo workspace · Sample data' | transloco) : 'Demo workspace · Sample data' }}</div>}<router-outlet /></main></div>`})
 export class PortalShellComponent {
  title=input.required<string>(); basePath=input.required<string>(); items=input.required<NavItem[]>(); brandLogo=input<string>();
  readonly session=inject(SessionService); private router=inject(Router); protected readonly i18n=inject(TranslocoService);
