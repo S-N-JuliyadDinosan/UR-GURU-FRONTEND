@@ -1,6 +1,8 @@
+import { sampleStudents } from '../../students/sample-students';
+import { TutorDraftService } from '../../tutor-draft.service';
 import { Bell, BookOpen, Users, CalendarDays, Wallet, SquarePen, LucideAngularModule } from 'lucide-angular';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
 
@@ -25,12 +27,22 @@ export class DashboardPageComponent {
     { icon: '👥', title: 'New Enrollments', detail: 'View your enrolled students', route: '/teacher/students' },
     { icon: '💬', title: 'Unread Messages', detail: 'Open your tutor inbox', route: '/teacher/inbox' },
   ];
-  protected readonly metrics = [
-    { icon: BookOpen, label: 'Scheduled Subjects', value: '1', description: 'Combined Mathematics' },
-    { icon: Users, label: 'Students', value: '4', description: 'In your student directory' },
-    { icon: CalendarDays, label: 'Upcoming Classes', value: String(this.sampleClasses.length), description: 'On the schedule today' },
-    { icon: Wallet, label: 'Gross Earnings', value: 'LKR 30,000', description: 'Before platform commission' },
-  ];
+  protected readonly tutor = inject(TutorDraftService);
+  protected readonly scheduled = computed(() => {
+    const draft = this.tutor.subjectDraft();
+    const registered = this.tutor.subjects();
+    const examples = this.sampleClasses.filter(() => !registered.length || registered.includes('Combined Mathematics'));
+    if (!draft) return examples;
+    const today = new Date();
+    const localDate = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+    return draft.date === localDate ? [...examples, { title: draft.title + ' (draft)', time: draft.time, minutes: draft.duration, students: 0 }] : examples;
+  });
+  protected readonly metrics = computed(() => [
+    { icon: BookOpen, label: 'Teaching Subjects', route:'classes', value: String(this.tutor.subjects().length), description: this.tutor.subjects().join(', ') || 'Manage your subjects' },
+    { icon: Users, label: 'Students', route:'students', value: String(sampleStudents.filter(student => this.tutor.subjects().includes(student.subject)).length), description: 'In your student directory' },
+    { icon: CalendarDays, label: 'Upcoming Classes', route:'schedule', value: String(this.scheduled().length), description: 'On the schedule today' },
+    { icon: Wallet, label: 'Gross Earnings', route:'earnings', value: 'LKR 30,000', description: 'Before platform commission' },
+  ]);
   protected readonly actions = [
     { icon: BookOpen, label: 'Create Subject', description: 'Start a new subject', route: '/teacher/classes', query: { step: 'create' } },
     { icon: SquarePen, label: 'Create Assessment', description: 'Add a quiz or assignment', route: '/teacher/assignments', query: { step: 'create' } },

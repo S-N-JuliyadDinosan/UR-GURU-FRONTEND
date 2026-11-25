@@ -6,7 +6,7 @@
     @if (previewRole() === 'teacher') {
       <p>Sample schedule for the development preview.</p>
       <ul class="schedule-list">
-        @for (lesson of sampleClasses; track lesson.title) {
+        @for (lesson of scheduled(); track lesson.title) {
           <li>
             <span class="tile-icon" aria-hidden="true">🕒</span>
             <div>
@@ -37,7 +37,7 @@
   <section class="dashboard-hero" aria-labelledby="welcome-heading">
     <div>
       <strong class="welcome-label">Welcome back, tutor</strong>
-      <h2 id="welcome-heading">{{ greeting }}, Tutor! 👋</h2>
+      <h2 id="welcome-heading">{{ greeting }}, {{ tutor.profile().name || 'Tutor' }}! 👋</h2>
       <p>Complete tutor verification to start teaching.</p>
       <a class="dashboard-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">
         View Verification Status
@@ -49,13 +49,13 @@
   <section class="dashboard-section" aria-labelledby="overview-heading">
     <h2 id="overview-heading">My Teaching Overview</h2>
     <div class="metrics">
-      @for (metric of metrics; track metric.label) {
-        <article class="dashboard-card metric">
+      @for (metric of metrics(); track metric.label) {
+        <a class="dashboard-card metric" [routerLink]="['/teacher',metric.route]">
           <span class="tile-icon" aria-hidden="true"><lucide-icon [img]="metric.icon" [size]="19"></lucide-icon></span>
           <h3>{{ metric.label }}</h3>
           <strong>{{ previewRole() === 'teacher' ? metric.value : '—' }}</strong>
           @if (previewRole() === 'teacher') { <p>{{ metric.description }}</p> }
-        </article>
+        </a>
       }
     </div>
     
@@ -64,16 +64,17 @@
   <div class="dashboard-columns">
     <section class="dashboard-card">
       <h2>My Subjects</h2>
-      <p>Set up your A/L subjects, class fees and learning resources.</p>
+      @if (tutor.subjectDraft(); as draft) { <p><strong>{{ draft.title }}</strong> · Draft<br>{{ draft.date }} · {{ draft.time }}</p> }
+      @else { <p>Set up your A/L subjects and learning resources.</p> }
       <a class="dashboard-link" routerLink="/teacher/classes">Manage Subjects &amp; Classes</a>
     </section>
     <section class="dashboard-card">
       <h2>Today’s Classes</h2>
       @if (previewRole() === 'teacher') {
         <ul class="schedule-list">
-          @for (lesson of sampleClasses; track lesson.title) {
+          @for (lesson of scheduled(); track lesson.title) {
             <li><strong>{{ lesson.time }}</strong> {{ lesson.title }}</li>
-          }
+          } @empty { <li>No classes today.</li> }
         </ul>
       } @else { <p>Class schedule data is currently unavailable.</p> }
       <a class="dashboard-link" routerLink="/teacher/schedule">View Schedule</a>
