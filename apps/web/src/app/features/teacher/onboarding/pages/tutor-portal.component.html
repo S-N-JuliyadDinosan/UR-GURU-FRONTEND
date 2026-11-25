@@ -1,11 +1,13 @@
 <div class="access-screen">
+  @if (!showingWelcome()) {
   <header class="portal-header">
-    <a class="tutor-back-icon" [routerLink]="isRootSignInOrWelcome() ? '/login' : '/teacher/portal'"
-      [queryParams]="isRootSignInOrWelcome() ? null : { step: previousStep() }"
-      [attr.aria-label]="isRootSignInOrWelcome() ? 'Back to Welcome' : 'Back'" [attr.title]="isRootSignInOrWelcome() ? 'Back to Welcome' : 'Back'"></a>
+    <a class="tutor-back-icon" routerLink="/teacher/portal"
+      [queryParams]="{ step: previousStep() }"
+      aria-label="Back" title="Back"></a>
     <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32">
     <span>{{ verificationPage()?.heading ?? (registrationStep() ? 'Tutor Registration' : 'Tutor Portal') }}</span>
   </header>
+  }
 
   <main class="portal-content" [class.intro-content]="showingWelcome()">
     @if (showingWelcome()) {
@@ -18,8 +20,9 @@
             (click)="startApplication()">
             Create tutor account →
           </a>
-          <a class="cancel-link" routerLink="/teacher/portal">I already have an account</a>
+          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'sign-in' }">I already have an account</a>
         </div>
+        <small>By continuing you can review our terms and privacy information.</small>
       </section>
     } @else if (verificationPage()?.route === 'verification-status') {
       <section class="portal-panel" aria-labelledby="verification-heading">
@@ -115,6 +118,22 @@
         </ol>
 
         @if (registrationStep() >= 4) {
+          @if (!isStepAllowed()) {
+            <div class="portal-panel" role="alert">
+              <div class="auth-alert">
+                <p>Email verification is required before continuing your tutor application.</p>
+              </div>
+              <p class="portal-status">Please complete OTP verification to proceed.</p>
+              <div class="form-actions">
+                <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'verify-otp' }">
+                  Go to OTP Verification →
+                </a>
+                <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'register' }">
+                  Return to Registration
+                </a>
+              </div>
+            </div>
+          } @else {
           <div [hidden]="registrationStep() !== 7">
           <div class="portal-panel">
             <h2 class="review-title">Review your tutor application</h2>
@@ -320,26 +339,80 @@
             </div>
           </form>
           </div>
+          }
         } @else if (registrationStep() === 3) {
           <form class="portal-panel" aria-describedby="otp-status" (submit)="continueOtp($event, otpInput.value)">
-            <p class="portal-status" id="otp-status">Enter six digits to continue this frontend demo.</p>
+            <div class="otp-header-info">
+              <p class="portal-status" id="otp-status">
+                @if (dashboardPreviewEnabled) { Enter a six-digit sample code for } @else { We've sent a 6-digit verification code to }
+                <strong>{{ registeredEmail() || 'your registered email' }}</strong>.
+              </p>
+              @if (!dashboardPreviewEnabled) { <p class="portal-status">Check your inbox for the verification code.</p> }
+            </div>
+
+            @if (authService.otpError(); as err) {
+              <div class="auth-alert" role="alert">
+                <p>{{ err }}</p>
+              </div>
+            }
+
+            @if (authService.resendMessage(); as msg) {
+              <div class="auth-success" role="status">
+                <p>{{ msg }}</p>
+              </div>
+            }
+
             <div class="portal-field">
-              <label for="verification-code">6-digit Verification Code</label>
+              <label id="otp-label" for="otp-slot-0">6-digit Verification Code</label>
               <div class="otp-control">
-                <input #otpInput id="verification-code" type="text" inputmode="numeric"
-                  autocomplete="one-time-code" pattern="[0-9]{6}" required
-                  (input)="updateOtp(otpInput)">
-                <div class="otp-slots" aria-hidden="true">
-                  @for (slot of otpSlots; track slot) {
-                    <span [class.otp-active]="slot === otpInput.value.length + 1">
-                      {{ slot <= otpInput.value.length ? '•' : '' }}
-                    </span>
+                <div class="otp-slots" role="group" aria-labelledby="otp-label">
+                  @for (slot of otpSlots; track slot; let i = $index) {
+                    <input
+                      [id]="'otp-slot-' + i"
+                      class="otp-digit-box"
+                      type="text"
+                      inputmode="numeric"
+                      pattern="[0-9]*"
+                      maxlength="1"
+                      autocomplete="off"
+                      [attr.aria-label]="'Digit ' + (i + 1) + ' of 6'"
+                      [value]="otpDigits()[i]"
+                      (input)="onDigitInput($event, i)"
+                      (keydown)="onDigitKeyDown($event, i)"
+                      (paste)="onDigitPaste($event, i)"
+                      [disabled]="authService.isVerifyingOtp()"
+                    />
                   }
                 </div>
+                <!-- Synchronized input for accessibility and test harness compatibility -->
+                <input #otpInput id="verification-code" class="sr-only-otp" type="text" inputmode="numeric"
+                  autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"
+                  tabindex="-1" aria-hidden="true"
+                  [value]="combinedOtp()"
+                  (input)="onLegacyVerificationCodeInput(otpInput)">
               </div>
             </div>
+
+            <div class="otp-meta-actions">
+              @if (!dashboardPreviewEnabled) { <div class="resend-wrapper">
+                @if (resendCooldown() > 0) {
+                  <span class="cooldown-text">Resend code in {{ resendCooldown() }}s</span>
+                } @else {
+                  <button type="button" class="resend-btn" (click)="resendOtp()" [disabled]="authService.isResendingOtp()">
+                    {{ authService.isResendingOtp() ? 'Sending code...' : 'Resend Code' }}
+                  </button>
+                }
+              </div>
+              }
+              <button type="button" class="change-email-btn" (click)="changeEmail()">
+                Change Email
+              </button>
+            </div>
+
             <div class="form-actions">
-              <button class="access-primary" type="submit">Continue →</button>
+              <button class="access-primary" type="submit" [disabled]="!isOtpComplete() || authService.isVerifyingOtp()">
+                {{ authService.isVerifyingOtp() ? 'Verifying...' : 'Verify & Continue →' }}
+              </button>
               <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verify-contact' }">
                 Cancel
               </a>
@@ -348,12 +421,12 @@
         } @else if (registrationStep() === 2) {
           <div class="portal-panel">
             <p class="portal-status">
-              Verify your registered contact details with a one-time code.
+              Verify your registered contact details: <strong>{{ registeredEmail() || 'your email' }}</strong>
             </p>
-            <p class="portal-status">Code delivery is currently unavailable.</p>
+            <p class="portal-status">{{ dashboardPreviewEnabled ? 'Continue with a sample code for this preview.' : 'A one-time verification code will be sent to complete your registration.' }}</p>
             <div class="form-actions">
               <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'verify-otp' }">
-                Continue →
+                Continue to Verification →
               </a>
               <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'register' }">
                 Cancel
@@ -364,7 +437,7 @@
           <form class="portal-panel" aria-describedby="registration-status"
             (submit)="continueRegistration($event, registrationPassword, confirmPassword)">
             <p class="portal-status" id="registration-status">
-              Create your tutor account to begin onboarding.
+              {{ dashboardPreviewEnabled ? 'Try tutor registration with sample details.' : 'Create your tutor account to begin onboarding.' }}
             </p>
             @if (registerErrorMessage() || authService.registerError(); as err) {
               <div class="auth-alert" role="alert">
@@ -430,7 +503,6 @@
                   <span>Continue →</span>
                 }
               </button>
-              <a class="cancel-link" routerLink="/teacher/portal">Already have an account? Sign In</a>
             </div>
           </form>
         }
@@ -486,9 +558,6 @@
                 <span>Sign In</span>
               }
             </button>
-            <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'register' }" (click)="startApplication()">
-              New tutor? Register here →
-            </a>
             @if (dashboardPreviewEnabled) {
               <button type="button" class="cancel-link" (click)="previewDashboard()">Open demo workspace</button>
             }

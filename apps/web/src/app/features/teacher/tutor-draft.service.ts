@@ -19,6 +19,7 @@ export class TutorDraftService {
     email: '',
     mobile: '',
   });
+  readonly verifiedEmail = signal<string | null>(null);
   readonly subjects = signal<string[]>([]);
   readonly documents = signal<Partial<Record<DocumentType, string>>>({});
 

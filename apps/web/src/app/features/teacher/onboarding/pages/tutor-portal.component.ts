@@ -2,7 +2,7 @@ import { TutorDraftService, documentTypes } from '../../tutor-draft.service';
 import { TeacherAuthService } from '../../teacher-auth.service';
 import { teachingStreams } from '../../teaching-streams';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
@@ -15,7 +15,7 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
   templateUrl: './tutor-portal.component.html',
   styleUrl: './tutor-portal.component.css',
 })
-export class TutorPortalComponent {
+export class TutorPortalComponent implements OnDestroy {
   protected readonly draft = inject(TutorDraftService);
   protected readonly authService = inject(TeacherAuthService);
   protected readonly documentTypes = documentTypes;
@@ -29,9 +29,29 @@ export class TutorPortalComponent {
   emailTouched = signal(false);
   registerErrorMessage = signal<string | null>(null);
 
-  protected readonly isRootSignInOrWelcome = computed(
-    () => this.showingWelcome() || (!this.registrationStep() && !this.verificationPage()),
-  );
+  // OTP Verification state
+  readonly otpDigits = signal<string[]>(['', '', '', '', '', '']);
+  readonly resendCooldown = signal(0);
+  private resendTimer: ReturnType<typeof setInterval> | null = null;
+
+  readonly isOtpComplete = computed(() => {
+    const digits = this.otpDigits();
+    return digits.length === 6 && digits.every(d => d.length === 1 && /^[0-9]$/.test(d));
+  });
+
+  readonly combinedOtp = computed(() => this.otpDigits().join(''));
+
+  readonly registeredEmail = computed(() => {
+    return this.draft.registration().email || this.draft.verifiedEmail() || '';
+  });
+
+  readonly isStepAllowed = computed(() => {
+    const step = this.registrationStep();
+    if (step < 4) return true;
+    if (this.dashboardPreviewEnabled) return true;
+    return !!(this.draft.verifiedEmail() || this.authService.isEmailVerified());
+  });
+
   private readonly registrationPages = [
     { route: 'register', heading: 'Tutor Registration' },
     { route: 'verify-contact', heading: 'Contact Verification' },
@@ -41,7 +61,7 @@ export class TutorPortalComponent {
     { route: 'qualifications', heading: 'Qualifications & Teaching Experience' },
     { route: 'review-application', heading: 'Review Application' },
   ];
-  protected readonly showingWelcome = computed(() => this.queryParams().get('step') === 'welcome');
+  protected readonly showingWelcome = computed(() => (this.queryParams().get('step') ?? 'welcome') === 'welcome');
   private readonly verificationPages = [
     { route: 'verification-status', heading: 'Verification Status', back: 'review-application' },
     { route: 'submitted-documents', heading: 'Submitted Documents', back: 'verification-status' },
@@ -220,9 +240,68 @@ export class TutorPortalComponent {
     this.teachingStreamName.set(name);
   }
 
-  protected updateOtp(input: HTMLInputElement): void {
-    input.value = input.value.replace(/[^0-9]/g, '').slice(0, 6);
+  private focusDigit(index: number): void {
+    const field = document.getElementById('otp-slot-' + index) as HTMLInputElement | null;
+    field?.focus();
+    field?.select();
   }
+
+  protected onDigitInput(event: Event, index: number): void {
+    const input = event.target as HTMLInputElement;
+    input.value = input.value.replace(/[^0-9]/g, '').slice(-1);
+    this.otpDigits.update(values => values.map((value, i) => i === index ? input.value : value));
+    if (input.value && index < 5) this.focusDigit(index + 1);
+  }
+
+  protected onDigitKeyDown(event: KeyboardEvent, index: number): void {
+    if (event.key === 'Backspace' && !this.otpDigits()[index] && index > 0) {
+      event.preventDefault();
+      this.focusDigit(index - 1);
+    }
+  }
+
+  protected onDigitPaste(event: ClipboardEvent, index: number): void {
+    event.preventDefault();
+    const digits = (event.clipboardData?.getData('text') ?? '').replace(/[^0-9]/g, '').slice(0, 6 - index);
+    if (!digits) return;
+    this.otpDigits.update(values => values.map((value, i) => digits[i - index] ?? value));
+    this.focusDigit(Math.min(index + digits.length, 5));
+  }
+
+  protected onLegacyVerificationCodeInput(input: HTMLInputElement): void {
+    input.value = input.value.replace(/[^0-9]/g, '').slice(0, 6);
+    this.otpDigits.set(this.otpSlots.map((_, i) => input.value[i] ?? ''));
+  }
+
+  protected resendOtp(): void {
+    const email = this.registeredEmail();
+    if (!email || this.resendCooldown() || this.authService.isResendingOtp()) return;
+    this.authService.resendVerification({ email, type: 'email' }).subscribe({
+      next: result => {
+        this.resendCooldown.set(Math.max(0, Math.ceil(result.cooldownSeconds ?? result.retryAfter ?? 30)));
+        this.resendTimer = setInterval(() => {
+          this.resendCooldown.update(value => Math.max(0, value - 1));
+          if (!this.resendCooldown()) this.stopResendTimer();
+        }, 1000);
+      },
+      error: () => { /* The auth client exposes the error to the template. */ },
+    });
+  }
+
+  private stopResendTimer(): void {
+    if (this.resendTimer !== null) clearInterval(this.resendTimer);
+    this.resendTimer = null;
+  }
+
+  protected changeEmail(): void {
+    this.stopResendTimer();
+    this.resendCooldown.set(0);
+    this.otpDigits.set(this.otpSlots.map(() => ''));
+    this.authService.resetVerificationState();
+    void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'register' } });
+  }
+
+  ngOnDestroy(): void { this.stopResendTimer(); }
 
   protected continueRegistration(
     event: SubmitEvent,
@@ -253,6 +332,11 @@ export class TutorPortalComponent {
     this.draft.registration.set({ firstName, lastName, email, mobile });
     this.registerErrorMessage.set(null);
 
+    if (this.dashboardPreviewEnabled) {
+      void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'verify-contact' } });
+      return;
+    }
+
     this.authService.registerTeacher({
       firstName,
       lastName,
@@ -264,11 +348,7 @@ export class TutorPortalComponent {
         void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'verify-contact' } });
       },
       error: (err: unknown) => {
-        if (this.dashboardPreviewEnabled) {
-          void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'verify-contact' } });
-        } else {
-          this.registerErrorMessage.set(this.authService.mapError(err, 'registration'));
-        }
+        this.registerErrorMessage.set(this.authService.mapError(err, 'registration'));
       },
     });
   }

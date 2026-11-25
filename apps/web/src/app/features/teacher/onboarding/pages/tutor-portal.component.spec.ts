@@ -9,7 +9,7 @@ import { of } from 'rxjs';
 import { TutorPortalComponent } from './tutor-portal.component';
 
 describe('TutorPortalComponent', () => {
-  it('opens Teacher Login directly, validates email/password, toggles password visibility, and enables sign-in only when valid', async () => {
+  it('opens the tutor welcome screen, follows the existing-account link, validates email/password, toggles password visibility, and enables sign-in only when valid', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
@@ -21,9 +21,13 @@ describe('TutorPortalComponent', () => {
     const harness = await RouterTestingHarness.create('/teacher/portal');
     const view = () => harness.routeNativeElement!;
 
-    // 1. Verify Teacher Login opens directly without welcome screen
+    expect(view().querySelector('h1')?.textContent).toBe('Let’s get teaching');
+    const actions = view().querySelectorAll<HTMLAnchorElement>('.intro-actions a');
+    expect(actions[0].getAttribute('href')).toContain('step=register');
+    actions[1].click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     expect(view().querySelector('h1')?.textContent).toBe('Tutor Sign In');
-    expect(view().querySelector('.portal-intro')).toBeNull();
 
     const emailInput = view().querySelector<HTMLInputElement>('#tutor-email')!;
     const passwordInput = view().querySelector<HTMLInputElement>('#tutor-password')!;
@@ -74,6 +78,7 @@ describe('TutorPortalComponent', () => {
     });
 
     const harness = await RouterTestingHarness.create('/teacher/portal');
+    await harness.navigateByUrl('/teacher/portal?step=sign-in');
     const demoButton = Array.from(harness.routeNativeElement!.querySelectorAll('button'))
       .find(btn => btn.textContent?.includes('Open demo workspace'));
     expect(demoButton).toBeUndefined();
@@ -126,4 +131,29 @@ describe('TutorPortalComponent', () => {
     expect(field('professional-biography').value).toBe('Teaching experience');
     expect(field('institution').value).toBe('Sample University');
   });
+});
+it('continues local registration without posting sample credentials', async () => {
+  const post = vi.fn();
+  TestBed.configureTestingModule({ providers: [
+    provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
+    { provide: APP_SETTINGS, useValue: { production: false, previewEnabled: true } },
+    { provide: ApiClient, useValue: { post } },
+  ] });
+  const harness = await RouterTestingHarness.create('/teacher/portal?step=register');
+  const page = harness.routeNativeElement!;
+  const form = page.querySelector<HTMLInputElement>('#registration-email')!.form!;
+  const fill = (selector: string, value: string) => {
+    form.querySelector<HTMLInputElement>(selector)!.value = value;
+  };
+  fill('#first-name', 'Demo');
+  fill('#last-name', 'Tutor');
+  fill('#registration-email', 'demo@example.com');
+  fill('#mobile', '0771234567');
+  fill('#new-password', 'Example!42');
+  fill('#confirm-password', 'Example!42');
+  form.querySelector<HTMLInputElement>('input[type=checkbox]')!.checked = true;
+  form.requestSubmit();
+  await harness.fixture.whenStable();
+  expect(TestBed.inject(Router).url).toContain('verify-contact');
+  expect(post).not.toHaveBeenCalled();
 });

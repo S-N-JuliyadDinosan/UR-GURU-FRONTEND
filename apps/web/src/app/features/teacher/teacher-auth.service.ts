@@ -40,6 +40,33 @@ export interface TeacherRegisterResponse {
   requireVerification?: boolean;
 }
 
+export interface VerifyContactRequest {
+  email: string;
+  code: string;
+  type?: 'email' | 'phone';
+}
+
+export interface VerifyContactResponse {
+  success?: boolean;
+  message?: string;
+  verified?: boolean;
+  user?: UserDto;
+  accessToken?: string;
+}
+
+export interface ResendVerificationRequest {
+  email: string;
+  type?: 'email' | 'phone';
+}
+
+export interface ResendVerificationResponse {
+  success?: boolean;
+  message?: string;
+  cooldownSeconds?: number;
+  retryAfter?: number;
+  expiresIn?: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TeacherAuthService {
   private readonly apiClient = inject(ApiClient);
@@ -47,8 +74,13 @@ export class TeacherAuthService {
 
   readonly isAuthenticating = signal(false);
   readonly isRegistering = signal(false);
+  readonly isVerifyingOtp = signal(false);
+  readonly isResendingOtp = signal(false);
+  readonly isEmailVerified = signal(false);
   readonly authError = signal<string | null>(null);
   readonly registerError = signal<string | null>(null);
+  readonly otpError = signal<string | null>(null);
+  readonly resendMessage = signal<string | null>(null);
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
     this.isAuthenticating.set(true);
@@ -95,11 +127,81 @@ export class TeacherAuthService {
     );
   }
 
-  mapError(error: unknown, context: 'login' | 'registration'): string {
+  verifyContact(req: VerifyContactRequest): Observable<VerifyContactResponse> {
+    this.isVerifyingOtp.set(true);
+    this.otpError.set(null);
+
+    return this.apiClient.post<VerifyContactResponse>('/auth/verify-contact', req).pipe(
+      tap((response) => {
+        this.isVerifyingOtp.set(false);
+        if (response?.verified !== false) {
+          this.isEmailVerified.set(true);
+        }
+      }),
+      catchError((error: unknown) => {
+        this.isVerifyingOtp.set(false);
+        const mapped = this.mapError(error, 'verification');
+        this.otpError.set(mapped);
+        return throwError(() => new Error(mapped));
+      })
+    );
+  }
+
+  resendVerification(req: ResendVerificationRequest): Observable<ResendVerificationResponse> {
+    this.isResendingOtp.set(true);
+    this.otpError.set(null);
+    this.resendMessage.set(null);
+
+    return this.apiClient.post<ResendVerificationResponse>('/auth/resend-verification', req).pipe(
+      tap((response) => {
+        this.isResendingOtp.set(false);
+        this.resendMessage.set(response?.message || 'Verification code resent successfully.');
+      }),
+      catchError((error: unknown) => {
+        this.isResendingOtp.set(false);
+        const mapped = this.mapError(error, 'resend');
+        this.otpError.set(mapped);
+        return throwError(() => new Error(mapped));
+      })
+    );
+  }
+
+  resetVerificationState(): void {
+    this.isVerifyingOtp.set(false);
+    this.isResendingOtp.set(false);
+    this.otpError.set(null);
+    this.resendMessage.set(null);
+  }
+
+  mapError(error: unknown, context: 'login' | 'registration' | 'verification' | 'resend'): string {
     if (error instanceof Error && error.message.startsWith('Unauthorized role')) {
       return error.message;
     }
     if (error instanceof HttpErrorResponse) {
+      if (context === 'verification' || context === 'resend') {
+        if (error.status === 400) {
+          return 'Invalid verification code. Please check and try again.';
+        }
+        if (error.status === 401) {
+          return 'Incorrect verification code. Please check the digits and try again.';
+        }
+        if (error.status === 410) {
+          return 'Verification code has expired. Please request a new code.';
+        }
+        if (error.status === 429) {
+          return 'Too many verification attempts. Please wait before requesting another code.';
+        }
+        if (error.status === 0) {
+          return 'Verification service is unreachable. Please check your network connection.';
+        }
+        if (error.status >= 500 || error.status === 404) {
+          return 'Verification backend service is currently unavailable. Please try again later.';
+        }
+        if (error.error?.message && typeof error.error.message === 'string') {
+          return error.error.message;
+        }
+      }
+
       if (error.status === 401) {
         return 'Invalid email or password. Please verify your credentials.';
       }
