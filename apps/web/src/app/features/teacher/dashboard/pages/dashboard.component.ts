@@ -38,10 +38,10 @@ export class DashboardPageComponent {
     return draft.date === localDate ? [...examples, { title: draft.title + ' (draft)', time: draft.time, minutes: draft.duration, students: 0 }] : examples;
   });
   protected readonly metrics = computed(() => [
-    { icon: BookOpen, label: 'Teaching Subjects', route:'classes', value: String(this.tutor.subjects().length), description: this.tutor.subjects().join(', ') || 'Manage your subjects' },
-    { icon: Users, label: 'Students', route:'students', value: String(sampleStudents.filter(student => this.tutor.subjects().includes(student.subject)).length), description: 'In your student directory' },
-    { icon: CalendarDays, label: 'Upcoming Classes', route:'schedule', value: String(this.scheduled().length), description: 'On the schedule today' },
-    { icon: Wallet, label: 'Gross Earnings', route:'earnings', value: 'LKR 30,000', description: 'Before platform commission' },
+    { icon: BookOpen, label: 'Teaching Subjects', value: String(this.tutor.subjects().length), description: this.tutor.subjects().join(', ') || 'Manage your subjects' },
+    { icon: Users, label: 'Students', value: String(sampleStudents.filter(student => this.tutor.subjects().includes(student.subject)).length), description: 'In your student directory' },
+    { icon: CalendarDays, label: 'Upcoming Classes', value: String(this.scheduled().length), description: 'On the schedule today' },
+    { icon: Wallet, label: 'Gross Earnings', value: 'LKR 30,000', description: 'Before platform commission' },
   ]);
   protected readonly actions = [
     { icon: BookOpen, label: 'Create Subject', description: 'Start a new subject', route: '/teacher/classes', query: { step: 'create' } },

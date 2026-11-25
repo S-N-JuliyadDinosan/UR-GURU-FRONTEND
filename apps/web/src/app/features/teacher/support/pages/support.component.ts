@@ -3,10 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
 import { SessionService } from '@ur/core/auth/session.service';
+import { A11yModule } from '@angular/cdk/a11y';
 
 @Component({
   selector: 'ur-teacher-support',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, A11yModule],
   templateUrl: './support.component.html',
   styleUrl: './support.component.css',
 })

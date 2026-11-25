@@ -45,7 +45,7 @@ it('opens the eight tutor tools and carries a subject-specific paper draft into 
   harness.detectChanges();
   expect(reports.textContent).toContain('No learner submissions for this draft.');
 });
-it('reuses registration preferences and opens the dashboard metric destinations', async () => {
+it('reuses registration preferences and shows a noninteractive tutor overview', async () => {
   TestBed.configureTestingModule({ providers: [
     provideRouter([{ path: 'teacher', children: routes }]), TeacherWorkspace,
     { provide: SessionService, useValue: { previewRole: () => 'teacher' } },
@@ -59,18 +59,15 @@ it('reuses registration preferences and opens the dashboard metric destinations'
   expect(summary!.textContent?.trim()).toBe('Biological Science (Bio) · Tamil · Grade 12 · Biology');
   expect(harness.routeNativeElement!.querySelector('select[name=medium]')).toBeNull();
   await harness.navigateByUrl('/teacher/dashboard');
-  const cards = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLAnchorElement>('a.metric'));
-  expect(cards.map(card => card.getAttribute('href'))).toEqual(['/teacher/classes', '/teacher/students', '/teacher/schedule', '/teacher/earnings']);
+  const overview = harness.routeNativeElement!.querySelector('.metrics')!;
+  expect(harness.routeNativeElement!.querySelector('#overview-heading')?.textContent).toBe('Tutor Overview');
+  const cards = overview.querySelectorAll('article.metric');
+  expect(cards.length).toBe(4);
+  expect(overview.querySelector('a, button, [tabindex]')).toBeNull();
   expect(cards[0].textContent).toContain('Biology');
-  for (let index = 0; index < cards.length; index++) {
-    const destination = cards[index].getAttribute('href');
-    harness.routeNativeElement!.querySelectorAll<HTMLAnchorElement>('a.metric')[index].click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(TestBed.inject(Router).url).toBe(destination);
-    expect(harness.routeNativeElement!.querySelector('h1')).not.toBeNull();
-    await harness.navigateByUrl('/teacher/dashboard');
-  }
+  cards[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  await harness.fixture.whenStable();
+  expect(TestBed.inject(Router).url).toBe('/teacher/dashboard');
   await harness.navigateByUrl('/teacher/classes?step=create');
   expect(harness.routeNativeElement!.querySelector('.registration-summary')?.textContent)
     .toContain('Tamil · Grade 12 · Biology');

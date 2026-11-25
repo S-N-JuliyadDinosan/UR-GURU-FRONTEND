@@ -14,4 +14,7 @@ button { min-height: 44px; padding: 10px 16px; border-radius: 10px; color: white
 a { color: #0733d8; }
 h2 { margin-top: 0; }
 
+.logout-backdrop { position:fixed; inset:0; z-index:1000; display:flex; justify-content:center; align-items:flex-start; padding:clamp(24px,8vh,80px) 16px 24px; background:#0c1d4266; overflow-y:auto; }
+.logout-dialog { width:min(100%,480px); box-shadow:0 20px 60px #07173f33; }
+
 .password-control { position:relative; }.password-control input {padding-right:50px}.password-control button {position:absolute;right:3px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;padding:0;background:transparent;color:#355782;}

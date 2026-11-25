@@ -47,15 +47,15 @@
   </section>
 
   <section class="dashboard-section" aria-labelledby="overview-heading">
-    <h2 id="overview-heading">My Teaching Overview</h2>
+    <h2 id="overview-heading">Tutor Overview</h2>
     <div class="metrics">
       @for (metric of metrics(); track metric.label) {
-        <a class="dashboard-card metric" [routerLink]="['/teacher',metric.route]">
+        <article class="dashboard-card metric">
           <span class="tile-icon" aria-hidden="true"><lucide-icon [img]="metric.icon" [size]="19"></lucide-icon></span>
           <h3>{{ metric.label }}</h3>
           <strong>{{ previewRole() === 'teacher' ? metric.value : '—' }}</strong>
           @if (previewRole() === 'teacher') { <p>{{ metric.description }}</p> }
-        </a>
+        </article>
       }
     </div>
     
