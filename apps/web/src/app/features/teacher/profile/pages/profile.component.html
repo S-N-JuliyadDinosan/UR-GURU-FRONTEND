@@ -2,13 +2,21 @@
 <h1>Tutor Profile</h1>
 <section class="profile-card" aria-labelledby="profile-name">
   <header>
-    <span class="avatar" aria-hidden="true">{{ initials() || 'T' }}</span>
+    <div class="portrait">
+      @if (draft.photo()) { <img [src]="draft.photo()" alt="Tutor portrait"> }
+      @else { <span class="avatar" aria-hidden="true">{{ initials() || 'T' }}</span> }
+      <label class="add-photo" title="Add or replace profile photo">+<input type="file" aria-label="Add or replace profile photo" accept="image/jpeg,image/png,image/webp" #photo (change)="choosePhoto(photo)"></label>
+    </div>
+    <div class="ratings"><span aria-hidden="true">☆☆☆☆☆</span><small>No ratings yet</small></div>
+  </header>
+  <div class="profile-heading">
     <div class="identity">
       <h2 id="profile-name">{{ draft.profile().name || 'Your teaching profile' }}</h2>
       @if (draft.profile().district) { <p>{{ draft.profile().district }}, Sri Lanka</p> }
     </div>
     @if (!editing) { <button type="button" (click)="beginEdit()">Edit profile</button> }
-  </header>
+  </div>
+  @if (photoError) { <p role="alert">{{ photoError }}</p> }
   @if (editing) {
     <form ngNativeValidate (ngSubmit)="save()">
       <label>Display name<input name="name" autocomplete="name" required pattern=".*\S.*" [(ngModel)]="name"></label>
@@ -18,6 +26,8 @@
   }
   <div class="details">
     <section><h3>Teaching biography</h3><p class="bio">{{ draft.profile().bio || 'Add a biography to introduce your teaching experience.' }}</p></section>
+    @if (draft.preferences().qualification) { <section><h3>Teacher qualifications</h3><strong>{{ draft.preferences().qualification }}</strong></section> }
+    @if (draft.preferences().medium) { <section><h3>Teaching language</h3><p>{{ draft.preferences().medium }}</p></section> }
     <section><h3>Teaching subjects</h3>
       @if (draft.subjects().length) { <ul>@for (subject of draft.subjects(); track subject) { <li>{{ subject }}</li> }</ul> }
       @else { <p>No subjects selected during registration.</p> }

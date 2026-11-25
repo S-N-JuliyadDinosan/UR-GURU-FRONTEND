@@ -13,3 +13,13 @@ h3 { margin: 0 0 8px; font-size: 16px; }
 ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
 li { background: #e9f2ff; color: #224f8b; border-radius: 20px; padding: 4px 12px; font-size: 14px; }
 form { padding: 10px clamp(20px, 4vw, 32px) 20px; border-bottom: 1px solid #dce7f4; }
+
+.profile-card { max-width:700px; padding:10px; }
+header { background:radial-gradient(ellipse at 20% 110%,#23b4b0,transparent 55%),linear-gradient(110deg,#53cfc6,#163a42 75%,#102229); border-radius:15px; justify-content:space-around; }
+.portrait { position:relative; }
+.portrait img,.portrait .avatar { width:clamp(92px,18vw,155px); height:clamp(104px,20vw,174px); object-fit:cover; border-radius:16px; }
+.add-photo { position:absolute; bottom:-8px; right:-8px; display:grid; place-items:center; margin:0; width:44px; height:44px; border-radius:50%; background:white; color:#134c59; font-size:26px; overflow:hidden; box-shadow:0 2px 8px #173b7640; }
+.add-photo input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.add-photo:focus-within { outline:3px solid #f6cc71; }
+.ratings { text-align:center; }.ratings span { display:block; color:#ffdb65; font-size:25px; }.ratings small { color:white; }
+.profile-heading { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:22px 18px 0; }.profile-heading p { color:#455f73; }

@@ -24,6 +24,20 @@ export class ProfilePageComponent {
     this.saved = false;
     this.editing = true;
   }
+  protected photoError = '';
+  protected choosePhoto(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = '';
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      this.photoError = 'Choose a JPG, PNG or WebP photo up to 5 MB.';
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    if (this.draft.photo()) URL.revokeObjectURL(this.draft.photo());
+    this.draft.photo.set(url);
+    this.photoError = '';
+  }
   protected saved = false;
   protected save(): void {
     this.draft.profile.update(profile => ({ ...profile, name: this.name.trim(), bio: this.bio.trim() }));
