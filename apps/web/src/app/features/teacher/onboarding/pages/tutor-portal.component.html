@@ -1,4 +1,4 @@
-<div class="access-screen">
+<div class="access-screen" [class.otp-screen]="registrationStep() === 3">
   @if (!showingWelcome()) {
   <header class="portal-header">
     <a class="tutor-back-icon" routerLink="/teacher/portal"
@@ -341,7 +341,20 @@
           </div>
           }
         } @else if (registrationStep() === 3) {
-          <form class="portal-panel" aria-describedby="otp-status" (submit)="continueOtp($event, otpInput.value)">
+          <div class="otp-layout">
+            <div class="otp-art" aria-hidden="true">
+              <svg viewBox="0 0 320 360" fill="none">
+                <defs><linearGradient id="otp-shield" x1="60" y1="40" x2="270" y2="310" gradientUnits="userSpaceOnUse"><stop stop-color="#7dd3fc"/><stop offset=".55" stop-color="#6366f1"/><stop offset="1" stop-color="#31366f"/></linearGradient></defs>
+                <circle cx="160" cy="180" r="135" stroke="#a5b4fc" stroke-opacity=".25"/>
+                <circle cx="160" cy="180" r="155" stroke="#a5b4fc" stroke-opacity=".12"/>
+                <path d="m160 62 92 38v89c0 71-92 112-92 112S68 260 68 189v-89z" fill="url(#otp-shield)" stroke="#c7d2fe" stroke-width="2"/>
+                <rect x="122" y="157" width="76" height="65" rx="14" fill="#f8fafc"/>
+                <path d="M137 157v-19a23 23 0 0 1 46 0v19" stroke="#f8fafc" stroke-width="8"/>
+                <circle cx="160" cy="183" r="6" fill="#4f46a5"/><path d="M160 189v12" stroke="#4f46a5" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+            </div>
+          <form class="portal-panel otp-glass" aria-describedby="otp-status" (submit)="continueOtp($event, otpInput.value)">
+            <h2 class="otp-title">Verify your email</h2>
             <div class="otp-header-info">
               <p class="portal-status" id="otp-status">
                 @if (dashboardPreviewEnabled) { Enter a six-digit sample code for } @else { We've sent a 6-digit verification code to }
@@ -370,6 +383,9 @@
                     <input
                       [id]="'otp-slot-' + i"
                       class="otp-digit-box"
+                      [class.otp-filled]="otpDigits()[i]"
+                      [class.otp-invalid]="authService.otpError()"
+                      [attr.aria-invalid]="authService.otpError() ? 'true' : null"
                       type="text"
                       inputmode="numeric"
                       pattern="[0-9]*"
@@ -418,6 +434,7 @@
               </a>
             </div>
           </form>
+          </div>
         } @else if (registrationStep() === 2) {
           <div class="portal-panel">
             <p class="portal-status">

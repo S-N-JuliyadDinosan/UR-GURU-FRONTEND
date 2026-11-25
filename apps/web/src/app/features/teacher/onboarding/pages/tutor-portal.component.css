@@ -448,3 +448,48 @@ h1 {
 
 .document-list dt { display: flex; align-items: center; gap: 8px; }
 .document-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #eaf4ff; flex: none; }
+
+/* The glass treatment is isolated to the existing OTP step. */
+.otp-screen {
+  color: #07173f;
+}
+.otp-screen .portal-header { background: #ffffffd9; border-color: #d9e7f7; color: #07173f; }
+.otp-screen .portal-content { width: min(100%, 1100px); padding-block: clamp(32px, 6vh, 72px); }
+.otp-screen .registration-steps { margin-bottom: 28px; }
+.otp-screen .registration-steps li { border: 1px solid #d6e5fa; }
+.otp-layout { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); align-items: center; gap: 40px; }
+.otp-art { pointer-events: none; filter: drop-shadow(0 20px 40px #327ad526); }
+.otp-art svg { display: block; width: 100%; max-height: 380px; }
+.otp-art svg > circle { stroke: #9bb6e0; stroke-opacity: .45; }
+.otp-glass { background: #fff; color: #17233e; border: 1px solid #d7e6fa; border-radius: 24px; padding: clamp(22px, 3vw, 36px); box-shadow: 0 16px 48px #245ca014; }
+.otp-title { margin: 0 0 16px; font-size: clamp(22px, 3vw, 28px); font-weight: 650; letter-spacing: -.5px; }
+.otp-glass .portal-status { color: #4b5872; font-size: 14px; }
+.otp-glass .portal-status strong { color: #253958; overflow-wrap: anywhere; }
+.otp-glass .portal-field { margin-top: 24px; }
+.otp-glass .portal-field label { color: #374762; font-size: 13px; }
+.otp-glass .otp-control { width: 100%; margin-top: 6px; }
+.otp-glass .otp-digit-box { padding: 8px 0; min-height: 56px; border-radius: 12px; border-color: #bdc9e3; background: #ffffffc9; font-size: 22px; font-weight: 600; color: #24395f; }
+.otp-glass .otp-digit-box.otp-filled { border-color: #7d91d6; background: #eef1ff; }
+.otp-glass .otp-digit-box.otp-invalid { border-color: #b42318; }
+.otp-glass .otp-digit-box:focus { outline: 2px solid #6366f1; outline-offset: 2px; box-shadow: 0 0 0 5px #6366f11a; background: white; }
+.otp-glass .otp-digit-box:disabled { opacity: .6; cursor: not-allowed; }
+.otp-glass .otp-meta-actions { flex-wrap: wrap; gap: 12px; margin-block: 16px 24px; }
+.otp-glass :is(.change-email-btn,.resend-btn) { min-height: 44px; color: #354a9e; text-underline-offset: 4px; }
+.otp-glass .cooldown-text { color: #4b5872; }
+.otp-glass .access-primary { background: linear-gradient(110deg, #2563eb, #6366f1); border-color: #4569df; border-radius: 12px; min-height: 48px; box-shadow: 0 6px 18px #2563eb26; }
+.otp-glass .access-primary:hover:enabled { box-shadow: 0 8px 22px #2563eb40; }
+.otp-glass .cancel-link { border-radius: 12px; min-height: 48px; background: #ffffffa6; color: #354a9e; }
+@supports ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
+  .otp-glass { background: #ffffffd9; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+}
+@media (max-width: 760px) {
+  .otp-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .otp-art { display: none; }
+  .otp-screen .portal-content { max-width: 560px; }
+  .otp-glass { padding: 24px 20px; }
+  .otp-glass .otp-slots { gap: 6px; }
+  .otp-glass .otp-digit-box { min-height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .otp-screen *, .otp-screen *::before { animation: none; transition: none; }
+}
