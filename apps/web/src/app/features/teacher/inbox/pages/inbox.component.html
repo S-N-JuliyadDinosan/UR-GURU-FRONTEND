@@ -21,6 +21,7 @@
 } @else {
   <h1>Tutor Inbox</h1>
   <section class="card">
+    <p class="policy-note">Direct student-teacher messaging is prohibited by platform safety policy. Official communication is permitted exclusively with platform administration.</p>
     <a class="action" routerLink="/teacher/inbox" [queryParams]="{conversation:'admin'}">Message Admin</a>
     @for (thread of threads; track thread.id) {
       <a class="thread" routerLink="/teacher/inbox" [queryParams]="{conversation:thread.id}">

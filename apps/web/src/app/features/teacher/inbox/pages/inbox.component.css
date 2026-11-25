@@ -2,6 +2,7 @@
 .card { margin-top: 16px; padding: clamp(16px, 3vw, 24px); border: 1px solid #d9e7f7; border-radius: 16px; background: white; }
 .card h1 { margin-top: 0; }
 .thread { display: grid; gap: 4px; padding: 16px 0; border-top: 1px solid #d9e7f7; text-decoration: none; }
+.policy-note { margin: 0 0 16px; color: #536784; font-size: 13px; line-height: 1.5; }
 .thread span { color: #536784; overflow-wrap: anywhere; }
 .action, button { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 14px; border-radius: 10px; font-weight: 700; text-decoration: none; }
 .action { border: 1px solid #bfd1e9; margin-bottom: 12px; color: #0733d8; }

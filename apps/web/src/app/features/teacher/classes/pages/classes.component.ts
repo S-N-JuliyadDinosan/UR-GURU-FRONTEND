@@ -22,16 +22,31 @@ export class ClassesPageComponent implements OnDestroy {
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly step = computed(() => this.params().get('step'));
   protected readonly streams = teachingStreams;
+  protected readonly platformPricing = 'Platform-controlled (pricing unavailable until backend integration)';
+  capacityError = '';
   protected draft = {
     title: '', grade: '', stream: '', subject: '', medium: '', description: '',
-    capacity: 20, price: null as number | null, billing: 'Per Month', date: '', time: '', duration: 60,
+    capacity: 20, date: '', time: '', duration: 60,
   };
   protected saved = false;
   protected resource?: File;
   protected previewUrl = '';
   protected fileError = '';
 
+  validateCapacity(value: unknown = this.draft.capacity): boolean {
+    const num = Number(value);
+    if (!Number.isInteger(num) || num < 1 || num > 20) {
+      this.capacityError = 'Class capacity must be a whole number between 1 and 20 students.';
+      return false;
+    }
+    this.capacityError = '';
+    return true;
+  }
+
   protected save(): void {
+    if (!this.validateCapacity(this.draft.capacity)) {
+      return;
+    }
     this.saved = true;
     void this.router.navigate([], { relativeTo: this.route, queryParams: { step: 'resources' } });
   }

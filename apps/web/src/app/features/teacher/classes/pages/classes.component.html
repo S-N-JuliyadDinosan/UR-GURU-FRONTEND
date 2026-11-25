@@ -22,9 +22,12 @@
       <option value="">Select medium</option><option>Tamil</option><option>Sinhala</option><option>English</option>
     </select></label>
     <label>Subject Description<textarea name="description" [(ngModel)]="draft.description" required></textarea></label>
-    <label>Maximum Students ({{ draft.capacity }})<input type="range" min="10" max="30" name="capacity" [(ngModel)]="draft.capacity"></label>
-    <label>Subject Fee (LKR)<input type="number" min="0" step="0.01" name="price" [(ngModel)]="draft.price" required></label>
-    <label>Billing Type<select name="billing" [(ngModel)]="draft.billing"><option>Per Subject</option><option>Per Month</option><option>Per Session</option></select></label>
+    <label>Maximum Students ({{ draft.capacity }})<input type="range" min="1" max="20" step="1" name="capacity" [(ngModel)]="draft.capacity" (input)="validateCapacity()"></label>
+    @if (capacityError) { <p role="alert">{{ capacityError }}</p> }
+    <label>Hourly Class Pricing
+      <input type="text" [value]="platformPricing" readonly aria-describedby="pricing-note">
+      <small id="pricing-note">Hourly rates are platform-controlled. Teachers cannot set or edit class prices.</small>
+    </label>
     <label>Class Date<input type="date" name="date" [(ngModel)]="draft.date" required></label>
     <label>Start Time<input type="time" name="time" [(ngModel)]="draft.time" required></label>
     <label>Duration (Minutes)<input type="number" min="1" name="duration" [(ngModel)]="draft.duration" required></label>
@@ -52,13 +55,13 @@
     <p>{{ draft.grade }} · {{ draft.subject }} · {{ draft.medium }}</p>
     <p>{{ draft.description }}</p>
     <dl>
-      <dt>Subject Price</dt><dd>LKR {{ draft.price }} · {{ draft.billing }}</dd>
-      <dt>Maximum Students</dt><dd>{{ draft.capacity }}</dd>
+      <dt>Hourly Pricing</dt><dd>{{ platformPricing }}</dd>
+      <dt>Maximum Students</dt><dd>{{ draft.capacity }} (Platform max: 20)</dd>
       <dt>Class Schedule</dt><dd>{{ draft.date }} · {{ draft.time }} · {{ draft.duration }} minutes</dd>
       @if (resource) { <dt>Learning Resource</dt><dd>{{ resource.name }}</dd> }
     </dl>
     <h2>Publishing Checklist</h2>
-    <p>Subject details, pricing and student limit entered. Publishing requires tutor verification and subject approval.</p>
+    <p>Subject details, platform-controlled pricing and student limit verified. Publishing requires tutor verification and subject approval.</p>
     <p>Live submission is currently unavailable.</p>
     <div class="actions"><button disabled>Submit for Review</button>
       <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">Edit Subject</a>
@@ -75,7 +78,7 @@
           <p><strong>{{ draft.title }}</strong> · Draft</p>
           <p>{{ draft.grade }} · {{ draft.medium }}</p>
         } @else {
-          <p>Create your first subject and set its class time and fee.</p>
+          <p>Create your first subject and set its class schedule.</p>
         }
       </div>
       <span class="overview-action"><lucide-icon [img]="saved ? editIcon : plusIcon" [size]="16" aria-hidden="true"></lucide-icon>{{ saved ? 'Edit Subject' : 'Create Subject' }}</span>

@@ -4,9 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
 
 const conversations = [
-  { id: 'kavitha', name: 'Kavitha S.', opening: 'Sir, will today’s class cover quadratic equations?' },
-  { id: 'nimal', name: 'Nimal P.', opening: 'Thank you for the lesson notes!' },
-  { id: 'admin', name: 'Admin', opening: '' },
+  { id: 'admin', name: 'Admin', opening: 'Official communication channel with platform administration.' },
 ];
 const prefix = 'ur-guru.teacher-preview.inbox.';
 interface Reply { conversation: string; text: string; time: number; id: string; }
@@ -20,8 +18,8 @@ interface Reply { conversation: string; text: string; time: number; id: string; 
 export class InboxComponent {
   protected readonly preview = inject(SessionService).previewRole;
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
-  protected readonly selected = computed(() => conversations.find(c => c.id === this.params().get('conversation')));
-  protected readonly threads = conversations.filter(c => c.id !== 'admin');
+  readonly selected = computed(() => conversations.find(c => c.id === this.params().get('conversation')));
+  readonly threads = conversations;
   protected readonly replies = signal<Reply[]>([]);
   protected readonly visibleReplies = computed(() => this.replies().filter(r => r.conversation === this.selected()?.id));
   protected readonly error = signal('');
