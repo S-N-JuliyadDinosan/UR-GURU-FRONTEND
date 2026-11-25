@@ -45,3 +45,19 @@ it('opens the eight tutor tools and carries a subject-specific paper draft into 
   harness.detectChanges();
   expect(reports.textContent).toContain('No learner submissions for this draft.');
 });
+it('reuses registration preferences and opens the dashboard metric destinations', async () => {
+  TestBed.configureTestingModule({ providers: [
+    provideRouter([{ path: 'teacher', children: routes }]), TeacherWorkspace,
+    { provide: SessionService, useValue: { previewRole: () => 'teacher' } },
+  ] });
+  const tutor = TestBed.inject(TutorDraftService);
+  tutor.preferences.set({ grades:['Grade 12'], stream:'Biological Science (Bio)', medium:'Tamil', qualification:'BSc' });
+  tutor.subjects.set(['Biology']);
+  const harness = await RouterTestingHarness.create('/teacher/classes?step=create');
+  expect(harness.routeNativeElement!.querySelector('.registration-summary')?.textContent).toContain('Tamil · Grade 12 · Biology');
+  expect(harness.routeNativeElement!.querySelector('select[name=medium]')).toBeNull();
+  await harness.navigateByUrl('/teacher/dashboard');
+  const cards = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLAnchorElement>('a.metric'));
+  expect(cards.map(card => card.getAttribute('href'))).toEqual(['/teacher/classes', '/teacher/students', '/teacher/schedule', '/teacher/earnings']);
+  expect(cards[0].textContent).toContain('Biology');
+});
