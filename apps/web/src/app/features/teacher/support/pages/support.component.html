@@ -67,7 +67,7 @@
           (click)="$event.stopPropagation()" (keydown.escape)="confirmingLogout.set(false); $event.stopPropagation()">
           <h2 id="logout-heading">Log out of the tutor workspace?</h2>
           <div class="links">
-            <button class="primary" type="button" (click)="logout()">Log out</button>
+            <button type="button" (click)="logout()">Log out</button>
             <button class="secondary" type="button" cdkFocusInitial (click)="confirmingLogout.set(false)">{{ ('tutor.Cancel') | transloco }}</button>
           </div>
         </section>
