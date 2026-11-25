@@ -63,6 +63,7 @@ export class TutorPortalComponent {
     const stream = this.selectedTeachingStream();
     return stream?.subjects.map((name) => ({ name, key: stream.name + ':' + name })) ?? [];
   });
+  protected addressDistrict = '';
   protected readonly districts = [
     'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha',
     'Hambantota', 'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala',
@@ -81,6 +82,8 @@ export class TutorPortalComponent {
   protected readonly passwordMismatch = signal(false);
 
   protected startApplication(): void {
+    this.draft.profile.set({ name: '', street: '', district: '', bio: '' });
+    this.addressDistrict = '';
     this.draft.documents.set({});
     this.draft.subjects.set([]);
     this.passwordMismatch.set(false);
@@ -117,10 +120,11 @@ export class TutorPortalComponent {
     }
   }
 
-  protected continuePersonal(event: SubmitEvent, name: string, front: HTMLInputElement, back: HTMLInputElement): void {
+  protected continuePersonal(event: SubmitEvent, name: string, street: string, district: string, front: HTMLInputElement, back: HTMLInputElement): void {
     event.preventDefault();
     this.draft.remember('NIC Front', front);
     this.draft.remember('NIC Back', back);
+    this.draft.profile.update(p => ({ ...p, name: name.trim(), street: street.trim(), district }));
     this.applicationSummary.tutor = name.trim();
     void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'teaching-preferences' } });
   }
@@ -139,6 +143,7 @@ export class TutorPortalComponent {
     }
     void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'qualifications' } });
     this.applicationSummary.grades = fields.getAll('grade').join(', ');
+    this.draft.profile.update(p => ({ ...p, bio: String(fields.get('bio') ?? '').trim() }));
     this.draft.subjects.set(fields.getAll('subject').map(String));
     this.applicationSummary.subjects = this.draft.subjects().join(', ');
   }

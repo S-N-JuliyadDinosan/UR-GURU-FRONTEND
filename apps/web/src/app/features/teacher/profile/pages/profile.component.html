@@ -1,0 +1,14 @@
+<a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to dashboard" title="Back to dashboard"></a>
+<h1>Tutor Profile</h1>
+<div class="workspace-grid">
+  <section class="panel"><h2>{{ draft.profile().name || 'Your teaching profile' }}</h2>
+    @if (draft.profile().district) { <p>{{ draft.profile().street }}, {{ draft.profile().district }}, Sri Lanka</p> }
+    <strong>Teaching subjects</strong><p>{{ draft.subjects().join(', ') || 'No subjects selected during registration.' }}</p>
+    @if (draft.profile().bio) { <p>{{ draft.profile().bio }}</p> }
+  </section>
+  <form class="panel" ngNativeValidate (ngSubmit)="save()" (input)="saved = false">
+    <h2>Edit profile</h2><label>Display name<input name="name" required pattern=".*\S.*" [(ngModel)]="name"></label>
+    <label>Teaching biography<textarea rows="4" name="bio" [(ngModel)]="bio"></textarea></label>
+    <button type="submit">Save profile</button>@if (saved) { <p role="status">Profile updated for this preview.</p> }
+  </form>
+</div>

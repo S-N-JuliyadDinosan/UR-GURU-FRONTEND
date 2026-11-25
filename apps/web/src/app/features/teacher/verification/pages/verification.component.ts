@@ -1,4 +1,13 @@
-import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-teacher-verification',imports:[FeaturePageComponent],template:`<ur-feature-page title="Verification" owner="DEV 5" release="R1" requirement="BR-02 / BR-22" description="Submit evidence and view review status." />`})
-export class VerificationPageComponent {}
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TutorDraftService, documentTypes } from '../../tutor-draft.service';
+@Component({
+  selector: 'ur-teacher-verification',
+  imports: [RouterLink],
+  templateUrl: './verification.component.html',
+  styleUrl: '../../workspace.css',
+})
+export class VerificationPageComponent {
+  protected readonly draft = inject(TutorDraftService);
+  protected readonly types = documentTypes;
+}

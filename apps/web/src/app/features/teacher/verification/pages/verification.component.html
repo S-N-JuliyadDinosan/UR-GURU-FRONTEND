@@ -1,0 +1,8 @@
+<a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to dashboard" title="Back to dashboard"></a>
+<h1>Tutor Verification</h1>
+<div class="workspace-grid"><section class="panel"><h2>Application status</h2><strong>Draft</strong>
+<p>Your documents are held in this frontend preview. Administrator review is unavailable.</p>
+<a class="action" routerLink="/teacher/portal" [queryParams]="{step:'resubmit-documents'}">Add or replace a document</a></section>
+<section class="panel"><h2>Verification documents</h2>
+@for (type of types; track type) { <article><strong>{{ type }}</strong><small>{{ draft.documents()[type] || 'Not submitted' }}</small></article> }
+</section></div>

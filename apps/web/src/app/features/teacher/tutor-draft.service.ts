@@ -5,6 +5,7 @@ type DocumentType = typeof documentTypes[number];
 
 @Injectable({ providedIn: 'root' })
 export class TutorDraftService {
+  readonly profile = signal({ name: '', street: '', district: '', bio: '' });
   readonly subjects = signal<string[]>([]);
   readonly documents = signal<Partial<Record<DocumentType, string>>>({});
 

@@ -1,0 +1,10 @@
+<a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to dashboard" title="Back to dashboard"></a>
+<h1>XACT Reports</h1><div class="workspace-grid"><section class="panel"><h2>Select a paper</h2>
+<label>Performance report<select #paper (change)="selection = paper.value"><option value="">Choose a paper</option>
+@if (preview() === 'teacher') { <option value="example">Sample report · A/L practice paper</option> }
+@for (p of workspace.papers(); track p; let i = $index) { <option [value]="i">{{ p.title }} · v{{ p.version }}</option> }</select></label>
+<a class="action" routerLink="/teacher/xact">Open paper builder</a></section>
+<section class="panel"><h2>Student performance</h2>
+@if (selection === 'example') { <p>Sample report · 3 submissions · Average 80%</p>@for(row of sample; track row.learner) { <article><strong>{{ row.learner }}</strong><small>{{ row.mark }} / 20 · {{ row.mark * 5 }}%</small><progress [value]="row.mark" max="20" [attr.aria-label]="row.learner + ' score'"></progress></article> } }
+@else if (selection) { <p>No learner submissions for this draft.</p> }
+@else { <p>Select a paper to see its results.</p> }</section></div>

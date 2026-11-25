@@ -1,4 +1,33 @@
-import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-teacher-xact',imports:[FeaturePageComponent],template:`<ur-feature-page title="XACT paper builder" owner="DEV 5" release="R2" requirement="BR-19" description="Compose approved questions into versioned papers." />`})
-export class XactPageComponent {}
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { Paper, questions, TeacherWorkspace } from '../../workspace';
+@Component({
+  selector: 'ur-teacher-xact',
+  imports: [RouterLink, FormsModule],
+  templateUrl: './xact.component.html',
+  styleUrl: '../../workspace.css',
+})
+export class XactPageComponent {
+  protected readonly workspace = inject(TeacherWorkspace);
+  protected readonly bank = questions;
+  protected subject = '';
+  protected title = '';
+  protected selected: string[] = [];
+  protected editing?: Paper;
+  protected error = '';
+  protected toggle(q: string, checked: boolean): void {
+    this.selected = checked ? [...this.selected, q] : this.selected.filter(v => v !== q);
+    this.error = '';
+  }
+  protected edit(p: Paper): void {
+    this.editing = p; this.title = p.title; this.subject = p.subject; this.selected = [...p.questions]; this.error = '';
+  }
+  protected reset(): void { this.editing = undefined; this.title = ''; this.subject = ''; this.selected = []; this.error = ''; }
+  protected save(): void {
+    if (!this.selected.length) { this.error = 'Select at least one question.'; return; }
+    const paper = { title: this.title.trim(), subject: this.subject, questions: [...this.selected], version: (this.editing?.version ?? 0) + 1 };
+    this.workspace.papers.update(rows => this.editing ? rows.map(p => p === this.editing ? paper : p) : [...rows, paper]);
+    this.reset();
+  }
+}

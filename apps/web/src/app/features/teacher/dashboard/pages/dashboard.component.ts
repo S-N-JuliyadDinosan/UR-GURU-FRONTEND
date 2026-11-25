@@ -1,4 +1,4 @@
-import { BookOpen, Users, CalendarDays, Wallet, SquarePen, LucideAngularModule } from 'lucide-angular';
+import { Bell, BookOpen, Users, CalendarDays, Wallet, SquarePen, LucideAngularModule } from 'lucide-angular';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -11,6 +11,7 @@ import { SessionService } from '@ur/core/auth/session.service';
   styleUrl: './dashboard.component.css',
 })
 export class DashboardPageComponent {
+  protected readonly bell = Bell;
   protected readonly page = inject(ActivatedRoute).snapshot.data['page'];
   protected readonly previewRole = inject(SessionService).previewRole;
   protected readonly sampleClasses = [
@@ -34,6 +35,5 @@ export class DashboardPageComponent {
     { icon: BookOpen, label: 'Create Subject', description: 'Start a new subject', route: '/teacher/classes', query: { step: 'create' } },
     { icon: SquarePen, label: 'Create Assessment', description: 'Add a quiz or assignment', route: '/teacher/assignments', query: { step: 'create' } },
     { icon: Users, label: 'My Students', description: 'Review student progress', route: '/teacher/students' },
-    { icon: Wallet, label: 'View Earnings', description: 'Track income and payouts', route: '/teacher/earnings' },
   ];
 }

@@ -255,7 +255,7 @@
               </div>
               <div class="portal-field">
                 <label for="professional-biography">Professional Biography</label>
-                <textarea required id="professional-biography" rows="3" placeholder="Introduce your teaching approach"></textarea>
+                <textarea required name="bio" id="professional-biography" rows="3" placeholder="Introduce your teaching approach"></textarea>
               </div>
             </div>
             <div class="form-actions">
@@ -268,7 +268,7 @@
           </div>
           <div [hidden]="registrationStep() !== 4">
           <form class="portal-panel" aria-describedby="personal-information-status"
-            (submit)="continuePersonal($event, fullName.value, nicFront, nicBack)">
+            (submit)="continuePersonal($event, fullName.value, address.value, districtInput.value, nicFront, nicBack)">
             <p class="portal-status" id="personal-information-status">
               Use sample details for this step. Form entries and files stay on this page.
             </p>
@@ -298,7 +298,7 @@
               </div>
               <div class="portal-field">
                 <label for="district">District</label>
-                <select id="district" required>
+                <select #districtInput id="district" (change)="addressDistrict = districtInput.value" required>
                   <option value="">Select your district</option>
                   @for (district of districts; track district) {
                     <option [value]="district">{{ district }}</option>
@@ -307,9 +307,9 @@
               </div>
               <div class="portal-field">
                 <label for="address">Address</label>
-                <textarea id="address" rows="3" placeholder="House number, street, town or district"
+                <textarea #address id="address" rows="2" autocomplete="address-line1" placeholder="House number, street and town"
                   aria-describedby="address-hint" required></textarea>
-                <small id="address-hint">Include your town or district on a separate line.</small>
+                <small id="address-hint">@if (addressDistrict) { {{ addressDistrict }}, Sri Lanka } @else { Select a district to complete your address. }</small>
               </div>
             </div>
             <div class="form-actions">

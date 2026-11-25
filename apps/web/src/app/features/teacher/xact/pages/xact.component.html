@@ -1,0 +1,9 @@
+<a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to dashboard" title="Back to dashboard"></a>
+<h1>XACT Paper Builder</h1><div class="workspace-grid">
+<form class="panel" ngNativeValidate (ngSubmit)="save()"><h2>{{ editing ? 'Revise paper' : 'Compose a paper' }}</h2>
+<label>Paper title<input required pattern=".*\S.*" name="title" [(ngModel)]="title"></label>
+<label>A/L subject<select required name="subject" [(ngModel)]="subject" (ngModelChange)="selected = []; error = ''"><option value="">Choose subject</option>@for (s of workspace.subjects; track s) { <option>{{ s }}</option> }</select></label>
+@if (subject) { <fieldset><legend>Sample question bank</legend>@for (q of bank[subject]; track q) { <label class="choice"><input #box type="checkbox" [checked]="selected.includes(q)" (change)="toggle(q,box.checked)">{{ q }}</label> }</fieldset> }
+@if (error) { <p role="alert">{{ error }}</p> }<button type="submit">Save paper draft</button>@if (editing) { <button type="button" (click)="reset()">Cancel</button> }</form>
+<section class="panel"><h2>Paper drafts</h2>@for (p of workspace.papers(); track p) { <article><strong>{{ p.title }}</strong><small>{{ p.subject }} · Version {{ p.version }}</small><ol>@for(q of p.questions; track q) { <li>{{ q }}</li> }</ol><button (click)="edit(p)">Revise paper</button></article> } @empty { <p>Choose questions and save a paper to preview it here.</p> }
+<a class="action" routerLink="/teacher/xact-reports">View XACT reports</a></section></div>
