@@ -256,7 +256,7 @@
               </fieldset>
               <div class="portal-field">
                 <label for="teaching-medium">Teaching Medium</label>
-                <select id="teaching-medium" required>
+                <select id="teaching-medium" name="medium" required>
                   <option value="">Select a medium</option>
                   @for (language of languages; track language) {
                     <option [value]="language">{{ language }}</option>

@@ -117,6 +117,10 @@ export class TutorPortalComponent implements OnDestroy {
     this.addressDistrict = '';
     this.draft.documents.set({});
     this.draft.subjects.set([]);
+    this.draft.preferences.set({ grades: [], stream: '', medium: '', qualification: '' });
+    this.draft.subjectDraft.set(null);
+    if (this.draft.photo()) URL.revokeObjectURL(this.draft.photo());
+    this.draft.photo.set('');
     this.passwordMismatch.set(false);
     this.teachingStreamName.set('');
     this.applicationSummary = { tutor: '', grades: '', subjects: '', qualification: '' };
@@ -219,6 +223,7 @@ export class TutorPortalComponent implements OnDestroy {
       return;
     }
     void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'qualifications' } });
+    this.draft.preferences.update(p => ({ ...p, grades: fields.getAll('grade').map(String), stream: this.teachingStreamName(), medium: String(fields.get('medium') ?? '') }));
     this.applicationSummary.grades = fields.getAll('grade').join(', ');
     this.draft.profile.update(p => ({ ...p, bio: String(fields.get('bio') ?? '').trim() }));
     this.draft.subjects.set(fields.getAll('subject').map(String));
@@ -228,6 +233,7 @@ export class TutorPortalComponent implements OnDestroy {
   protected reviewApplication(event: SubmitEvent, qualification: string, certificate: HTMLInputElement): void {
     event.preventDefault();
     this.draft.remember('Qualification Certificate', certificate);
+    this.draft.preferences.update(p => ({ ...p, qualification: qualification.trim() }));
     this.applicationSummary.qualification = qualification.trim();
     void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'review-application' } });
   }

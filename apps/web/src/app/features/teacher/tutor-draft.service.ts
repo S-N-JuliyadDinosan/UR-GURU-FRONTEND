@@ -12,6 +12,9 @@ export interface TutorRegistrationDraft {
 
 @Injectable({ providedIn: 'root' })
 export class TutorDraftService {
+  readonly preferences = signal({ grades: [] as string[], stream: '', medium: '', qualification: '' });
+  readonly photo = signal('');
+  readonly subjectDraft = signal<{ title:string; grade:string; stream:string; subject:string; medium:string; description:string; capacity:number; date:string; time:string; duration:number } | null>(null);
   readonly profile = signal({ name: '', street: '', district: '', bio: '' });
   readonly registration = signal<TutorRegistrationDraft>({
     firstName: '',
