@@ -1,3 +1,4 @@
+import { BookOpen, Users, CalendarDays, Wallet, SquarePen, GraduationCap, LucideAngularModule } from 'lucide-angular';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -5,7 +6,7 @@ import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
   selector: 'ur-teacher-dashboard',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, LucideAngularModule],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
@@ -16,16 +17,17 @@ export class DashboardPageComponent {
     { title: 'Grade 12 Combined Mathematics', time: '10:00 AM', minutes: 60, students: 20 },
     { title: 'Grade 13 Combined Mathematics', time: '4:00 PM', minutes: 60, students: 15 },
   ];
+  protected readonly graduationCap = GraduationCap;
   protected readonly metrics = [
-    { icon: '📚', label: 'Active Subjects', description: 'Published subjects' },
-    { icon: '👥', label: 'Enrolled Students', description: 'Across your subjects' },
-    { icon: '📅', label: 'Upcoming Classes', description: 'Scheduled lessons' },
-    { icon: '💰', label: 'Monthly Earnings', description: 'Current month' },
+    { icon: BookOpen, label: 'Scheduled Subjects', value: '1', description: 'Combined Mathematics' },
+    { icon: Users, label: 'Students', value: '4', description: 'In your student directory' },
+    { icon: CalendarDays, label: 'Upcoming Classes', value: String(this.sampleClasses.length), description: 'On the schedule today' },
+    { icon: Wallet, label: 'Gross Earnings', value: 'LKR 30,000', description: 'Before platform commission' },
   ];
   protected readonly actions = [
-    { icon: '📚', label: 'Create Subject', description: 'Start a new subject', route: '/teacher/classes', query: { step: 'create' } },
-    { icon: '📝', label: 'Create Assessment', description: 'Add a quiz or assignment', route: '/teacher/assignments', query: { step: 'create' } },
-    { icon: '👥', label: 'My Students', description: 'Review student progress', route: '/teacher/students' },
-    { icon: '💰', label: 'View Earnings', description: 'Track income and payouts', route: '/teacher/earnings' },
+    { icon: BookOpen, label: 'Create Subject', description: 'Start a new subject', route: '/teacher/classes', query: { step: 'create' } },
+    { icon: SquarePen, label: 'Create Assessment', description: 'Add a quiz or assignment', route: '/teacher/assignments', query: { step: 'create' } },
+    { icon: Users, label: 'My Students', description: 'Review student progress', route: '/teacher/students' },
+    { icon: Wallet, label: 'View Earnings', description: 'Track income and payouts', route: '/teacher/earnings' },
   ];
 }

@@ -44,7 +44,7 @@
         View Verification Status
       </a>
     </div>
-    <span aria-hidden="true">🎓</span>
+    <lucide-icon [img]="graduationCap" [size]="48" aria-hidden="true"></lucide-icon>
   </section>
 
   <section class="dashboard-section" aria-labelledby="overview-heading">
@@ -52,25 +52,31 @@
     <div class="metrics">
       @for (metric of metrics; track metric.label) {
         <article class="dashboard-card metric">
-          <span class="tile-icon" aria-hidden="true">{{ metric.icon }}</span>
+          <span class="tile-icon" aria-hidden="true"><lucide-icon [img]="metric.icon" [size]="19"></lucide-icon></span>
           <h3>{{ metric.label }}</h3>
-          <strong aria-label="Unavailable">—</strong>
-          <p>{{ metric.description }}</p>
+          <strong>{{ previewRole() === 'teacher' ? metric.value : '—' }}</strong>
+          @if (previewRole() === 'teacher') { <p>{{ metric.description }}</p> }
         </article>
       }
     </div>
-    <p class="dashboard-note">Teaching metrics are currently unavailable.</p>
+    
   </section>
 
   <div class="dashboard-columns">
     <section class="dashboard-card">
       <h2>My Subjects</h2>
-      <p>Published subjects will appear here when available.</p>
+      <p>Set up your A/L subjects, class fees and learning resources.</p>
       <a class="dashboard-link" routerLink="/teacher/classes">Manage Subjects &amp; Classes</a>
     </section>
     <section class="dashboard-card">
       <h2>Today’s Classes</h2>
-      <p>Class schedule data is currently unavailable.</p>
+      @if (previewRole() === 'teacher') {
+        <ul class="schedule-list">
+          @for (lesson of sampleClasses; track lesson.title) {
+            <li><strong>{{ lesson.time }}</strong> {{ lesson.title }}</li>
+          }
+        </ul>
+      } @else { <p>Class schedule data is currently unavailable.</p> }
       <a class="dashboard-link" routerLink="/teacher/schedule">View Schedule</a>
     </section>
     <section class="dashboard-card">
@@ -83,9 +89,9 @@
     <section class="dashboard-card">
       <h2>Student Activity</h2>
       <a class="dashboard-link" routerLink="/teacher/inbox">Open Tutor Inbox</a>
-      <p>Recent assessments, enrollments, and messages will appear here when available.</p>
+      <p>Read student questions and follow up on lessons.</p>
       <h2>Earnings Summary</h2>
-      <p>Earnings data is currently unavailable.</p>
+      <p>Review your tutor share, commission and payout details.</p>
       <a class="dashboard-link" routerLink="/teacher/earnings">View Earnings</a>
     </section>
   </div>
@@ -96,13 +102,13 @@
     @for (action of actions; track action.label) {
       @if (action.route) {
         <a class="action-tile" [routerLink]="action.route" [queryParams]="action.query">
-          <span class="tile-icon" aria-hidden="true">{{ action.icon }}</span>
+          <span class="tile-icon" aria-hidden="true"><lucide-icon [img]="action.icon" [size]="19"></lucide-icon></span>
           <strong>{{ action.label }}</strong>
           <small>{{ action.description }}</small>
         </a>
       } @else {
         <button class="action-tile" type="button" disabled>
-          <span class="tile-icon" aria-hidden="true">{{ action.icon }}</span>
+          <span class="tile-icon" aria-hidden="true"><lucide-icon [img]="action.icon" [size]="19"></lucide-icon></span>
           <strong>{{ action.label }}</strong>
           <small>Currently unavailable</small>
         </button>

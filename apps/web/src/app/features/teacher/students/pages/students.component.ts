@@ -1,3 +1,4 @@
+import { TutorDraftService } from '../../tutor-draft.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -20,10 +21,12 @@ export class StudentsComponent {
     { id: '3', name: 'Tharushi R.', grade: 12, subject: 'Combined Mathematics', progress: 91, attendance: 98 },
     { id: '4', name: 'Arun S.', grade: 12, subject: 'Combined Mathematics', progress: 67, attendance: 80 },
   ];
-  protected readonly subjects = [...new Set(this.sampleStudents.map(student => student.subject))];
+  protected readonly subjects = inject(TutorDraftService).subjects;
+  private readonly enrolledStudents = computed(() =>
+    this.sampleStudents.filter(student => this.subjects().includes(student.subject)));
   protected readonly selected = computed(() =>
-    this.sampleStudents.find(student => student.id === this.params().get('student')));
-  protected readonly filtered = computed(() => this.sampleStudents.filter(student =>
+    this.enrolledStudents().find(student => student.id === this.params().get('student')));
+  protected readonly filtered = computed(() => this.enrolledStudents().filter(student =>
     student.name.toLowerCase().includes(this.search().trim().toLowerCase()) &&
     (!this.subject() || student.subject === this.subject())));
 }

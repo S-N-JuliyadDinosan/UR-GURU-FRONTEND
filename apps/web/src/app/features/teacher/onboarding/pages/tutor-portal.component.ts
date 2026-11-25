@@ -1,20 +1,22 @@
+import { TutorDraftService, documentTypes } from '../../tutor-draft.service';
 import { teachingStreams } from '../../teaching-streams';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
-import { Eye, EyeOff, LucideAngularModule } from 'lucide-angular';
 
 @Component({
   selector: 'ur-tutor-portal',
   standalone: true,
-  imports: [RouterLink, NgTemplateOutlet, LucideAngularModule],
+  imports: [RouterLink, NgTemplateOutlet],
   templateUrl: './tutor-portal.component.html',
   styleUrl: './tutor-portal.component.css',
 })
 export class TutorPortalComponent {
+  protected readonly draft = inject(TutorDraftService);
+  protected readonly documentTypes = documentTypes;
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly settings = inject(APP_SETTINGS);
@@ -52,13 +54,10 @@ export class TutorPortalComponent {
   );
   protected readonly registrationSteps = [1, 2, 3, 4, 5, 6, 7];
   protected readonly languages = ['Tamil', 'Sinhala', 'English'];
-  protected readonly teachingStreams = teachingStreams;
-  private readonly teachingStreamName = linkedSignal({
-    source: this.registrationStep,
-    computation: () => '',
-  });
+  protected get streamOptions() { return teachingStreams; }
+  private readonly teachingStreamName = signal('');
   protected readonly selectedTeachingStream = computed(
-    () => this.teachingStreams.find(({ name }) => name === this.teachingStreamName()),
+    () => teachingStreams.find(({ name }) => name === this.teachingStreamName()),
   );
   protected readonly teachingSubjects = computed(() => {
     const stream = this.selectedTeachingStream();
@@ -71,8 +70,6 @@ export class TutorPortalComponent {
     'Polonnaruwa', 'Puttalam', 'Ratnapura', 'Trincomalee', 'Vavuniya',
   ];
   protected readonly otpSlots = [1, 2, 3, 4, 5, 6];
-  protected readonly eyeIcon = Eye;
-  protected readonly eyeOffIcon = EyeOff;
 
   protected previewDashboard(): void {
     if (!this.dashboardPreviewEnabled) return;
@@ -81,18 +78,74 @@ export class TutorPortalComponent {
   }
   protected applicationSummary = { tutor: '', grades: '', subjects: '', qualification: '' };
 
+  protected readonly passwordMismatch = signal(false);
+
   protected startApplication(): void {
+    this.draft.documents.set({});
+    this.draft.subjects.set([]);
+    this.passwordMismatch.set(false);
+    this.teachingStreamName.set('');
     this.applicationSummary = { tutor: '', grades: '', subjects: '', qualification: '' };
   }
 
-  protected saveTeachingPreferences(form: HTMLFormElement): void {
-    const fields = new FormData(form);
-    this.applicationSummary.grades = fields.getAll('grade').join(', ');
-    this.applicationSummary.subjects = fields.getAll('subject').join(', ');
+  protected checkPasswords(password: HTMLInputElement, confirmation: HTMLInputElement): void {
+    const mismatch = !!confirmation.value && password.value !== confirmation.value;
+    this.passwordMismatch.set(mismatch);
+    confirmation.setCustomValidity(mismatch ? 'Passwords do not match.' : '');
   }
 
-  protected reviewApplication(event: SubmitEvent, qualification: string): void {
+  protected validateDocument(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const invalid = file && (!/\.(pdf|jpe?g|png)$/i.test(file.name) || file.size > 5 * 1024 * 1024);
+    input.setCustomValidity(invalid ? 'Choose a PDF, JPG or PNG up to 5 MB.' : '');
+    if (invalid) input.reportValidity();
+  }
+
+  protected replaceDocument(event: SubmitEvent, type: string, input: HTMLInputElement): void {
     event.preventDefault();
+    const category = documentTypes.find(item => item === type);
+    if (!category || !input.reportValidity()) return;
+    this.draft.remember(category, input);
+    void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'submitted-documents' } });
+  }
+
+  protected continueOtp(event: SubmitEvent, code: string): void {
+    event.preventDefault();
+    if (/^[0-9]{6}$/.test(code)) {
+      void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'personal-information' } });
+    }
+  }
+
+  protected continuePersonal(event: SubmitEvent, name: string, front: HTMLInputElement, back: HTMLInputElement): void {
+    event.preventDefault();
+    this.draft.remember('NIC Front', front);
+    this.draft.remember('NIC Back', back);
+    this.applicationSummary.tutor = name.trim();
+    void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'teaching-preferences' } });
+  }
+
+  protected saveTeachingPreferences(event: SubmitEvent, form: HTMLFormElement): void {
+    event.preventDefault();
+    const fields = new FormData(form);
+    if (!fields.has('subject')) {
+      const first = form.querySelector<HTMLInputElement>('input[name=subject]');
+      if (first) {
+        first.setCustomValidity('Select at least one teaching subject.');
+        first.reportValidity();
+        first.setCustomValidity('');
+      }
+      return;
+    }
+    void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'qualifications' } });
+    this.applicationSummary.grades = fields.getAll('grade').join(', ');
+    this.draft.subjects.set(fields.getAll('subject').map(String));
+    this.applicationSummary.subjects = this.draft.subjects().join(', ');
+  }
+
+  protected reviewApplication(event: SubmitEvent, qualification: string, certificate: HTMLInputElement): void {
+    event.preventDefault();
+    this.draft.remember('Qualification Certificate', certificate);
     this.applicationSummary.qualification = qualification.trim();
     void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'review-application' } });
   }

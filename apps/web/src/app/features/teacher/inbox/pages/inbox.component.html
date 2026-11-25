@@ -1,7 +1,11 @@
 @if (preview() !== 'teacher') {
   <h1>Tutor Inbox</h1><p>Live messaging is currently unavailable.</p>
 } @else if (selected(); as thread) {
-  <a routerLink="/teacher/inbox">← Tutor Inbox</a>
+  <a class="inbox-back" routerLink="/teacher/inbox" aria-label="Back to Tutor Inbox" title="Back to Tutor Inbox">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+      <rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>
+    </svg>
+  </a>
   <section class="card">
     <h1>Conversation with {{ thread.name }}</h1>
     <p>Preview messages stay in this browser.</p>

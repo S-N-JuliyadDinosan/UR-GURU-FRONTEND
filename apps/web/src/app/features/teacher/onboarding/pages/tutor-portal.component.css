@@ -121,6 +121,31 @@ h1 {
   resize: vertical;
 }
 
+.portal-field .nic-file-picker {
+  padding: 6px;
+  border: 1px dashed #8eb6ed;
+  background: #f8fbff;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.nic-file-picker::file-selector-button {
+  min-height: 34px;
+  margin-inline-end: 12px;
+  padding: 6px 14px;
+  border: 1px solid #b7d3f5;
+  border-radius: 7px;
+  background: #eaf4ff;
+  color: #0733d8;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.portal-field .nic-file-picker:is(:hover, :focus-visible) {
+  border-color: #0d47ff;
+}
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;
@@ -334,3 +359,6 @@ h1 {
   border-color: #0d47ff;
   background: #eaf4ff;
 }
+
+.portal-field .field-error { color: #b42318; }
+[hidden] { display: none !important; }

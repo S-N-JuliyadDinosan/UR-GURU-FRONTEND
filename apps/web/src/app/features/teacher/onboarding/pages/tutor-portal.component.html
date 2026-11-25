@@ -52,14 +52,14 @@
     } @else if (verificationPage()?.route === 'submitted-documents') {
       <section class="portal-panel" aria-labelledby="submitted-documents-heading">
         <h1 id="submitted-documents-heading">Submitted Documents</h1>
-        <p class="portal-status">Your application is still a draft.</p>
+        <p class="portal-status">Document status applies to this preview session.</p>
         <dl class="application-summary">
-          <dt>Qualification Certificate</dt>
-          <dd>Not submitted</dd>
-          <dt>NIC Front</dt>
-          <dd>Not submitted</dd>
-          <dt>NIC Back</dt>
-          <dd>Not submitted</dd>
+          @for (type of documentTypes; track type) {
+            <dt>{{ type }}</dt>
+            <dd>@if (draft.documents()[type]; as filename) {
+              Submitted · {{ filename }}
+            } @else { Not submitted }</dd>
+          }
         </dl>
         <div class="form-actions">
           <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'resubmit-documents' }">
@@ -87,17 +87,24 @@
       <section class="portal-panel" aria-labelledby="resubmit-heading">
         <h1 id="resubmit-heading">Resubmit Documents</h1>
         <p class="portal-status" id="resubmit-status">
-          Document resubmission is currently unavailable. Use a sample file to try the file picker.
+          Choose the document to replace in this preview session.
         </p>
-        <form aria-describedby="resubmit-status" (submit)="$event.preventDefault()">
+        <form aria-describedby="resubmit-status" (submit)="replaceDocument($event, category.value, replacement)">
+          <div class="portal-field">
+            <label for="document-type">Document type</label>
+            <select #category id="document-type" required>
+              <option value="">Select a document</option>
+              @for (type of documentTypes; track type) { <option [value]="type">{{ type }}</option> }
+            </select>
+          </div>
           <div class="portal-field">
             <label for="replacement-document">Replacement Document</label>
-            <input id="replacement-document" type="file" accept=".pdf,.jpg,.jpeg,.png"
+            <input #replacement class="nic-file-picker" (change)="validateDocument($event)" id="replacement-document" type="file" accept=".pdf,.jpg,.jpeg,.png"
               aria-describedby="replacement-document-hint" required>
             <small id="replacement-document-hint">PDF, JPG or PNG · maximum 5 MB</small>
           </div>
           <div class="form-actions">
-            <button class="access-primary" type="submit" disabled>Save Document →</button>
+            <button class="access-primary" type="submit">Save Document →</button>
             <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
               Cancel
             </a>
@@ -115,7 +122,8 @@
           }
         </ol>
 
-        @if (registrationStep() === 7) {
+        @if (registrationStep() >= 4) {
+          <div [hidden]="registrationStep() !== 7">
           <div class="portal-panel">
             <h2 class="review-title">Review your tutor application</h2>
             <dl class="application-summary">
@@ -132,7 +140,7 @@
             <p class="portal-status">Application submission is currently unavailable.</p>
             <div class="form-actions">
               <button class="access-primary" type="button" disabled>Submit Application →</button>
-              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'teaching-preferences' }">
+              <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'personal-information' }">
                 Edit Details
               </a>
               <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">
@@ -140,9 +148,10 @@
               </a>
             </div>
           </div>
-        } @else if (registrationStep() === 6) {
+          </div>
+          <div [hidden]="registrationStep() !== 6">
           <form class="portal-panel" aria-describedby="qualifications-status"
-            (submit)="reviewApplication($event, qualificationTitle.value)">
+            (submit)="reviewApplication($event, qualificationTitle.value, certificate)">
             <p class="portal-status" id="qualifications-status">
               Use sample details. Only the qualification title appears in the review.
             </p>
@@ -166,7 +175,7 @@
               </div>
               <div class="portal-field">
                 <label for="supporting-certificate">Supporting Certificate</label>
-                <input id="supporting-certificate" type="file" accept=".pdf,.jpg,.jpeg,.png"
+                <input class="nic-file-picker" #certificate id="supporting-certificate" (change)="validateDocument($event)" type="file" accept=".pdf,.jpg,.jpeg,.png" required
                   aria-describedby="certificate-hint">
                 <small id="certificate-hint">PDF, JPG or PNG · maximum 5 MB</small>
               </div>
@@ -189,14 +198,15 @@
               </a>
             </div>
           </form>
-        } @else if (registrationStep() === 5) {
-          <form #teachingPreferences class="portal-panel" (submit)="$event.preventDefault()">
+          </div>
+          <div [hidden]="registrationStep() !== 5">
+          <form #teachingPreferences class="portal-panel" (submit)="saveTeachingPreferences($event, teachingPreferences)">
             <div class="form-grid">
               <fieldset class="teaching-options">
                 <legend>Teaching Grades</legend>
                 <p>Select every grade you are qualified to teach.</p>
                 <label class="terms-field">
-                  <input #grade12 type="checkbox" name="grade" value="Grade 12"
+                  <input [required]="!grade13.checked" #grade12 type="checkbox" name="grade" value="Grade 12"
                     (change)="gradesChanged(grade12.checked || grade13.checked)">
                   Grade 12
                 </label>
@@ -211,7 +221,7 @@
                   <label for="teaching-stream">A/L Teaching Stream</label>
                   <select #stream id="teaching-stream" required (change)="selectTeachingStream(stream.value)">
                     <option value="">Select an A/L stream</option>
-                    @for (option of teachingStreams; track option.name) {
+                    @for (option of streamOptions; track option.name) {
                       <option [value]="option.name">{{ option.name }}</option>
                     }
                   </select>
@@ -253,22 +263,20 @@
               </div>
               <div class="portal-field">
                 <label for="professional-biography">Professional Biography</label>
-                <textarea id="professional-biography" rows="3" placeholder="Introduce your teaching approach"></textarea>
+                <textarea required id="professional-biography" rows="3" placeholder="Introduce your teaching approach"></textarea>
               </div>
             </div>
             <div class="form-actions">
-              <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'qualifications' }"
-                (click)="saveTeachingPreferences(teachingPreferences)">
-                Continue →
-              </a>
+              <button class="access-primary" type="submit">Continue →</button>
               <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
                 Cancel
               </a>
             </div>
           </form>
-        } @else if (registrationStep() === 4) {
+          </div>
+          <div [hidden]="registrationStep() !== 4">
           <form class="portal-panel" aria-describedby="personal-information-status"
-            (submit)="$event.preventDefault()">
+            (submit)="continuePersonal($event, fullName.value, nicFront, nicBack)">
             <p class="portal-status" id="personal-information-status">
               Use sample details for this step. Form entries and files stay on this page.
             </p>
@@ -288,13 +296,13 @@
               </div>
               <div class="portal-field">
                 <label for="nic-front">NIC Front</label>
-                <input id="nic-front" type="file" accept=".pdf,application/pdf" aria-describedby="nic-front-hint" required>
-                <small id="nic-front-hint">Front side as a PDF, up to 5 MB.</small>
+                <input class="nic-file-picker" #nicFront id="nic-front" (change)="validateDocument($event)" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="nic-front-hint" required>
+                <small id="nic-front-hint">Front side as a PDF, JPG or PNG, up to 5 MB.</small>
               </div>
               <div class="portal-field">
                 <label for="nic-back">NIC Back</label>
-                <input id="nic-back" type="file" accept=".pdf,application/pdf" aria-describedby="nic-back-hint" required>
-                <small id="nic-back-hint">Back side as a PDF, up to 5 MB.</small>
+                <input class="nic-file-picker" #nicBack id="nic-back" (change)="validateDocument($event)" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="nic-back-hint" required>
+                <small id="nic-back-hint">Back side as a PDF, JPG or PNG, up to 5 MB.</small>
               </div>
               <div class="portal-field">
                 <label for="district">District</label>
@@ -313,18 +321,16 @@
               </div>
             </div>
             <div class="form-actions">
-              <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'teaching-preferences' }"
-                (click)="applicationSummary.tutor = fullName.value.trim()">
-                Continue →
-              </a>
+              <button class="access-primary" type="submit">Continue →</button>
               <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: previousStep() }">
                 Cancel
               </a>
             </div>
           </form>
+          </div>
         } @else if (registrationStep() === 3) {
-          <form class="portal-panel" aria-describedby="otp-status" (submit)="$event.preventDefault()">
-            <p class="portal-status" id="otp-status">Code delivery and verification are currently unavailable.</p>
+          <form class="portal-panel" aria-describedby="otp-status" (submit)="continueOtp($event, otpInput.value)">
+            <p class="portal-status" id="otp-status">Enter six digits to continue this frontend demo.</p>
             <div class="portal-field">
               <label for="verification-code">6-digit Verification Code</label>
               <div class="otp-control">
@@ -341,10 +347,7 @@
               </div>
             </div>
             <div class="form-actions">
-              <button class="access-primary" type="submit" disabled>Verify OTP →</button>
-              <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'personal-information' }">
-                Continue →
-              </a>
+              <button class="access-primary" type="submit">Continue →</button>
               <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'verify-contact' }">
                 Cancel
               </a>
@@ -398,23 +401,24 @@
                 <div class="password-control">
                   <input #registrationPassword id="new-password" name="new-password" type="password"
                     autocomplete="new-password" placeholder="At least 8 characters"
-                    aria-describedby="password-hint" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+                    (input)="checkPasswords(registrationPassword, confirmPassword)" aria-describedby="password-hint" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
                     title="Use at least 8 characters with uppercase, lowercase, a number and a symbol" required>
                   <ng-container *ngTemplateOutlet="passwordToggle; context: {
                     $implicit: registrationPassword, label: 'password'
                   }"></ng-container>
                 </div>
-                <small id="password-hint">8+ characters, uppercase, lowercase, number and symbol</small>
+                <small [class.field-error]="registrationPassword.value && !registrationPassword.validity.valid" id="password-hint">8+ characters, uppercase, lowercase, number and symbol</small>
               </div>
               <div class="portal-field">
                 <label for="confirm-password">Confirm Password</label>
                 <div class="password-control">
                   <input #confirmPassword id="confirm-password" name="confirm-password" type="password"
-                    autocomplete="new-password" placeholder="Re-enter your password" required>
+                    autocomplete="new-password" (input)="checkPasswords(registrationPassword, confirmPassword)" aria-describedby="confirm-error" [attr.aria-invalid]="passwordMismatch() || null" placeholder="Re-enter your password" required>
                   <ng-container *ngTemplateOutlet="passwordToggle; context: {
                     $implicit: confirmPassword, label: 'password confirmation'
                   }"></ng-container>
                 </div>
+                @if (passwordMismatch()) { <small id="confirm-error" class="field-error" role="alert">Passwords do not match.</small> }
               </div>
               <label class="terms-field">
                 <input type="checkbox" name="terms" required>
@@ -431,7 +435,13 @@
     } @else {
       <section class="portal-panel" aria-labelledby="portal-heading">
         <h1 id="portal-heading">Tutor Sign In</h1>
-        <p class="portal-status" id="sign-in-status">Sign-in is currently unavailable.</p>
+        <p class="portal-status" id="sign-in-status">
+          @if (dashboardPreviewEnabled) {
+            Explore the tutor workspace with sample data. No credentials required.
+          } @else {
+            Sign-in is currently unavailable.
+          }
+        </p>
 
         <form aria-describedby="sign-in-status" (submit)="$event.preventDefault()">
           <div class="form-grid">
@@ -450,6 +460,9 @@
 
           <div class="form-actions">
             <button class="access-primary" type="submit" disabled>Sign In</button>
+            @if (dashboardPreviewEnabled) {
+              <button type="button" class="cancel-link" (click)="previewDashboard()">Open demo workspace</button>
+            }
             <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'welcome' }">Cancel</a>
           </div>
         </form>
@@ -462,7 +475,11 @@
   <button class="password-toggle" type="button" [attr.aria-controls]="field.id"
     [attr.aria-label]="(field.type === 'password' ? 'Show ' : 'Hide ') + label"
     (click)="field.type = field.type === 'password' ? 'text' : 'password'">
-    <lucide-icon [img]="field.type === 'password' ? eyeIcon : eyeOffIcon" [size]="18"
-      aria-hidden="true"></lucide-icon>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+      <circle cx="12" cy="12" r="3"/>
+      @if (field.type !== 'password') { <path d="m3 3 18 18"/> }
+    </svg>
   </button>
 </ng-template>

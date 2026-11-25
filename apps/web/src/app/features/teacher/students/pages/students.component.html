@@ -19,9 +19,11 @@
       <p>Sample enrollments for the development preview.</p>
       <div class="filters">
         <label>Search students<input #query type="search" [value]="search()" (input)="search.set(query.value)"></label>
-        <label>Subject<select #course [value]="subject()" (change)="subject.set(course.value)">
-          <option value="">All Subjects</option>
-          @for (option of subjects; track option) { <option [value]="option">{{ option }}</option> }
+        <label>Subject<select #course [disabled]="subjects().length < 2" (change)="subject.set(course.value)">
+          @if (subjects().length !== 1) {
+            <option value="">{{ subjects().length ? 'All registered subjects' : 'No registered subjects' }}</option>
+          }
+          @for (option of subjects(); track option) { <option [value]="option" [selected]="subjects().length === 1 || subject() === option">{{ option }}</option> }
         </select></label>
       </div>
       <div class="table-scroll"><table>

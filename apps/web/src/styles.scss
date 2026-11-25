@@ -129,3 +129,22 @@
     min-width: 0;
   }
 }
+
+.tutor-workspace .shell {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.tutor-workspace .sidebar {
+  min-height: 0;
+  overflow-y: auto;
+}
+.tutor-workspace .content {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  margin-block: 0;
+}
+@media (max-width: 760px) {
+  .tutor-workspace .shell { grid-template-rows: auto minmax(0, 1fr); }
+}
