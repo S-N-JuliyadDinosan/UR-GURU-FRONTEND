@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslocoService } from '@jsverse/transloco';
+import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
 import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
   selector: 'ur-teacher-support',
-  imports: [RouterLink],
+  imports: [RouterLink, TranslocoPipe],
   templateUrl: './support.component.html',
   styleUrl: './support.component.css',
 })
@@ -42,9 +42,13 @@ export class SupportPageComponent {
   protected savePreferences(event: SubmitEvent, language: string): void {
     event.preventDefault();
     if (!['en', 'ta', 'si'].includes(language)) return;
+    this.changeLanguage(language);
+    this.finish('Preferences saved for this session.');
+  }
+
+  protected changeLanguage(language: string): void {
     this.languages.setActiveLang(language);
     document.documentElement.lang = language;
-    this.finish('Preferences saved for this session.');
   }
 
   protected submitReport(event: SubmitEvent, form: HTMLFormElement): void {
