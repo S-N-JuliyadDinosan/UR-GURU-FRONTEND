@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SessionService } from '@ur/core/auth/session.service';
 import { expect, it } from 'vitest';
@@ -54,10 +54,24 @@ it('reuses registration preferences and opens the dashboard metric destinations'
   tutor.preferences.set({ grades:['Grade 12'], stream:'Biological Science (Bio)', medium:'Tamil', qualification:'BSc' });
   tutor.subjects.set(['Biology']);
   const harness = await RouterTestingHarness.create('/teacher/classes?step=create');
-  expect(harness.routeNativeElement!.querySelector('.registration-summary')?.textContent).toContain('Tamil · Grade 12 · Biology');
+  const summary = harness.routeNativeElement!.querySelector('.registration-summary');
+  expect(summary, 'Create Subject must show the saved registration preferences').not.toBeNull();
+  expect(summary!.textContent?.trim()).toBe('Biological Science (Bio) · Tamil · Grade 12 · Biology');
   expect(harness.routeNativeElement!.querySelector('select[name=medium]')).toBeNull();
   await harness.navigateByUrl('/teacher/dashboard');
   const cards = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLAnchorElement>('a.metric'));
   expect(cards.map(card => card.getAttribute('href'))).toEqual(['/teacher/classes', '/teacher/students', '/teacher/schedule', '/teacher/earnings']);
   expect(cards[0].textContent).toContain('Biology');
+  for (let index = 0; index < cards.length; index++) {
+    const destination = cards[index].getAttribute('href');
+    harness.routeNativeElement!.querySelectorAll<HTMLAnchorElement>('a.metric')[index].click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe(destination);
+    expect(harness.routeNativeElement!.querySelector('h1')).not.toBeNull();
+    await harness.navigateByUrl('/teacher/dashboard');
+  }
+  await harness.navigateByUrl('/teacher/classes?step=create');
+  expect(harness.routeNativeElement!.querySelector('.registration-summary')?.textContent)
+    .toContain('Tamil · Grade 12 · Biology');
 });

@@ -13,11 +13,11 @@ import { teachingStreams } from '../../teaching-streams';
   styleUrl: './classes.component.css',
 })
 export class ClassesPageComponent implements OnDestroy {
-  protected readonly bookIcon = BookOpen;
-  protected readonly calendarIcon = CalendarDays;
-  protected readonly nextIcon = ChevronRight;
-  protected readonly editIcon = SquarePen;
-  protected readonly plusIcon = Plus;
+  protected get bookIcon() { return BookOpen; }
+  protected get calendarIcon() { return CalendarDays; }
+  protected get nextIcon() { return ChevronRight; }
+  protected get editIcon() { return SquarePen; }
+  protected get plusIcon() { return Plus; }
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
