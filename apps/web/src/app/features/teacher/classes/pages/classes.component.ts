@@ -1,3 +1,4 @@
+import { TutorDraftService } from '../../tutor-draft.service';
 import { BookOpen, CalendarDays, ChevronRight, LucideAngularModule, Plus, SquarePen } from 'lucide-angular';
 import { Component, computed, inject, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -24,11 +25,13 @@ export class ClassesPageComponent implements OnDestroy {
   protected readonly streams = teachingStreams;
   protected readonly platformPricing = 'Platform-controlled (pricing unavailable until backend integration)';
   capacityError = '';
-  protected draft = {
-    title: '', grade: '', stream: '', subject: '', medium: '', description: '',
+  protected readonly tutor = inject(TutorDraftService);
+  protected readonly prefs = this.tutor.preferences();
+  protected draft = this.tutor.subjectDraft() ? { ...this.tutor.subjectDraft()! } : {
+    title: '', grade: this.prefs.grades[0] ?? '', stream: this.prefs.stream, subject: this.tutor.subjects()[0] ?? '', medium: this.prefs.medium, description: '',
     capacity: 20, date: '', time: '', duration: 60,
   };
-  protected saved = false;
+  protected saved = !!this.tutor.subjectDraft();
   protected resource?: File;
   protected previewUrl = '';
   protected fileError = '';
@@ -47,6 +50,7 @@ export class ClassesPageComponent implements OnDestroy {
     if (!this.validateCapacity(this.draft.capacity)) {
       return;
     }
+    this.tutor.subjectDraft.set({ ...this.draft });
     this.saved = true;
     void this.router.navigate([], { relativeTo: this.route, queryParams: { step: 'resources' } });
   }

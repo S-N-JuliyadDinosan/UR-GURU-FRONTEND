@@ -54,3 +54,5 @@ dd { margin: 2px 0 12px; }
 .schedule-card .overview-action { background: #176664; }
 .overview-card:hover { border-color: #87a8cf; }
 .overview-card:focus-visible { outline: 3px solid #164bd9; outline-offset: 3px; }
+
+.registration-summary { grid-column:1/-1; margin:0; padding:12px 16px; border-radius:10px; background:#eef5ff; }
