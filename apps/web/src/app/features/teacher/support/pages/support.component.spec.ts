@@ -54,9 +54,18 @@ it('navigates settings, validates passwords, applies preferences and reviews a d
   expect(TestBed.inject(Router).url).toBe(base + '?step=help');
   expect(view().textContent).toContain('Please check my sample schedule.');
   await harness.navigateByUrl(base);
+  // JSDOM has no layout. Supply visible dialog bounds for CDK's focusability check.
+  const getClientRects = HTMLElement.prototype.getClientRects;
+  const dialogLayout = vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (this: HTMLElement) {
+    return this.closest('[role=dialog]')
+      ? [new DOMRect(0, 0, 100, 44)] as unknown as DOMRectList
+      : getClientRects.call(this);
+  });
   view().querySelector('button')!.click();
   harness.detectChanges();
   const dialog = () => view().querySelector<HTMLElement>('[role=dialog]');
+  await harness.fixture.whenStable();
+  expect(document.activeElement).toBe(dialog()!.querySelector('button.secondary'));
   expect(dialog()?.getAttribute('aria-modal')).toBe('true');
   expect(dialog()?.textContent).toContain('Log out of the tutor workspace?');
   dialog()!.querySelector<HTMLButtonElement>('button.secondary')!.click();
@@ -74,4 +83,5 @@ it('navigates settings, validates passwords, applies preferences and reviews a d
   await harness.fixture.whenStable();
   expect(session.clear).toHaveBeenCalled();
   expect(TestBed.inject(Router).url).toBe('/login');
+  dialogLayout.mockRestore();
 });
