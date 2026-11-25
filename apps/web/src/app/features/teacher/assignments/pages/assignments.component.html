@@ -19,9 +19,9 @@
   <a class="tutor-back-icon" routerLink="/teacher/assignments" aria-label="Back to Assessments" title="Back to Assessments"></a>
   <h1>Review Submissions</h1>
   @if (selected(); as assessment) {
-    <section class="panel">
-      <h2>{{ assessment.title }}</h2>
-      <p>{{ assessment.subject }} · Due {{ assessment.due }} · {{ assessment.marks }} marks</p>
+    <section class="panel review">
+      <div class="review-heading"><small>{{ assessment.id === publishedId ? 'Published assessment' : 'Assessment draft' }}</small><h2>{{ assessment.title }}</h2>
+      <div class="review-meta"><span>{{ assessment.subject }}</span><span>Due {{ assessment.due }}</span><span>{{ assessment.marks }} marks</span></div></div>
       <h3>Instructions</h3><p>{{ assessment.instructions }}</p>
       <h3>Question 1</h3><p>{{ assessment.question }}</p>
       @if (assessment.id === publishedId) {
@@ -29,7 +29,7 @@
           <tbody>@for (result of sampleResults; track result.student) {
             <tr><td>{{ result.student }}</td><td>{{ result.score }}</td><td>{{ result.status }}</td></tr>
           }</tbody></table>
-      } @else { <p>No submissions for this draft.</p> }
+      } @else { <aside class="review-empty"><strong>Student submissions</strong><p>No submissions for this draft.</p></aside> }
     </section>
   } @else { <p>Assessment unavailable in this browser.</p> }
 } @else {
