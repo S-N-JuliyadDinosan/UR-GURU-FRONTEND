@@ -1,13 +1,72 @@
-<a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to dashboard" title="Back to dashboard"></a>
-<h1>Teaching Batches</h1><div class="workspace-grid">
-<form class="panel" ngNativeValidate (ngSubmit)="save()"><h2>{{ editing ? 'Edit batch' : 'Create batch' }}</h2>
-<label>Batch name<input required pattern=".*\S.*" name="name" [(ngModel)]="draft.name"></label>
-<label>Subject<select required name="subject" [(ngModel)]="draft.subject"><option value="">Choose subject</option>@for (s of workspace.subjects; track s) { <option>{{ s }}</option> }</select></label>
-<label>Start date<input type="date" required name="date" [(ngModel)]="draft.date"></label>
-<label>Class time<input type="time" required name="time" [(ngModel)]="draft.time"></label>
-<label>Student capacity (Max 20)<input type="number" required min="1" max="20" step="1" name="capacity" [(ngModel)]="draft.capacity" (input)="validateCapacity()"></label>
-@if (capacityError) { <p role="alert">{{ capacityError }}</p> }
-<button type="submit">Save batch</button>@if (editing) { <button type="button" (click)="reset()">Cancel</button> }</form>
-<section class="panel"><h2>My batches</h2>@for (row of workspace.batches(); track row) {
-<article><strong>{{ row.name }} · {{ row.subject }}</strong><p>{{ row.date }} · {{ row.time }} · {{ row.capacity }} places (Max: 20)</p><button type="button" (click)="edit(row)">Edit batch</button></article>
-} @empty { <p>Your batches will appear here when you save the first one.</p> }</section></div>
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [aria-label]="'Back to dashboard' | tutorText"
+  [title]="'Back to dashboard' | tutorText"
+></a>
+<h1>{{ 'Teaching Batches' | tutorText }}</h1>
+<div class="workspace-grid">
+  @if (!workspace.subjects.length) {
+    <p role="status">
+      {{ 'Choose your teaching subjects during registration first.' | tutorText }}
+    </p>
+  }
+  <form class="panel" ngNativeValidate (ngSubmit)="save()">
+    <h2>{{ (editing ? 'Edit batch' : 'Create batch') | tutorText }}</h2>
+    <label
+      >{{ 'Batch name' | tutorText
+      }}<input required pattern=".*\S.*" name="name" [(ngModel)]="draft.name"
+    /></label>
+    <label
+      >{{ 'Subject' | tutorText
+      }}<select required name="subject" [(ngModel)]="draft.subject">
+        <option value="">{{ 'Choose subject' | tutorText }}</option>
+        @for (s of workspace.subjects; track s) {
+          <option [value]="s">{{ s | tutorText }}</option>
+        }
+      </select></label
+    >
+    <label
+      >{{ 'Start date' | tutorText
+      }}<input type="date" required name="date" [(ngModel)]="draft.date"
+    /></label>
+    <label
+      >{{ 'Class time' | tutorText
+      }}<input type="time" required name="time" [(ngModel)]="draft.time"
+    /></label>
+    <label
+      >{{ 'Student capacity (Max 20)' | tutorText
+      }}<input
+        type="number"
+        required
+        min="1"
+        max="20"
+        step="1"
+        name="capacity"
+        [(ngModel)]="draft.capacity"
+        (input)="validateCapacity()"
+    /></label>
+    @if (capacityError) {
+      <p role="alert">{{ capacityError | tutorText }}</p>
+    }
+    <button type="submit">{{ 'Save batch' | tutorText }}</button>
+    @if (editing) {
+      <button type="button" (click)="reset()">{{ 'Cancel' | tutorText }}</button>
+    }
+  </form>
+  <section class="panel">
+    <h2>{{ 'My batches' | tutorText }}</h2>
+    @for (row of workspace.visibleBatches(); track row) {
+      <article>
+        <strong>{{ row.name }} · {{ row.subject | tutorText }}</strong>
+        <p>
+          {{ row.date | tutorText }} · {{ row.time | tutorText }} · {{ row.capacity | tutorText }}
+          {{ 'places (Max: 20)' | tutorText }}
+        </p>
+        <button type="button" (click)="edit(row)">{{ 'Edit batch' | tutorText }}</button>
+      </article>
+    } @empty {
+      <p>{{ 'Your batches will appear here when you save the first one.' | tutorText }}</p>
+    }
+  </section>
+</div>

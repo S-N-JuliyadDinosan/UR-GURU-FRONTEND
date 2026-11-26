@@ -1,10 +1,11 @@
+import { TutorTextPipe } from '../../tutor-text.pipe';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Batch, TeacherWorkspace } from '../../workspace';
 @Component({
   selector: 'ur-teacher-batches',
-  imports: [RouterLink, FormsModule],
+  imports: [TutorTextPipe, RouterLink, FormsModule],
   templateUrl: './batches.component.html',
   styleUrl: '../../workspace.css',
 })
@@ -12,7 +13,9 @@ export class BatchesPageComponent {
   protected readonly workspace = inject(TeacherWorkspace);
   protected editing?: Batch;
   capacityError = '';
-  protected empty(): Batch { return { name:'', subject:'', date:'', time:'', capacity:20 }; }
+  protected empty(): Batch {
+    return { name: '', subject: '', date: '', time: '', capacity: 20 };
+  }
   protected draft = this.empty();
 
   validateCapacity(value: unknown = this.draft.capacity): boolean {
@@ -38,11 +41,21 @@ export class BatchesPageComponent {
   }
 
   protected save(): void {
+    if (!this.workspace.subjects.includes(this.draft.subject)) {
+      this.capacityError = 'Choose a registered teaching subject.';
+      return;
+    }
     if (!this.validateCapacity(this.draft.capacity)) {
       return;
     }
-    const next = { ...this.draft, name: this.draft.name.trim(), capacity: Number(this.draft.capacity) };
-    this.workspace.batches.update(rows => this.editing ? rows.map(row => row === this.editing ? next : row) : [...rows, next]);
+    const next = {
+      ...this.draft,
+      name: this.draft.name.trim(),
+      capacity: Number(this.draft.capacity),
+    };
+    this.workspace.batches.update((rows) =>
+      this.editing ? rows.map((row) => (row === this.editing ? next : row)) : [...rows, next],
+    );
     this.reset();
   }
 }
