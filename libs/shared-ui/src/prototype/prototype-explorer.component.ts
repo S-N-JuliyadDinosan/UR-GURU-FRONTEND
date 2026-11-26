@@ -127,7 +127,9 @@ const attrs = (record: Record<string, string>) => Object.entries(record).map(([k
   template: `<link rel="stylesheet" [href]="cssHref"><div #frame class="ug-frame" (click)="onClick($event)" (change)="onChange($event)" (submit)="$event.preventDefault()" (keydown.escape)="closeOverlay($event)" (cancel)="closeOverlay($event)"></div>@if (missing()) { <p class="ug-missing">This screen has not been generated yet. Run <code>node scripts/generate-exact-screens.mjs</code>.</p> }`,
   styles: [`
     :host{all:initial;display:block;position:relative;height:calc(100dvh - 112px);min-height:570px;overflow:hidden;border-radius:inherit}
-    .ug-frame{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;container-name:ug-frame;background:#fff}
+    /* contain:layout makes the frame the containing block for the prototype's position:fixed elements
+       (sidebar, drawers, toasts), so they stay inside the screen like they do in the prototype's own frame. */
+    .ug-frame{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;container-name:ug-frame;contain:layout;transform:translateZ(0);background:#fff}
     .ug-missing{position:absolute;inset:auto 16px 16px;margin:0;padding:12px 14px;border-radius:10px;background:#fff7e6;color:#7a4b00;font:13px/1.4 system-ui,sans-serif}
   `],
 })
