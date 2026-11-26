@@ -31,11 +31,11 @@ export class DashboardPageComponent {
   protected readonly scheduled = computed(() => {
     const draft = this.tutor.subjectDraft();
     const registered = this.tutor.subjects();
-    const examples = this.sampleClasses.filter(() => !registered.length || registered.includes('Combined Mathematics'));
+    const examples = this.sampleClasses.filter(lesson => registered.includes('Combined Mathematics') && this.tutor.preferences().grades.some(grade => lesson.title.startsWith(grade + ' ')));
     if (!draft) return examples;
     const today = new Date();
     const localDate = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
-    return draft.date === localDate ? [...examples, { title: draft.title + ' (draft)', time: draft.time, minutes: draft.duration, students: 0 }] : examples;
+    return (this.page === 'schedule' || draft.date === localDate) && registered.includes(draft.subject) ? [...examples, { title: draft.title + ' (draft)', time: draft.date + ' · ' + draft.time, minutes: draft.duration, students: 0 }] : examples;
   });
   protected readonly metrics = computed(() => [
     { icon: BookOpen, label: 'Teaching Subjects', value: String(this.tutor.subjects().length), description: this.tutor.subjects().join(', ') || 'Manage your subjects' },

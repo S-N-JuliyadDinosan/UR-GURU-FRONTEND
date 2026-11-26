@@ -33,11 +33,11 @@
     <div class="table-wrap"><table>
       <thead><tr><th>Date</th>@if (page() === 'transactions') { <th>Reference</th> }
         <th>Subject</th><th>Gross (LKR)</th><th>Commission (LKR)</th><th>Status</th></tr></thead>
-      <tbody>@for (row of transactions; track row.reference) {
+      <tbody>@for (row of transactions(); track row.reference) {
         <tr><td>{{ row.date }}</td>@if (page() === 'transactions') { <td>{{ row.reference }}</td> }
           <td>{{ row.subject }}</td><td>{{ row.gross | number }}</td>
           <td>{{ row.gross * commissionPercent / 100 | number }}</td><td>Sample</td></tr>
-      }</tbody>
+      } @empty { <tr><td colspan="6">No transactions for your registered subjects.</td></tr> }</tbody>
     </table></div>
   </section>
   @if (page() !== 'transactions') {

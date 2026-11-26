@@ -1,10 +1,10 @@
 @if (page === 'schedule') {
   <a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to Dashboard" title="Back to Dashboard"></a>
-  <h1>Today’s Schedule</h1>
+  <h1>Class Schedule</h1>
   <section class="dashboard-card" aria-labelledby="scheduled-classes">
     <h2 id="scheduled-classes">Scheduled Classes</h2>
     @if (previewRole() === 'teacher') {
-      <p>Sample schedule for the development preview.</p>
+      <p>Your saved class drafts and preview schedule.</p>
       <ul class="schedule-list">
         @for (lesson of scheduled(); track lesson.title) {
           <li>
@@ -13,10 +13,10 @@
               <h3>{{ lesson.title }}</h3>
               <p>{{ lesson.time }} · {{ lesson.minutes }} minutes · {{ lesson.students }} students</p>
             </div>
-            <span class="schedule-status">Scheduled</span>
+            <span class="schedule-status">{{ lesson.title.endsWith('(draft)') ? 'Draft' : 'Sample' }}</span>
             <a class="dashboard-link" routerLink="/teacher/live-sessions" [queryParams]="{ lesson: lesson.title }">Details</a>
           </li>
-        }
+        } @empty { <li>No classes saved for your registered subjects yet.</li> }
       </ul>
     } @else {
       <p>Class schedule data is currently unavailable.</p>

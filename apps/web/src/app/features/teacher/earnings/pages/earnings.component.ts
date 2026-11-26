@@ -1,3 +1,4 @@
+import { TutorDraftService } from '../../tutor-draft.service';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,10 +19,11 @@ export class EarningsPageComponent {
   protected readonly gross = 30000;
   protected readonly commissionPercent = 15;
   protected readonly commission = this.gross * this.commissionPercent / 100;
-  protected readonly transactions = [
+  private readonly tutor = inject(TutorDraftService);
+  protected readonly transactions = computed(() => [
     { date: '2026-11-01', reference: 'DEMO-001', subject: 'Grade 12 Combined Mathematics', gross: 2000 },
     { date: '2026-11-02', reference: 'DEMO-002', subject: 'Grade 13 Combined Mathematics', gross: 2400 },
-  ];
+  ].filter(row => this.tutor.subjects().some(subject => row.subject.endsWith(' ' + subject)) && this.tutor.preferences().grades.some(grade => row.subject.startsWith(grade + ' '))));
   protected payout = { bank: '', holder: '', account: '', branch: '' };
 
   protected savePayout(event: SubmitEvent): void {

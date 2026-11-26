@@ -51,7 +51,15 @@
     <label class="resource-picker"><strong>Choose a learning resource</strong><span>{{ resource?.name || 'Click to select a PDF, JPG or PNG' }}</span><input #picker type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="selectFile(picker)" aria-label="Choose a learning resource"></label>
     <p>PDF, JPG or PNG · up to 5 MB</p>
     @if (fileError) { <p role="alert">{{ fileError }}</p> }
-    @if (resource) { <a [href]="previewUrl" target="_blank" rel="noopener">Preview {{ resource.name }}</a> }
+    @if (resource) {
+      @if (resource.type.startsWith('image/')) {
+        <button type="button" class="preview-button" (click)="imagePreview.showModal()">Preview Image</button>
+        <dialog #imagePreview class="image-preview" aria-label="Learning resource image preview">
+          <header><strong>{{ resource.name }}</strong><button type="button" (click)="imagePreview.close()" autofocus>Close</button></header>
+          <img [src]="previewUrl" [alt]="resource.name">
+        </dialog>
+      } @else { <a class="preview-button" [href]="previewUrl" target="_blank" rel="noopener">Preview PDF</a> }
+    }
     <div class="actions">
       <a class="primary" routerLink="/teacher/classes" [queryParams]="{ step: 'review' }">Review Subject</a>
       <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">Edit Subject</a>
@@ -104,7 +112,7 @@
           <p>Check today’s class times and lesson details.</p>
         }
       </div>
-      <span class="overview-action">View Today’s Schedule <lucide-icon [img]="nextIcon" [size]="16" aria-hidden="true"></lucide-icon></span>
+      <span class="overview-action">View Class Schedule <lucide-icon [img]="nextIcon" [size]="16" aria-hidden="true"></lucide-icon></span>
     </a>
   </div>
 }

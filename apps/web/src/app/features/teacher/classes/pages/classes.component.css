@@ -72,3 +72,9 @@ dd { margin: 2px 0 12px; }
 .publish-note p { margin:6px 0; color:#526785; }
 .subject-review .actions { padding-top:16px; border-top:1px solid #dce7f5; }
 @media(max-width:540px) { .subject-details { grid-template-columns:minmax(0,1fr); gap:4px; }.subject-details dd { margin-bottom:12px; } }
+.preview-button { display:inline-flex; padding:12px 20px; margin-top:12px; border:1px solid #bfd2ff; border-radius:12px; background:#edf4ff; color:#1246db; font-weight:700; text-decoration:none; cursor:pointer; }
+.image-preview { width:min(900px,92vw); max-height:90vh; padding:20px; border:1px solid #cfddfa; border-radius:20px; background:white; color:#10224b; }
+.image-preview::backdrop { background:rgb(10 25 55 / 55%); }
+.image-preview header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.image-preview header strong { overflow-wrap:anywhere; }
+.image-preview img { display:block; max-width:100%; max-height:70vh; object-fit:contain; margin:auto; }
