@@ -1004,6 +1004,11 @@
     } @else {
       <section class="portal-panel" aria-labelledby="portal-heading">
         <h1 id="portal-heading">{{ 'Tutor Sign In' | tutorText }}</h1>
+        @if (authService.passwordResetComplete()) {
+          <p class="auth-success" role="status">
+            {{ 'Your password has been reset. Sign in with your new password.' | tutorText }}
+          </p>
+        }
         <p class="portal-status" id="sign-in-status">
           {{ 'Sign in to your UR GURU tutor workspace.' | tutorText }}
         </p>
@@ -1074,6 +1079,9 @@
             </div>
           </div>
 
+          <p>
+            <a routerLink="/teacher/forgot-password">{{ 'Forgot Password?' | tutorText }}</a>
+          </p>
           <div class="form-actions">
             <button
               class="access-primary"

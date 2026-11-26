@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EMPTY, Observable, catchError, defer, filter, finalize, tap, throwError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -69,10 +69,120 @@ export interface ResendVerificationResponse {
   expiresIn?: number;
 }
 
+/** Provisional DTOs: confirm against AUTH04 OpenAPI before providing this opt-in. */
+export interface ForgotPasswordRequest {
+  email: string;
+}
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+export interface PasswordRecoveryResponse {
+  success: boolean;
+}
+export const TEACHER_RECOVERY_CONTRACT = new InjectionToken<{ confirmed: true } | null>(
+  'Approved teacher recovery contract',
+  { providedIn: 'root', factory: () => null },
+);
+export const recoveryUnavailable =
+  'Password recovery is currently unavailable. Please try again later.';
+export const recoveryConfirmation =
+  'If an account exists for this email address, password reset instructions will be sent.';
+/** Opaque provisional token input safety only; validity/expiry/single use belong to the server. */
+export function isSafeRecoveryToken(value: string): boolean {
+  return !!value && !/[\s\u0000-\u001f\u007f]/.test(value);
+}
+export const teacherPasswordPattern =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}$/;
+
 @Injectable({ providedIn: 'root' })
 export class TeacherAuthService {
   private readonly apiClient = inject(ApiClient);
   private readonly session = inject(SessionService);
+  readonly recoveryAvailable = inject(TEACHER_RECOVERY_CONTRACT)?.confirmed === true;
+  readonly recoveryBusy = signal(false);
+  readonly recoveryError = signal<string | null>(null);
+  readonly recoveryMessage = signal<string | null>(null);
+  readonly passwordResetComplete = signal(false);
+  private recoveryRetryAt = 0;
+
+  requestPasswordReset(request: ForgotPasswordRequest): Observable<PasswordRecoveryResponse> {
+    return this.recover('/auth/forgot-password', { email: request.email.trim() });
+  }
+  resetPassword(request: ResetPasswordRequest): Observable<PasswordRecoveryResponse> {
+    return this.recover('/auth/reset-password', request);
+  }
+  private recover(
+    endpoint: '/auth/forgot-password' | '/auth/reset-password',
+    body: ForgotPasswordRequest | ResetPasswordRequest,
+  ): Observable<PasswordRecoveryResponse> {
+    return defer(() => {
+      if (this.recoveryBusy()) return EMPTY;
+      this.recoveryError.set(null);
+      this.recoveryMessage.set(null);
+      if (!this.recoveryAvailable) {
+        this.recoveryError.set(recoveryUnavailable);
+        return EMPTY;
+      }
+      if (Date.now() < this.recoveryRetryAt) {
+        this.recoveryError.set('Too many recovery requests. Please try again later.');
+        return EMPTY;
+      }
+      const resetting = endpoint === '/auth/reset-password';
+      if ('email' in body && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
+        this.recoveryError.set('Enter a valid email address.');
+        return EMPTY;
+      }
+      if (
+        'token' in body &&
+        (!isSafeRecoveryToken(body.token) || !teacherPasswordPattern.test(body.newPassword))
+      ) {
+        this.recoveryError.set('Check the recovery link and password requirements.');
+        return EMPTY;
+      }
+      this.recoveryBusy.set(true);
+      return this.apiClient.post<PasswordRecoveryResponse>(endpoint, body).pipe(
+        tap((response) => {
+          if (response?.success !== true) throw new Error('Unconfirmed recovery response');
+          if (resetting) {
+            this.session.clear();
+            this.passwordResetComplete.set(true);
+          } else this.recoveryMessage.set(recoveryConfirmation);
+        }),
+        catchError((error) => {
+          // Never forward backend account-existence messages or token/password details.
+          let message = 'The recovery request could not be confirmed. Please try again.';
+          if (error instanceof HttpErrorResponse) {
+            if (error.status === 429) {
+              const retry = error.headers.get('Retry-After');
+              const seconds =
+                retry && /^\d+$/.test(retry)
+                  ? Number(retry)
+                  : retry
+                    ? (Date.parse(retry) - Date.now()) / 1000
+                    : 0;
+              if (Number.isFinite(seconds) && seconds > 0)
+                this.recoveryRetryAt = Date.now() + seconds * 1000;
+              message = 'Too many recovery requests. Please try again later.';
+            } else if (error.status === 0)
+              message = 'Recovery service is unreachable. Check your connection.';
+            else if (error.status >= 500 || error.status === 404) message = recoveryUnavailable;
+            else if (resetting && [400, 401, 403, 409, 410, 422].includes(error.status))
+              message =
+                'This recovery link is invalid or expired, or the password was not accepted. Request a new link or check the password requirements.';
+          }
+          this.recoveryError.set(message);
+          return throwError(() => new Error(message));
+        }),
+        finalize(() => this.recoveryBusy.set(false)),
+      );
+    });
+  }
+  clearRecoveryFeedback(): void {
+    this.passwordResetComplete.set(false);
+    this.recoveryError.set(null);
+    this.recoveryMessage.set(null);
+  }
 
   readonly isAuthenticating = signal(false);
   readonly isRegistering = signal(false);
