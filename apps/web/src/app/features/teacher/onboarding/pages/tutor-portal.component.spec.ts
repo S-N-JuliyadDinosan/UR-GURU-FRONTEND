@@ -1,3 +1,4 @@
+import { TutorDraftService } from '../../tutor-draft.service';
 import { teachingStreams } from '../../teaching-streams';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -13,7 +14,10 @@ describe('TutorPortalComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
-        { provide: APP_SETTINGS, useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' } },
+        {
+          provide: APP_SETTINGS,
+          useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' },
+        },
         { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})) } },
       ],
     });
@@ -44,7 +48,9 @@ describe('TutorPortalComponent', () => {
     passwordInput.dispatchEvent(new Event('input'));
     harness.detectChanges();
 
-    expect(view().querySelector('#email-error')?.textContent).toContain('Enter a valid email address');
+    expect(view().querySelector('#email-error')?.textContent).toContain(
+      'Enter a valid email address',
+    );
     expect(submitBtn.disabled).toBe(true);
 
     // 4. Valid email and password: error is cleared and button is enabled
@@ -72,15 +78,19 @@ describe('TutorPortalComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
-        { provide: APP_SETTINGS, useValue: { production: true, previewEnabled: false, apiBaseUrl: '/api/v1' } },
+        {
+          provide: APP_SETTINGS,
+          useValue: { production: true, previewEnabled: false, apiBaseUrl: '/api/v1' },
+        },
         { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})) } },
       ],
     });
 
     const harness = await RouterTestingHarness.create('/teacher/portal');
     await harness.navigateByUrl('/teacher/portal?step=sign-in');
-    const demoButton = Array.from(harness.routeNativeElement!.querySelectorAll('button'))
-      .find(btn => btn.textContent?.includes('Open demo workspace'));
+    const demoButton = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
+      (btn) => btn.textContent?.includes('Open demo workspace'),
+    );
     expect(demoButton).toBeUndefined();
   });
 
@@ -89,14 +99,18 @@ describe('TutorPortalComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
-        { provide: APP_SETTINGS, useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' } },
+        {
+          provide: APP_SETTINGS,
+          useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' },
+        },
         { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})) } },
       ],
     });
     expect(teachingStreams).toHaveLength(2);
     const base = '/teacher/portal?step=';
     const harness = await RouterTestingHarness.create(base + 'register');
-    const field = (id: string) => harness.routeNativeElement!.querySelector<HTMLInputElement>('#' + id)!;
+    const field = (id: string) =>
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('#' + id)!;
     const enter = (id: string, value: string) => {
       const input = field(id);
       input.value = value;
@@ -134,11 +148,13 @@ describe('TutorPortalComponent', () => {
 });
 it('continues local registration without posting sample credentials', async () => {
   const post = vi.fn();
-  TestBed.configureTestingModule({ providers: [
-    provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
-    { provide: APP_SETTINGS, useValue: { production: false, previewEnabled: true } },
-    { provide: ApiClient, useValue: { post } },
-  ] });
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
+      { provide: APP_SETTINGS, useValue: { production: false, previewEnabled: true } },
+      { provide: ApiClient, useValue: { post } },
+    ],
+  });
   const harness = await RouterTestingHarness.create('/teacher/portal?step=register');
   const page = harness.routeNativeElement!;
   const form = page.querySelector<HTMLInputElement>('#registration-email')!.form!;
@@ -156,4 +172,55 @@ it('continues local registration without posting sample credentials', async () =
   await harness.fixture.whenStable();
   expect(TestBed.inject(Router).url).toContain('verify-contact');
   expect(post).not.toHaveBeenCalled();
+});
+
+it('requires a teaching medium, supports all three checkboxes, and restores the choices without a preferred-language field', async () => {
+  sessionStorage.removeItem('ur-guru.tutor-session.v1');
+  const setup = () =>
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
+        { provide: APP_SETTINGS, useValue: { production: false, previewEnabled: true } },
+        { provide: ApiClient, useValue: { post: vi.fn() } },
+      ],
+    });
+  setup();
+  const tutor = TestBed.inject(TutorDraftService);
+  tutor.preferences.set({
+    grades: ['Grade 12'],
+    stream: 'Biological Science (Bio)',
+    medium: '',
+    qualification: '',
+  });
+  tutor.subjects.set(['Biology']);
+  tutor.profile.update((value) => ({ ...value, bio: 'Biology teaching.' }));
+  let harness = await RouterTestingHarness.create('/teacher/portal?step=teaching-preferences');
+  const form =
+    harness.routeNativeElement!.querySelector<HTMLTextAreaElement>(
+      '#professional-biography',
+    )!.form!;
+  expect(form.querySelector('#preferred-language')).toBeNull();
+  expect(form.querySelector('select[name=medium]')).toBeNull();
+  const boxes = Array.from(form.querySelectorAll<HTMLInputElement>('input[name=medium]'));
+  expect(boxes.map((box) => box.value)).toEqual(['Tamil', 'English', 'Sinhala']);
+  expect(form.checkValidity()).toBe(false);
+  for (const box of boxes) {
+    box.click();
+    harness.detectChanges();
+  }
+  expect(form.checkValidity()).toBe(true);
+  form.requestSubmit();
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+  expect(TestBed.inject(Router).url).toContain('qualifications');
+  expect(tutor.teachingMedia()).toEqual(['Tamil', 'English', 'Sinhala']);
+  TestBed.flushEffects();
+  TestBed.resetTestingModule();
+  setup();
+  harness = await RouterTestingHarness.create('/teacher/portal?step=teaching-preferences');
+  const restored = Array.from(
+    harness.routeNativeElement!.querySelectorAll<HTMLInputElement>('input[name=medium]'),
+  );
+  expect(restored.every((box) => box.checked)).toBe(true);
+  sessionStorage.removeItem('ur-guru.tutor-session.v1');
 });

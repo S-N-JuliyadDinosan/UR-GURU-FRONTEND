@@ -1,40 +1,111 @@
-<a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to dashboard" title="Back to dashboard"></a>
-<h1>Tutor Profile</h1>
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [aria-label]="'Back to dashboard' | tutorText"
+  [title]="'Back to dashboard' | tutorText"
+></a>
+<h1>{{ 'Tutor Profile' | tutorText }}</h1>
 <section class="profile-card" aria-labelledby="profile-name">
   <header>
     <div class="portrait">
-      @if (draft.photo()) { <img [src]="draft.photo()" alt="Tutor portrait"> }
-      @else { <span class="avatar" aria-hidden="true">{{ initials() || 'T' }}</span> }
-      <label class="add-photo" title="Add or replace profile photo">+<input type="file" aria-label="Add or replace profile photo" accept="image/jpeg,image/png,image/webp" #photo (change)="choosePhoto(photo)"></label>
+      @if (draft.photo()) {
+        <img [src]="draft.photo()" alt="Tutor portrait" />
+      } @else {
+        <span class="avatar" aria-hidden="true">{{ initials() || 'T' | tutorText }}</span>
+      }
+      <label class="add-photo" [title]="'Add or replace profile photo' | tutorText"
+        >+<input
+          type="file"
+          [aria-label]="'Add or replace profile photo' | tutorText"
+          accept="image/jpeg,image/png,image/webp"
+          #photo
+          (change)="choosePhoto(photo)"
+      /></label>
     </div>
-    <div class="ratings"><span aria-hidden="true">☆☆☆☆☆</span><small>No ratings yet</small></div>
+    <div class="ratings">
+      <span aria-hidden="true">☆☆☆☆☆</span><small>{{ 'No ratings yet' | tutorText }}</small>
+    </div>
   </header>
   <div class="profile-heading">
     <div class="identity">
-      <h2 id="profile-name">{{ draft.profile().name || 'Your teaching profile' }}</h2>
-      @if (draft.profile().district) { <p>{{ draft.profile().district }}, Sri Lanka</p> }
+      <h2 id="profile-name">{{ draft.profile().name || ('Your teaching profile' | tutorText) }}</h2>
+      @if (draft.profile().district) {
+        <p>{{ draft.profile().district | tutorText }}{{ ', Sri Lanka' | tutorText }}</p>
+      }
     </div>
-    @if (!editing) { <button type="button" (click)="beginEdit()">Edit profile</button> }
+    @if (!editing) {
+      <button type="button" (click)="beginEdit()">{{ 'Edit profile' | tutorText }}</button>
+    }
   </div>
-  @if (photoError) { <p role="alert">{{ photoError }}</p> }
+  @if (photoError) {
+    <p role="alert">{{ photoError | tutorText }}</p>
+  }
   @if (editing) {
     <form ngNativeValidate (ngSubmit)="save()">
-      <label>Display name<input name="name" autocomplete="name" required pattern=".*\S.*" [(ngModel)]="name"></label>
-      <label>Teaching biography<textarea rows="4" name="bio" [(ngModel)]="bio"></textarea></label>
-      <button type="submit">Save profile</button><button type="button" (click)="editing = false">Cancel</button>
+      <label
+        >{{ 'Display name' | tutorText
+        }}<input name="name" autocomplete="name" required pattern=".*\S.*" [(ngModel)]="name"
+      /></label>
+      <label
+        >{{ 'Teaching biography' | tutorText
+        }}<textarea rows="4" name="bio" [(ngModel)]="bio"></textarea>
+      </label>
+      <button type="submit">{{ 'Save profile' | tutorText }}</button><button
+        type="button"
+        (click)="editing = false"
+      >
+        {{ 'Cancel' | tutorText }}
+      </button>
     </form>
   }
   <div class="details">
-    <section><h3>Teaching biography</h3><p class="bio">{{ draft.profile().bio || 'Add a biography to introduce your teaching experience.' }}</p></section>
-    @if (draft.preferences().qualification) { <section><h3>Teacher qualifications</h3><strong>{{ draft.preferences().qualification }}</strong></section> }
-    @if (draft.preferences().medium) { <section><h3>Teaching language</h3><p>{{ draft.preferences().medium }}</p></section> }
-    <section><h3>Teaching subjects</h3>
-      @if (draft.subjects().length) { <ul>@for (subject of draft.subjects(); track subject) { <li>{{ subject }}</li> }</ul> }
-      @else { <p>No subjects selected during registration.</p> }
+    <section>
+      <h3>{{ 'Teaching biography' | tutorText }}</h3>
+      <p class="bio">
+        {{
+          draft.profile().bio ||
+            ('Add a biography to introduce your teaching experience.' | tutorText)
+        }}
+      </p>
+    </section>
+    @if (draft.preferences().qualification) {
+      <section>
+        <h3>{{ 'Teacher qualifications' | tutorText }}</h3>
+        <strong>{{ draft.preferences().qualification | tutorText }}</strong>
+      </section>
+    }
+    @if (draft.preferences().medium) {
+      <section>
+        <h3>{{ 'Teaching language' | tutorText }}</h3>
+        <p>{{ draft.preferences().medium | tutorText }}</p>
+      </section>
+    }
+    <section>
+      <h3>{{ 'Teaching subjects' | tutorText }}</h3>
+      @if (draft.subjects().length) {
+        <ul>
+          @for (subject of draft.subjects(); track subject) {
+            <li>{{ subject | tutorText }}</li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'No subjects selected during registration.' | tutorText }}</p>
+      }
     </section>
     @if (draft.profile().street) {
-      <section><h3>Registered address</h3><p>{{ draft.profile().street }}@if (draft.profile().district) {, {{ draft.profile().district }}}, Sri Lanka</p></section>
+      <section>
+        <h3>{{ 'Registered address' | tutorText }}</h3>
+        <p>
+          {{ draft.profile().street }}
+          @if (draft.profile().district) {
+            , {{ draft.profile().district | tutorText }}
+          }
+          {{ ', Sri Lanka' | tutorText }}
+        </p>
+      </section>
     }
   </div>
 </section>
-@if (saved) { <p role="status">Profile updated for this preview.</p> }
+@if (saved) {
+  <p role="status">{{ 'Profile updated for this preview.' | tutorText }}</p>
+}
