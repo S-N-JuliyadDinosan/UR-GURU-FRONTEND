@@ -33,9 +33,10 @@ export class ProfilePageComponent {
       this.photoError = 'Choose a JPG, PNG or WebP photo up to 5 MB.';
       return;
     }
-    const url = URL.createObjectURL(file);
-    if (this.draft.photo()) URL.revokeObjectURL(this.draft.photo());
-    this.draft.photo.set(url);
+    const reader = new FileReader();
+    reader.onload = () => this.draft.photo.set(String(reader.result));
+    reader.onerror = () => this.photoError = 'Photo could not be read. Please try again.';
+    reader.readAsDataURL(file);
     this.photoError = '';
   }
   protected saved = false;

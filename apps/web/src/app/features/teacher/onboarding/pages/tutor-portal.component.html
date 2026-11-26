@@ -174,11 +174,11 @@
               </div>
               <div class="portal-field">
                 <label for="institution">University / Institution</label>
-                <input id="institution" placeholder="Institution name" required>
+                <input id="institution" [value]="draft.onboardingDetails()['institution'] || ''" (input)="rememberDetail('institution', $event)" placeholder="Institution name" required>
               </div>
               <div class="portal-field">
                 <label for="qualification-status">Qualification Status</label>
-                <select id="qualification-status" required>
+                <select id="qualification-status" [value]="draft.onboardingDetails()['qualification-status'] || ''" (change)="rememberDetail('qualification-status', $event)" required>
                   <option value="">Select a status</option>
                   <option>Completed</option>
                   <option>In Progress</option>
@@ -192,7 +192,7 @@
               </div>
               <div class="portal-field">
                 <label for="teaching-experience">Years of Teaching Experience</label>
-                <input id="teaching-experience" type="number" min="0" step="1" placeholder="0"
+                <input id="teaching-experience" [value]="draft.onboardingDetails()['teaching-experience'] || ''" (input)="rememberDetail('teaching-experience', $event)" type="number" min="0" step="1" placeholder="0"
                   aria-describedby="experience-hint" required>
                 <small id="experience-hint">0 is valid for eligible new tutors.</small>
               </div>
@@ -299,11 +299,11 @@
               </div>
               <div class="portal-field">
                 <label for="date-of-birth">Date of Birth</label>
-                <input id="date-of-birth" type="date" autocomplete="bday" required>
+                <input id="date-of-birth" [value]="draft.onboardingDetails()['date-of-birth'] || ''" (input)="rememberDetail('date-of-birth', $event)" type="date" autocomplete="bday" required>
               </div>
               <div class="portal-field">
                 <label for="nic-number">NIC Number</label>
-                <input id="nic-number" placeholder="Enter your NIC number" required>
+                <input id="nic-number" [value]="draft.onboardingDetails()['nic-number'] || ''" (input)="rememberDetail('nic-number', $event)" placeholder="Enter your NIC number" required>
               </div>
               <div class="portal-field">
                 <label for="nic-front">NIC Front</label>
@@ -317,7 +317,7 @@
               </div>
               <div class="portal-field">
                 <label for="district">District</label>
-                <select #districtInput id="district" (change)="addressDistrict = districtInput.value" required>
+                <select #districtInput id="district" [value]="draft.profile().district" (change)="addressDistrict = districtInput.value" required>
                   <option value="">Select your district</option>
                   @for (district of districts; track district) {
                     <option [value]="district">{{ district }}</option>
@@ -326,7 +326,7 @@
               </div>
               <div class="portal-field">
                 <label for="address">Address</label>
-                <textarea #address id="address" rows="2" autocomplete="address-line1" placeholder="House number, street and town"
+                <textarea #address id="address" [value]="draft.profile().street" rows="2" autocomplete="address-line1" placeholder="House number, street and town"
                   aria-describedby="address-hint" required></textarea>
                 <small id="address-hint">@if (addressDistrict) { {{ addressDistrict }}, Sri Lanka } @else { Select a district to complete your address. }</small>
               </div>

@@ -85,7 +85,7 @@ export class TutorPortalComponent implements OnDestroy {
   protected readonly registrationSteps = [1, 2, 3, 4, 5, 6, 7];
   protected readonly languages = ['Tamil', 'Sinhala', 'English'];
   protected get streamOptions() { return teachingStreams; }
-  private readonly teachingStreamName = signal('');
+  private readonly teachingStreamName = signal(this.draft.preferences().stream);
   protected readonly selectedTeachingStream = computed(
     () => teachingStreams.find(({ name }) => name === this.teachingStreamName()),
   );
@@ -93,7 +93,7 @@ export class TutorPortalComponent implements OnDestroy {
     const stream = this.selectedTeachingStream();
     return stream?.subjects.map((name) => ({ name, key: stream.name + ':' + name })) ?? [];
   });
-  protected addressDistrict = '';
+  protected addressDistrict = this.draft.profile().district;
   protected readonly districts = [
     'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha',
     'Hambantota', 'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala',
@@ -107,11 +107,17 @@ export class TutorPortalComponent implements OnDestroy {
     if (!this.session.current()) this.session.enterPreview('teacher');
     void this.router.navigate(['/teacher/dashboard']);
   }
-  protected applicationSummary = { tutor: '', grades: '', subjects: '', qualification: '' };
+  protected applicationSummary = { tutor: this.draft.profile().name, grades: this.draft.preferences().grades.join(', '), subjects: this.draft.subjects().join(', '), qualification: this.draft.preferences().qualification };
 
   protected readonly passwordMismatch = signal(false);
 
+  protected rememberDetail(key: string, event: Event): void {
+    this.draft.onboardingDetails.update(details => ({ ...details, [key]: (event.target as HTMLInputElement).value }));
+  }
+
   protected startApplication(): void {
+    if (this.draft.registration().email || this.draft.profile().name) return;
+    this.draft.onboardingDetails.set({});
     this.draft.profile.set({ name: '', street: '', district: '', bio: '' });
     this.draft.registration.set({ firstName: '', lastName: '', email: '', mobile: '' });
     this.addressDistrict = '';
