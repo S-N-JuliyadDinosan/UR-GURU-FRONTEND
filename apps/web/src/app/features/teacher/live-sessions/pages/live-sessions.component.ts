@@ -1,9 +1,10 @@
+import { TutorTextPipe } from '../../tutor-text.pipe';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 @Component({
   selector: 'ur-teacher-live-sessions',
-  imports: [RouterLink],
+  imports: [TutorTextPipe, RouterLink],
   templateUrl: './live-sessions.component.html',
   styleUrl: './live-sessions.component.css',
 })

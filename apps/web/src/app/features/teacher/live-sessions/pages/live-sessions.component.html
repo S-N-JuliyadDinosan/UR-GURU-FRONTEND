@@ -1,16 +1,22 @@
-<h1>Live Classroom</h1>
+<h1>{{ 'Live Classroom' | tutorText }}</h1>
 <section class="classroom">
   <div class="stage">
     <span aria-hidden="true">🎥</span>
-    <h2>Live Classroom Preview</h2>
-    @if (lesson) { <strong>{{ lesson }}</strong> }
-    <p>No live video connection is configured.</p>
+    <h2>{{ 'Live Classroom Preview' | tutorText }}</h2>
+    @if (lesson) {
+      <strong>{{ lesson | tutorText }}</strong>
+    }
+    <p>{{ 'No live video connection is configured.' | tutorText }}</p>
   </div>
   <div class="controls">
-    <strong>Not Connected</strong>
-    <button type="button" (click)="message.set('Microphone requires a connected video provider.')">🎙 Mic</button>
-    <button type="button" (click)="message.set('Camera requires a connected video provider.')">📷 Camera</button>
-    <a routerLink="/teacher/classes">Class Schedule</a>
+    <strong>{{ 'Not Connected' | tutorText }}</strong>
+    <button type="button" (click)="message.set('Microphone requires a connected video provider.')">
+      {{ '🎙 Mic' | tutorText }}
+    </button>
+    <button type="button" (click)="message.set('Camera requires a connected video provider.')">
+      {{ '📷 Camera' | tutorText }}
+    </button>
+    <a routerLink="/teacher/schedule">{{ 'Class Schedule' | tutorText }}</a>
   </div>
-  <p class="feedback" role="status">{{ message() }}</p>
+  <p class="feedback" role="status">{{ message() | tutorText }}</p>
 </section>
