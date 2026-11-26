@@ -41,38 +41,38 @@
     <label>Class Date<input type="date" name="date" [(ngModel)]="draft.date" required></label>
     <label>Start Time<input type="time" name="time" [(ngModel)]="draft.time" required></label>
     <label>Duration (Minutes)<input type="number" min="1" name="duration" [(ngModel)]="draft.duration" required></label>
-    <div class="actions"><button>Save &amp; Continue →</button></div>
+    <div class="actions"><button>Save &amp; Continue</button></div>
   </form>
 } @else if (step() === 'resources') {
   <a class="tutor-back-icon" routerLink="/teacher/classes" [queryParams]="{ step: 'create' }" aria-label="Back to Create New Subject" title="Back to Create New Subject"></a>
   <h1>Learning Resources</h1>
   <section class="card">
     <h2>Learning Materials</h2>
-    <label>Learning Resource<input #picker type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="selectFile(picker)"></label>
+    <label class="resource-picker"><strong>Choose a learning resource</strong><span>{{ resource?.name || 'Click to select a PDF, JPG or PNG' }}</span><input #picker type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="selectFile(picker)" aria-label="Choose a learning resource"></label>
     <p>PDF, JPG or PNG · up to 5 MB</p>
     @if (fileError) { <p role="alert">{{ fileError }}</p> }
     @if (resource) { <a [href]="previewUrl" target="_blank" rel="noopener">Preview {{ resource.name }}</a> }
     <div class="actions">
-      <a class="primary" routerLink="/teacher/classes" [queryParams]="{ step: 'review' }">Review Subject →</a>
+      <a class="primary" routerLink="/teacher/classes" [queryParams]="{ step: 'review' }">Review Subject</a>
       <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">Edit Subject</a>
     </div>
   </section>
 } @else if (step() === 'review') {
   <a class="tutor-back-icon" routerLink="/teacher/classes" aria-label="Back to Subjects" title="Back to Subjects"></a>
   <h1>Subject Preview &amp; Publish</h1>
-  <section class="card">
-    <h2>{{ draft.title }}</h2>
-    <p>{{ draft.grade }} · {{ draft.subject }} · {{ draft.medium }}</p>
+  <section class="card subject-review">
+    <header class="subject-review-heading"><span class="draft-badge">Subject draft</span><h2>{{ draft.title }}</h2>
+    <p>{{ draft.grade }} · {{ draft.subject }} · {{ draft.medium }}</p></header>
     <p>{{ draft.description }}</p>
-    <dl>
+    <dl class="subject-details">
       <dt>Hourly Pricing</dt><dd>{{ platformPricing }}</dd>
       <dt>Maximum Students</dt><dd>{{ draft.capacity }} (Platform max: 20)</dd>
       <dt>Class Schedule</dt><dd>{{ draft.date }} · {{ draft.time }} · {{ draft.duration }} minutes</dd>
       @if (resource) { <dt>Learning Resource</dt><dd>{{ resource.name }}</dd> }
     </dl>
-    <h2>Publishing Checklist</h2>
+    <section class="publish-note"><h2>Publishing Checklist</h2>
     <p>Subject details, platform-controlled pricing and student limit verified. Publishing requires tutor verification and subject approval.</p>
-    <p>Live submission is currently unavailable.</p>
+    <p>Live submission is currently unavailable.</p></section>
     <div class="actions"><button disabled>Submit for Review</button>
       <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">Edit Subject</a>
       </div>

@@ -56,3 +56,19 @@ dd { margin: 2px 0 12px; }
 .overview-card:focus-visible { outline: 3px solid #164bd9; outline-offset: 3px; }
 
 .registration-summary { grid-column:1/-1; margin:0; padding:12px 16px; border-radius:10px; background:#eef5ff; }
+
+.resource-picker { position:relative; display:grid; gap:8px; padding:24px; border:1px dashed #93b5e6; border-radius:14px; background:#f3f8ff; cursor:pointer; }
+.resource-picker span { font-size:14px; font-weight:400; color:#526785; overflow-wrap:anywhere; }
+.resource-picker input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.resource-picker:focus-within { outline:3px solid #2173d9; outline-offset:3px; }
+.subject-review { max-width:1000px; }
+.subject-review-heading { padding:20px; background:#eef5ff; border:1px solid #d8e7fd; border-radius:12px; margin-bottom:22px; }
+.subject-review-heading h2 { font-size:24px; margin:8px 0; }
+.subject-review-heading p { margin:0; color:#475e80; }
+.draft-badge { display:inline-flex; padding:3px 10px; border-radius:20px; background:white; color:#35568a; font-size:12px; }
+.subject-details { display:grid; grid-template-columns:minmax(120px,.4fr) minmax(0,1fr); gap:14px 24px; padding:20px 0; border-block:1px solid #dce7f5; }
+.subject-details dt,.subject-details dd { margin:0; line-height:1.6; }
+.publish-note { padding:16px 0; }
+.publish-note p { margin:6px 0; color:#526785; }
+.subject-review .actions { padding-top:16px; border-top:1px solid #dce7f5; }
+@media(max-width:540px) { .subject-details { grid-template-columns:minmax(0,1fr); gap:4px; }.subject-details dd { margin-bottom:12px; } }

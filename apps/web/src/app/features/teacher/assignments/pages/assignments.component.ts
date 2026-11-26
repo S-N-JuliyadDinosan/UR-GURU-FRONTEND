@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
-import { teachingStreams } from '../../teaching-streams';
+import { TutorDraftService } from '../../tutor-draft.service';
 
 interface Assessment {
   id: string;
@@ -15,15 +15,6 @@ interface Assessment {
 }
 
 const storagePrefix = 'ur-guru.teacher-preview.assessment.';
-const sample: Assessment = {
-  id: 'sample-algebra', title: 'Algebra – Unit 01 Quiz', subject: 'Grade 12 Combined Mathematics',
-  due: '2026-11-09', marks: 20, instructions: 'Show your working.', question: 'Solve 2x + 4 = 10.',
-};
-const examples: Assessment[] = [sample, {
-  id: 'sample-trigonometry', title: 'Trigonometry Practice', subject: 'Grade 13 Combined Mathematics',
-  due: '2026-11-12', marks: 100, instructions: 'Show each step.', question: 'Sketch one period of the sine function.',
-}];
-
 function isAssessment(value: unknown): value is Assessment {
   if (!value || typeof value !== 'object') return false;
   const row = value as Record<string, unknown>;
@@ -44,16 +35,14 @@ export class AssignmentsPageComponent {
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly preview = inject(SessionService).previewRole;
   protected readonly page = computed(() => this.params().get('step'));
-  protected readonly subjects = [12, 13].flatMap(grade =>
-    [...new Set(teachingStreams.flatMap(stream => stream.subjects))].map(subject => 'Grade ' + grade + ' ' + subject));
-  protected readonly assessments = signal<Assessment[]>(examples);
-  protected readonly selected = computed(() => this.assessments().find(a => a.id === this.params().get('id')));
+  private readonly tutor = inject(TutorDraftService);
+  protected readonly subjects = computed(() => this.tutor.preferences().grades.length
+    ? this.tutor.preferences().grades.flatMap(grade => this.tutor.subjects().map(subject => grade + ' ' + subject))
+    : this.tutor.subjects());
+  private readonly assessments = signal<Assessment[]>([]);
+  protected readonly assignments = computed(() => this.assessments().filter(item => this.subjects().includes(item.subject)));
+  protected readonly selected = computed(() => this.assignments().find(a => a.id === this.params().get('id')));
   protected readonly message = signal('');
-  protected readonly publishedId = sample.id;
-  protected readonly sampleResults = [
-    { student: 'Kavitha S.', score: '18 / 20', status: 'Graded' },
-    { student: 'Nimal P.', score: '—', status: 'Pending' },
-  ];
 
   constructor() {
     if (this.preview() !== 'teacher') return;
@@ -65,7 +54,7 @@ export class AssignmentsPageComponent {
           if (isAssessment(row) && key === storagePrefix + row.id) saved.push(row);
         } catch { /* Ignore unreadable drafts without affecting the other records. */ }
       }
-      this.assessments.set([...saved, ...examples]);
+      this.assessments.set(saved.filter(row => !row.id.startsWith('sample-')));
     } catch {
       this.message.set('Browser storage is unavailable.');
     }
@@ -78,7 +67,7 @@ export class AssignmentsPageComponent {
     const field = (name: string) => String(data.get(name) ?? '').trim();
     const draft = { id: crypto.randomUUID(), title: field('title'), subject: field('subject'),
       due: field('due'), marks: Number(field('marks')), instructions: field('instructions'), question: field('question') };
-    if (!isAssessment(draft) || !this.subjects.includes(draft.subject)) {
+    if (!isAssessment(draft) || !this.subjects().includes(draft.subject)) {
       this.message.set('Complete all fields and enter a positive whole number for total marks.');
       return;
     }
@@ -89,7 +78,7 @@ export class AssignmentsPageComponent {
       return;
     }
     this.assessments.update(rows => [draft, ...rows]);
-    this.message.set('Assessment draft saved in this browser.');
+    this.message.set('Assignment draft saved in this browser.');
     void this.router.navigate(['/teacher/assignments']);
   }
 }

@@ -1,48 +1,44 @@
 @if (message()) { <p role="status">{{ message() }}</p> }
 @if (preview() !== 'teacher') {
-  <h1>Assessments</h1><p>Live assessment data is currently unavailable.</p>
+  <h1>Assignments</h1><p>Live assignment data is currently unavailable.</p>
 } @else if (page() === 'create') {
-  <a class="tutor-back-icon" routerLink="/teacher/assignments" aria-label="Back to Assessments" title="Back to Assessments"></a>
-  <h1>Create Assessment</h1>
+  <a class="tutor-back-icon" routerLink="/teacher/assignments" aria-label="Back to Assignments" title="Back to Assignments"></a>
+  <h1>Create Assignment</h1>
+  @if (!subjects().length) { <p class="panel">Select your teaching subjects during tutor registration to create assignments.</p> }
   <form class="panel fields" (submit)="save($event)">
-    <label>Assessment Title<input name="title" placeholder="Algebra Quiz" required></label>
+    <label>Assignment Title<input name="title" placeholder="Algebra Quiz" required></label>
     <label>Subject<select name="subject" required><option value="">Select a subject</option>
-      @for (subject of subjects; track subject) { <option>{{ subject }}</option> }
+      @for (subject of subjects(); track subject) { <option>{{ subject }}</option> }
     </select></label>
     <label>Due Date<input type="date" name="due" required></label>
     <label>Total Marks<input type="number" name="marks" min="1" step="1" placeholder="100" required></label>
     <label>Instructions<textarea name="instructions" placeholder="Write clear student instructions" required></textarea></label>
-    <label>Question 1<textarea name="question" placeholder="Enter assessment question" required></textarea></label>
-    <div class="actions"><button>Save Assessment →</button><a routerLink="/teacher/assignments">Cancel</a></div>
+    <label>Question 1<textarea name="question" placeholder="Enter assignment question" required></textarea></label>
+    <div class="actions"><button [disabled]="!subjects().length">Save Assignment</button><a routerLink="/teacher/assignments">Cancel</a></div>
   </form>
 } @else if (page() === 'review') {
-  <a class="tutor-back-icon" routerLink="/teacher/assignments" aria-label="Back to Assessments" title="Back to Assessments"></a>
+  <a class="tutor-back-icon" routerLink="/teacher/assignments" aria-label="Back to Assignments" title="Back to Assignments"></a>
   <h1>Review Submissions</h1>
   @if (selected(); as assessment) {
     <section class="panel review">
-      <div class="review-heading"><small>{{ assessment.id === publishedId ? 'Published assessment' : 'Assessment draft' }}</small><h2>{{ assessment.title }}</h2>
+      <div class="review-heading"><small>Assignment draft</small><h2>{{ assessment.title }}</h2>
       <div class="review-meta"><span>{{ assessment.subject }}</span><span>Due {{ assessment.due }}</span><span>{{ assessment.marks }} marks</span></div></div>
-      <h3>Instructions</h3><p>{{ assessment.instructions }}</p>
-      <h3>Question 1</h3><p>{{ assessment.question }}</p>
-      @if (assessment.id === publishedId) {
-        <table><caption>Sample submissions</caption><thead><tr><th>Student</th><th>Score</th><th>Status</th></tr></thead>
-          <tbody>@for (result of sampleResults; track result.student) {
-            <tr><td>{{ result.student }}</td><td>{{ result.score }}</td><td>{{ result.status }}</td></tr>
-          }</tbody></table>
-      } @else { <aside class="review-empty"><strong>Student submissions</strong><p>No submissions for this draft.</p></aside> }
+      <div class="review-content"><section><h3>Instructions</h3><p>{{ assessment.instructions }}</p></section>
+      <section><h3>Question 1</h3><p>{{ assessment.question }}</p></section></div>
+      <aside class="review-empty"><strong>Student submissions</strong><p>No submissions for this draft.</p></aside>
     </section>
-  } @else { <p>Assessment unavailable in this browser.</p> }
+  } @else { <p>Assignment unavailable in this browser.</p> }
 } @else {
-  <header><h1>Assessments</h1><a class="primary" routerLink="/teacher/assignments" [queryParams]="{step:'create'}">+ Create Assessment</a></header>
+  <header><h1>Assignments</h1><a class="primary" routerLink="/teacher/assignments" [queryParams]="{step:'create'}">+ Create Assignment</a></header>
   <section class="panel">
-    <p>Sample assessments and drafts saved in this browser.</p>
+    <p>Your assignment drafts saved in this browser.</p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Assessment</th><th>Subject</th><th>Due Date</th><th>Submissions</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>@for (item of assessments(); track item.id) {
+      <thead><tr><th>Assignment</th><th>Subject</th><th>Due Date</th><th>Submissions</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>@for (item of assignments(); track item.id) {
         <tr><td>{{ item.title }}</td><td>{{ item.subject }}</td><td>{{ item.due }}</td>
-          <td>{{ item.id === publishedId ? sampleResults.length : 0 }}</td><td>{{ item.id === publishedId ? 'Published' : 'Draft' }}</td>
+          <td>0</td><td>Draft</td>
           <td><a routerLink="/teacher/assignments" [queryParams]="{step:'review', id:item.id}" [attr.aria-label]="'Review ' + item.title">Review</a></td></tr>
-      }</tbody>
+      } @empty { <tr><td colspan="6">No assignments yet for your registered subjects.</td></tr> }</tbody>
     </table></div>
   </section>
 }

@@ -45,7 +45,7 @@ export class DashboardPageComponent {
   ]);
   protected readonly actions = [
     { icon: BookOpen, label: 'Create Subject', description: 'Start a new subject', route: '/teacher/classes', query: { step: 'create' } },
-    { icon: SquarePen, label: 'Create Assessment', description: 'Add a quiz or assignment', route: '/teacher/assignments', query: { step: 'create' } },
+    { icon: SquarePen, label: 'Create Assignment', description: 'Add an assignment', route: '/teacher/assignments', query: { step: 'create' } },
     { icon: Users, label: 'My Students', description: 'Review student progress', route: '/teacher/students' },
   ];
 }
