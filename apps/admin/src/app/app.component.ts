@@ -1,4 +1,9 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-@Component({ selector: 'ur-root', imports: [RouterOutlet], template: '<router-outlet />' })
+import { PrototypeExplorerComponent } from '@ur/ui/prototype/prototype-explorer.component';
+
+@Component({
+  selector: 'ur-root',
+  imports: [PrototypeExplorerComponent],
+  template: '<ur-prototype-explorer />',
+})
 export class AppComponent {}

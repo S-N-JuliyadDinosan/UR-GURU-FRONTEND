@@ -17,7 +17,8 @@
     "test:web": "ng test web --watch=false",
     "test:admin": "ng test admin --watch=false",
     "format": "prettier --write .",
-    "check:structure": "node scripts/check-workspace.mjs"
+    "check:structure": "node scripts/check-workspace.mjs",
+    "generate:prototype": "node scripts/extract-prototype-data.mjs && node scripts/generate-exact-screens.mjs"
   },
   "dependencies": {
     "@angular/animations": "~20.3.0",
