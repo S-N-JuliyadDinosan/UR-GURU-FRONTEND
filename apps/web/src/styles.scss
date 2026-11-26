@@ -1,4 +1,6 @@
-:root { --portal-accent: #116b60; }
+:root {
+  --portal-accent: #116b60;
+}
 
 .access-screen {
   min-height: 100dvh;
@@ -146,7 +148,9 @@
   margin-block: 0;
 }
 @media (max-width: 760px) {
-  .tutor-workspace .shell { grid-template-rows: auto minmax(0, 1fr); }
+  .tutor-workspace .shell {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
 }
 
 a.tutor-back-icon {
@@ -164,7 +168,7 @@ a.tutor-back-icon {
 }
 
 a.tutor-back-icon::before {
-  content: "";
+  content: '';
   width: 8px;
   height: 8px;
   border-bottom: 2px solid currentColor;
@@ -172,5 +176,42 @@ a.tutor-back-icon::before {
   transform: translateX(2px) rotate(45deg);
 }
 
-a.tutor-back-icon:hover { background: #dceaff; }
-a.tutor-back-icon:focus-visible { outline: 3px solid #1548ab; outline-offset: 2px; }
+a.tutor-back-icon:hover {
+  background: #dceaff;
+}
+a.tutor-back-icon:focus-visible {
+  outline: 3px solid #1548ab;
+  outline-offset: 2px;
+}
+/* Keep translated text and upload controls usable across narrow tutor layouts. */
+.tutor-workspace :is(h1, h2, h3, button, .notice) {
+  overflow-wrap: anywhere;
+}
+.tutor-workspace .content {
+  min-width: 0;
+}
+.tutor-workspace .topbar .actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tutor-workspace button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.tutor-workspace :is(button, input, select, textarea) {
+  max-width: 100%;
+}
+@media (max-width: 540px) {
+  .tutor-workspace .sidebar {
+    padding: 12px 14px;
+  }
+  .tutor-workspace .brand {
+    font-size: 15px;
+  }
+  .tutor-workspace .nav {
+    scroll-padding-inline: 12px;
+  }
+  .tutor-workspace .content {
+    padding: 16px;
+  }
+}
