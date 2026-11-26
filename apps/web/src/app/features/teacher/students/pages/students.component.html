@@ -1,41 +1,107 @@
 @if (previewRole() === 'teacher' && selected(); as student) {
-  <a class="tutor-back-icon" routerLink="/teacher/students" aria-label="Back to My Students" title="Back to My Students"></a>
-  <h1>Student Profile</h1>
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/students"
+    [aria-label]="'Back to My Students' | tutorText"
+    [title]="'Back to My Students' | tutorText"
+  ></a>
+  <h1>{{ 'Student Profile' | tutorText }}</h1>
   <section class="card">
-    <small>Enrolled · Sample student</small>
+    <small>{{ 'Enrolled student' | tutorText }}</small>
     <h2>{{ student.name }}</h2>
-    <p>Grade {{ student.grade }} · {{ student.subject }}</p>
+    <p>
+      {{ 'Grade' | tutorText }} {{ student.grade | tutorText }} · {{ student.subject | tutorText }}
+    </p>
   </section>
   <section class="card">
-    <h2>Learning Progress</h2>
-    <label>Subject progress · {{ student.progress }}%<progress [value]="student.progress" max="100"></progress></label>
-    <label>Attendance · {{ student.attendance }}%<progress [value]="student.attendance" max="100"></progress></label>
+    <h2>{{ 'Learning Progress' | tutorText }}</h2>
+    <label
+      >{{ 'Subject progress ·' | tutorText }} {{ student.progress | tutorText }}%<progress
+        [value]="student.progress"
+        max="100"
+      ></progress
+    ></label>
+    <label
+      >{{ 'Attendance ·' | tutorText }} {{ student.attendance | tutorText }}%<progress
+        [value]="student.attendance"
+        max="100"
+      ></progress
+    ></label>
   </section>
 } @else {
-  <a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to Dashboard" title="Back to Dashboard"></a>
-  <h1>My Students</h1>
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/dashboard"
+    [aria-label]="'Back to Dashboard' | tutorText"
+    [title]="'Back to Dashboard' | tutorText"
+  ></a>
+  <h1>{{ 'My Students' | tutorText }}</h1>
   @if (previewRole() === 'teacher') {
     <section class="card">
-      <p>Sample enrollments for the development preview.</p>
+      <p>{{ 'Students enrolled in your registered teaching subjects.' | tutorText }}</p>
       <div class="filters">
-        <label>Search students<input #query type="search" [value]="search()" (input)="search.set(query.value)"></label>
-        <label>Subject<select #course [disabled]="subjects().length < 2" (change)="subject.set(course.value)">
-          @if (subjects().length !== 1) {
-            <option value="">{{ subjects().length ? 'All registered subjects' : 'No registered subjects' }}</option>
-          }
-          @for (option of subjects(); track option) { <option [value]="option" [selected]="subjects().length === 1 || subject() === option">{{ option }}</option> }
-        </select></label>
+        <label
+          >{{ 'Search students' | tutorText
+          }}<input #query type="search" [value]="search()" (input)="search.set(query.value)"
+        /></label>
+        <label
+          >{{ 'Subject' | tutorText
+          }}<select #course [disabled]="subjects().length < 2" (change)="subject.set(course.value)">
+            @if (subjects().length !== 1) {
+              <option value="">
+                {{
+                  (subjects().length ? 'All registered subjects' : 'No registered subjects')
+                    | tutorText
+                }}
+              </option>
+            }
+            @for (option of subjects(); track option) {
+              <option [value]="option" [selected]="subjects().length === 1 || subject() === option">
+                {{ option | tutorText }}
+              </option>
+            }
+          </select></label
+        >
       </div>
-      <div class="table-scroll"><table>
-        <thead><tr><th>Student</th><th>Grade</th><th>Subject</th><th>Attendance</th><th>Progress</th><th>Action</th></tr></thead>
-        <tbody>
-          @for (row of filtered(); track row.id) {
-            <tr><td>{{ row.name }}</td><td>Grade {{ row.grade }}</td><td>{{ row.subject }}</td>
-              <td>{{ row.attendance }}%</td><td>{{ row.progress }}%</td>
-              <td><a routerLink="/teacher/students" [queryParams]="{ student: row.id }" [attr.aria-label]="'View ' + row.name">View</a></td></tr>
-          } @empty { <tr><td colspan="6">No matching students.</td></tr> }
-        </tbody>
-      </table></div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'Student' | tutorText }}</th>
+              <th>{{ 'Grade' | tutorText }}</th>
+              <th>{{ 'Subject' | tutorText }}</th>
+              <th>{{ 'Attendance' | tutorText }}</th>
+              <th>{{ 'Progress' | tutorText }}</th>
+              <th>{{ 'Action' | tutorText }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filtered(); track row.id) {
+              <tr>
+                <td>{{ row.name }}</td>
+                <td>{{ 'Grade' | tutorText }} {{ row.grade | tutorText }}</td>
+                <td>{{ row.subject | tutorText }}</td>
+                <td>{{ row.attendance | tutorText }}%</td>
+                <td>{{ row.progress | tutorText }}%</td>
+                <td>
+                  <a
+                    routerLink="/teacher/students"
+                    [queryParams]="{ student: row.id }"
+                    [attr.aria-label]="'View ' + row.name | tutorText"
+                    >{{ 'View' | tutorText }}</a
+                  >
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">{{ 'No enrolled students match these filters.' | tutorText }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </section>
-  } @else { <p class="card">Enrollment data is currently unavailable.</p> }
+  } @else {
+    <p class="card">{{ 'Enrollment data is currently unavailable.' | tutorText }}</p>
+  }
 }
