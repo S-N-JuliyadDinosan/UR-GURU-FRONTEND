@@ -1,4 +1,6 @@
-import { TutorDraftService } from '../../tutor-draft.service';
+import { TutorTextPipe } from '../../tutor-text.pipe';
+import { TutorActivity } from '../../tutor-activity.service';
+import { TutorSessionState } from '../../session-state.service';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -7,7 +9,7 @@ import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
   selector: 'ur-teacher-earnings',
-  imports: [RouterLink, DecimalPipe],
+  imports: [TutorTextPipe, RouterLink, DecimalPipe],
   templateUrl: './earnings.component.html',
   styleUrl: './earnings.component.css',
 })
@@ -16,15 +18,20 @@ export class EarningsPageComponent {
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   protected readonly previewRole = inject(SessionService).previewRole;
   protected readonly page = computed(() => this.params().get('step'));
-  protected readonly gross = 30000;
-  protected readonly commissionPercent = 15;
-  protected readonly commission = this.gross * this.commissionPercent / 100;
-  private readonly tutor = inject(TutorDraftService);
-  protected readonly transactions = computed(() => [
-    { date: '2026-11-01', reference: 'DEMO-001', subject: 'Grade 12 Combined Mathematics', gross: 2000 },
-    { date: '2026-11-02', reference: 'DEMO-002', subject: 'Grade 13 Combined Mathematics', gross: 2400 },
-  ].filter(row => this.tutor.subjects().some(subject => row.subject.endsWith(' ' + subject)) && this.tutor.preferences().grades.some(grade => row.subject.startsWith(grade + ' '))));
-  protected payout = { bank: '', holder: '', account: '', branch: '' };
+  protected readonly activity = inject(TutorActivity);
+  protected readonly gross = this.activity.gross;
+  protected readonly commissionPercent = this.activity.commissionPercent;
+  protected readonly commission = this.activity.commission;
+  protected readonly transactions = this.activity.payments;
+  private readonly payoutState = inject(TutorSessionState).field('payout', {
+    bank: '',
+    holder: '',
+    account: '',
+    branch: '',
+  });
+  protected get payout() {
+    return this.payoutState();
+  }
 
   protected savePayout(event: SubmitEvent): void {
     event.preventDefault();
@@ -32,7 +39,12 @@ export class EarningsPageComponent {
     const form = event.currentTarget as HTMLFormElement;
     const data = new FormData(form);
     const field = (name: string) => String(data.get(name) ?? '').trim();
-    this.payout = { bank: field('bank'), holder: field('holder'), account: field('account'), branch: field('branch') };
+    this.payoutState.set({
+      bank: field('bank'),
+      holder: field('holder'),
+      account: field('account'),
+      branch: field('branch'),
+    });
     void this.router.navigate(['/teacher/earnings']);
   }
 }
