@@ -1,46 +1,49 @@
+import { TutorSessionState } from '../../session-state.service';
+import { TutorTextPipe } from '../../tutor-text.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
 
 const conversations = [
-  { id: 'admin', name: 'Admin', opening: 'Official communication channel with platform administration.' },
+  {
+    id: 'admin',
+    name: 'Admin',
+    opening: 'Official communication channel with platform administration.',
+  },
 ];
-const prefix = 'ur-guru.teacher-preview.inbox.';
-interface Reply { conversation: string; text: string; time: number; id: string; }
+interface Reply {
+  conversation: string;
+  text: string;
+  time: number;
+  id: string;
+}
 
 @Component({
   selector: 'ur-tutor-inbox',
-  imports: [RouterLink],
+  imports: [TutorTextPipe, RouterLink],
   templateUrl: './inbox.component.html',
   styleUrl: './inbox.component.css',
 })
 export class InboxComponent {
   protected readonly preview = inject(SessionService).previewRole;
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
-  readonly selected = computed(() => conversations.find(c => c.id === this.params().get('conversation')));
+  readonly selected = computed(() =>
+    conversations.find((c) => c.id === this.params().get('conversation')),
+  );
   readonly threads = conversations;
-  protected readonly replies = signal<Reply[]>([]);
-  protected readonly visibleReplies = computed(() => this.replies().filter(r => r.conversation === this.selected()?.id));
+  protected readonly replies = inject(TutorSessionState).field<Reply[]>('admin-messages', []);
+  protected readonly visibleReplies = computed(() =>
+    this.replies().filter((r) => r.conversation === this.selected()?.id),
+  );
   protected readonly error = signal('');
 
-  constructor() {
-    if (this.preview() !== 'teacher') return;
-    try {
-      const saved: Reply[] = [];
-      for (const key of Object.keys(localStorage).filter(key => key.startsWith(prefix))) {
-        try {
-          const row = JSON.parse(localStorage.getItem(key) ?? 'null');
-          if (row && key === prefix + row.id && typeof row.text === 'string' && Number.isFinite(row.time)
-            && conversations.some(c => c.id === row.conversation)) saved.push(row);
-        } catch { /* Other messages can still be loaded. */ }
-      }
-      this.replies.set(saved.sort((a, b) => a.time - b.time));
-    } catch { this.error.set('Browser message storage is unavailable.'); }
-  }
-
   protected latest(id: string, opening: string): string {
-    return this.replies().filter(r => r.conversation === id).at(-1)?.text ?? opening;
+    return (
+      this.replies()
+        .filter((r) => r.conversation === id)
+        .at(-1)?.text ?? opening
+    );
   }
 
   protected send(event: SubmitEvent, input: HTMLTextAreaElement): void {
@@ -53,13 +56,15 @@ export class InboxComponent {
       input.reportValidity();
       return;
     }
-    const reply: Reply = { id: crypto.randomUUID(), conversation: thread.id, text, time: Date.now() };
-    try {
-      localStorage.setItem(prefix + reply.id, JSON.stringify(reply));
-      this.replies.update(rows => [...rows, reply]);
-      this.error.set('');
-      input.value = '';
-      input.focus();
-    } catch { this.error.set('Could not save this message in your browser.'); }
+    const reply: Reply = {
+      id: crypto.randomUUID(),
+      conversation: thread.id,
+      text,
+      time: Date.now(),
+    };
+    this.replies.update((rows) => [...rows, reply]);
+    this.error.set('');
+    input.value = '';
+    input.focus();
   }
 }

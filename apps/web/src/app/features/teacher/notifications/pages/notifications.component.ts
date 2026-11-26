@@ -1,19 +1,60 @@
+import { TutorTextPipe } from '../../tutor-text.pipe';
+import { TutorActivity } from '../../tutor-activity.service';
+import { TutorDraftService } from '../../tutor-draft.service';
+import { AssignmentStore } from '../../assignment-store.service';
 import { SessionService } from '@ur/core/auth/session.service';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'ur-teacher-notifications',
-  imports: [RouterLink],
+  imports: [TutorTextPipe, RouterLink],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.css',
 })
 export class NotificationsPageComponent {
   protected readonly role = inject(SessionService).previewRole;
-  protected readonly updates = [
-    { title:'Tutor profile verification', detail:'Your application status is Draft', picture:'bell', route:'/teacher/verification' },
-    { title:'Class reminder', detail:'Grade 12 Combined Mathematics · 10:00 AM', picture:'calendar', route:'/teacher/schedule' },
-    { title:'New student enrollment', detail:'Review your sample enrollments', picture:'students', route:'/teacher/students' },
-    { title:'Payout statement', detail:'View your latest transaction history', picture:'card', route:'/teacher/earnings', query:{ step:'transactions' } },
-  ];
+  private readonly data = inject(TutorActivity);
+  private readonly tutor = inject(TutorDraftService);
+  private readonly assignments = inject(AssignmentStore);
+  protected readonly updates = computed(() => [
+    {
+      title: 'Tutor profile verification',
+      detail: Object.keys(this.tutor.documents()).length + ' documents saved · Application Draft',
+      picture: 'bell',
+      route: '/teacher/verification',
+      query: {},
+    },
+    ...this.data
+      .today()
+      .map((row) => ({
+        title: 'Class reminder',
+        detail: row.title + ' · ' + row.subject + ' · ' + row.time,
+        picture: 'calendar',
+        route: '/teacher/schedule',
+        query: {},
+      })),
+    ...(this.assignments.pending()
+      ? [
+          {
+            title: 'Assignments awaiting review',
+            detail: this.assignments.pending() + ' local submissions',
+            picture: 'students',
+            route: '/teacher/assignments',
+            query: {},
+          },
+        ]
+      : []),
+    ...(this.data.payments().length
+      ? [
+          {
+            title: 'Payout statement',
+            detail: 'View your latest transaction history',
+            picture: 'card',
+            route: '/teacher/earnings',
+            query: { step: 'transactions' },
+          },
+        ]
+      : []),
+  ]);
 }

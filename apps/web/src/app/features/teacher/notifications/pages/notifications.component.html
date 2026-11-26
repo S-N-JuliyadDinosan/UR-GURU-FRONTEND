@@ -1,14 +1,42 @@
-<header><a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to Dashboard" title="Back to Dashboard"></a>
-  <a class="notice-link" routerLink="/teacher/dashboard">Dashboard</a></header>
-<h1>Notifications</h1><p>Important updates and alerts</p>
+<header>
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/dashboard"
+    [aria-label]="'Back to Dashboard' | tutorText"
+    [title]="'Back to Dashboard' | tutorText"
+  ></a>
+  <a class="notice-link" routerLink="/teacher/dashboard">{{ 'Dashboard' | tutorText }}</a>
+</header>
+<h1>{{ 'Notifications' | tutorText }}</h1>
+<p>{{ 'Important updates and alerts' | tutorText }}</p>
 @if (role() === 'teacher') {
-  <ul aria-label="Tutor updates">
-    @for (item of updates; track item.route; let first = $first) {
-      <li><img [src]="'illustrations/' + item.picture + '.svg'" alt="" width="48" height="48">
-        <div><h2>{{ item.title }}</h2><p>{{ item.detail }}</p></div>
-        @if (first) { <small>Recent</small> }
-        <a class="notice-link" [routerLink]="item.route" [queryParams]="item.query" [attr.aria-label]="'View ' + item.title">View</a>
+  <ul [aria-label]="'Tutor updates' | tutorText">
+    @for (item of updates(); track $index; let first = $first) {
+      <li>
+        <img [src]="'illustrations/' + item.picture + '.svg'" alt="" width="48" height="48" />
+        <div>
+          <h2>{{ item.title | tutorText }}</h2>
+          <p>{{ item.detail | tutorText }}</p>
+        </div>
+        @if (first) {
+          <small>{{ 'Recent' | tutorText }}</small>
+        }
+        <a
+          class="notice-link"
+          [routerLink]="item.route"
+          [queryParams]="item.query"
+          [attr.aria-label]="'View ' + item.title | tutorText"
+          >{{ 'View' | tutorText }}</a
+        >
       </li>
     }
   </ul>
-} @else { <section><h2>Tutor updates</h2><p>Live notifications are currently unavailable.</p><a class="notice-link" routerLink="/teacher/verification">View verification status</a></section> }
+} @else {
+  <section>
+    <h2>{{ 'Tutor updates' | tutorText }}</h2>
+    <p>{{ 'Live notifications are currently unavailable.' | tutorText }}</p>
+    <a class="notice-link" routerLink="/teacher/verification">{{
+      'View verification status' | tutorText
+    }}</a>
+  </section>
+}
