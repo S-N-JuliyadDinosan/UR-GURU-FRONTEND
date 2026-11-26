@@ -1,0 +1,19 @@
+@if (asset(); as file) {
+  <button type="button" class="file-preview-button" (click)="preview.showModal()">
+    {{ 'Preview' | tutorText }} · {{ file.name }}
+  </button>
+  <dialog #preview [aria-label]="'File preview' | tutorText" (close)="pauseMedia(preview)">
+    <header>
+      <strong>{{ file.name }}</strong
+      ><button type="button" autofocus (click)="preview.close()">{{ 'Close' | tutorText }}</button>
+    </header>
+    @if (file.type.startsWith('image/')) {
+      <img [src]="file.url" [alt]="file.name" />
+    } @else if (file.type.startsWith('video/')) {
+      <video controls [src]="file.url"></video>
+    } @else if (file.type === 'application/pdf') {
+      <iframe [src]="pdfUrl()" [title]="'PDF document preview' | tutorText"></iframe>
+    }
+    <a [href]="file.url" [download]="file.name">{{ 'Download file' | tutorText }}</a>
+  </dialog>
+}

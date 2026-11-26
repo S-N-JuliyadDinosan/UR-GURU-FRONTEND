@@ -1,44 +1,106 @@
-<a class="tutor-back-icon" routerLink="/teacher/dashboard" aria-label="Back to dashboard" title="Back to dashboard"></a>
-<h1>{{ titles[kind()] }}</h1>
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [aria-label]="'Back to dashboard' | tutorText"
+  [title]="'Back to dashboard' | tutorText"
+></a>
+<h1>{{ titles[kind()] | tutorText }}</h1>
+@if (!workspace.subjects.length) {
+  <p class="panel">{{ 'Choose your teaching subjects during registration first.' | tutorText }}</p>
+}
+@if (workspace.error()) {
+  <p role="alert">{{ workspace.error() | tutorText }}</p>
+}
 <div class="workspace-grid">
   <form class="panel" ngNativeValidate (ngSubmit)="save(picker)">
-    <h2>{{ editing ? 'Replace file' : kind() === 'resources' ? 'Add a resource' : 'Add a video' }}</h2>
-    <label>Title<input name="title" required pattern=".*\S.*" [(ngModel)]="title"></label>
-    <label>Subject<select name="subject" required [(ngModel)]="subject" (ngModelChange)="question = ''">
-      <option value="">Choose subject</option>@for (s of workspace.subjects; track s) { <option>{{ s }}</option> }
-    </select></label>
+    <h2>
+      {{
+        (editing ? 'Replace file' : kind() === 'resources' ? 'Add a resource' : 'Add a video')
+          | tutorText
+      }}
+    </h2>
+    <label
+      >{{ 'Title' | tutorText }}<input name="title" required pattern=".*\S.*" [(ngModel)]="title"
+    /></label>
+    <label
+      >{{ 'Subject' | tutorText
+      }}<select name="subject" required [(ngModel)]="subject" (ngModelChange)="question = ''">
+        <option value="">{{ 'Choose subject' | tutorText }}</option>
+        @for (s of workspace.subjects; track s) {
+          <option [value]="s">{{ s | tutorText }}</option>
+        }
+      </select></label
+    >
     @if (kind() === 'explanation-videos') {
-      <label>Question<select name="question" required [(ngModel)]="question"><option value="">Choose question</option>
-        @for (q of bank[subject] || []; track q) { <option>{{ q }}</option> }
-      </select></label>
+      <label
+        >{{ 'Question' | tutorText
+        }}<select name="question" required [(ngModel)]="question">
+          <option value="">{{ 'Choose question' | tutorText }}</option>
+          @for (q of bank[subject] || []; track q) {
+            <option [value]="q">{{ q | tutorText }}</option>
+          }
+        </select></label
+      >
     }
-    <label class="file-box"><strong>{{ kind() === 'resources' ? 'Choose a resource file' : 'Choose a video' }}</strong>
-      <span>{{ filename || (kind() === 'resources' ? 'PDF, JPG or PNG' : 'MP4 or WebM') }}</span>
-      <input #picker type="file" required (change)="filename = picker.files?.[0]?.name || ''; error = ''" [accept]="kind() === 'resources' ? '.pdf,.png,.jpg,.jpeg' : '.mp4,.webm'">
+    <label class="file-box"
+      ><strong>{{
+        (kind() === 'resources' ? 'Choose a resource file' : 'Choose a video') | tutorText
+      }}</strong>
+      <span>{{
+        filename || (kind() === 'resources' ? 'PDF, JPG or PNG' : 'MP4 or WebM') | tutorText
+      }}</span>
+      <input
+        #picker
+        type="file"
+        required
+        (change)="filename = picker.files?.[0]?.name || ''; error = ''"
+        [accept]="kind() === 'resources' ? '.pdf,.png,.jpg,.jpeg' : '.mp4,.webm'"
+      />
     </label>
     @if (kind() !== 'resources') {
-      <label class="file-box"><strong>Choose a supporting PDF (optional)</strong>
-        <span>{{ pdf?.name || editing?.pdf?.name || 'Select a PDF document' }}</span>
-        <input #attachment name="attachment" type="file" accept=".pdf,application/pdf" (change)="choosePdf(attachment)">
+      <label class="file-box"
+        ><strong>{{ 'Choose a supporting PDF (optional)' | tutorText }}</strong>
+        <span>{{ pdf?.name || editing?.pdf?.name || 'Select a PDF document' | tutorText }}</span>
+        <input
+          #attachment
+          name="attachment"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="choosePdf(attachment)"
+        />
       </label>
     }
-    @if (error) { <p role="alert">{{ error }}</p> }
-    <button type="submit">Save draft</button>@if (editing) { <button type="button" (click)="reset(picker)">Cancel</button> }
+    @if (error) {
+      <p role="alert">{{ error | tutorText }}</p>
+    }
+    <button type="submit" [disabled]="busy || !workspace.subjects.length">
+      {{ (busy ? 'Saving…' : 'Save draft') | tutorText }}
+    </button>
+    @if (editing) {
+      <button type="button" (click)="reset(picker)">{{ 'Cancel' | tutorText }}</button>
+    }
   </form>
-  <section class="panel"><h2>My drafts</h2>
-    @for (item of workspace.materials().filter(byKind); track item) {
-      <article><strong>{{ item.title }}</strong><small>{{ item.subject }} · Revision {{ item.revision }}</small>
-        @if (item.question) { <p>{{ item.question }}</p> }
-        <small>{{ item.file.name }}</small>
-        <button (click)="preview = preview === item ? undefined : item">{{ preview === item ? 'Close preview' : 'Preview' }}</button>
-        <button (click)="edit(item,picker)">Replace file</button>
-        @if (preview === item) {
-          @if (item.pdf) { <a class="action" [href]="item.pdf.url" target="_blank" rel="noopener">Open {{ item.pdf.name }}</a> }
-          @if (kind() !== 'resources') { <video controls preload="metadata" [src]="item.url" [attr.aria-label]="item.title"></video> }
-          @else if (item.file.type === 'application/pdf') { <a class="action" [href]="item.url" target="_blank" rel="noopener">Open PDF</a> }
-          @else { <img [src]="item.url" [alt]="item.title"> }
+  <section class="panel">
+    <h2>{{ 'My drafts' | tutorText }}</h2>
+    @for (item of workspace.visibleMaterials().filter(byKind); track item) {
+      <article>
+        <strong>{{ item.title }}</strong
+        ><small
+          >{{ item.subject | tutorText }} {{ '· Revision' | tutorText }}
+          {{ item.revision | tutorText }}</small
+        >
+        @if (item.question) {
+          <p>{{ item.question }}</p>
         }
+        <small>{{ item.file.name }}</small>
+        <ur-document-preview [assetId]="item.assetId" />
+        @if (item.pdf) {
+          <ur-document-preview [assetId]="item.pdf.assetId" />
+        }
+        <button type="button" (click)="edit(item, picker)">{{ 'Replace file' | tutorText }}</button>
       </article>
-    } @empty { <p>Saved drafts will appear here during this workspace session.</p> }
+    } @empty {
+      <p>{{ 'Saved drafts will appear here during this workspace session.' | tutorText }}</p>
+    }
   </section>
 </div>
