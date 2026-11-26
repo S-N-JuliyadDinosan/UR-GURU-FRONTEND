@@ -4,8 +4,8 @@ import { TutorDraftService, documentTypes } from '../../tutor-draft.service';
 import { TeacherAuthService } from '../../teacher-auth.service';
 import { teachingStreams } from '../../teaching-streams';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal, effect, DestroyRef, OnDestroy } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
@@ -34,6 +34,10 @@ export class TutorPortalComponent implements OnDestroy {
   emailTouched = signal(false);
   registerErrorMessage = signal<string | null>(null);
 
+  private readonly destroyRef = inject(DestroyRef);
+  constructor() {
+    effect(() => this.authService.setVerificationEmail(this.draft.registration().email));
+  }
   // OTP Verification state
   readonly otpDigits = signal<string[]>(['', '', '', '', '', '']);
   readonly resendCooldown = signal(0);
@@ -47,14 +51,14 @@ export class TutorPortalComponent implements OnDestroy {
   readonly combinedOtp = computed(() => this.otpDigits().join(''));
 
   readonly registeredEmail = computed(() => {
-    return this.draft.registration().email || this.draft.verifiedEmail() || '';
+    return this.draft.registration().email || '';
   });
 
   readonly isStepAllowed = computed(() => {
     const step = this.registrationStep();
     if (step < 4) return true;
     if (this.dashboardPreviewEnabled) return true;
-    return !!(this.draft.verifiedEmail() || this.authService.isEmailVerified());
+    return this.authService.isVerifiedFor(this.registeredEmail());
   });
 
   private readonly registrationPages = [
@@ -167,6 +171,7 @@ export class TutorPortalComponent implements OnDestroy {
   }
 
   protected startApplication(): void {
+    this.authService.resetVerificationState();
     if (this.draft.registration().email || this.draft.profile().name) return;
     this.draft.onboardingDetails.set({});
     this.selectedMedia.set([]);
@@ -261,11 +266,33 @@ export class TutorPortalComponent implements OnDestroy {
 
   protected continueOtp(event: SubmitEvent, code: string): void {
     event.preventDefault();
-    if (/^[0-9]{6}$/.test(code)) {
-      void this.router.navigate(['/teacher/portal'], {
-        queryParams: { step: 'personal-information' },
+    const email = this.registeredEmail();
+    if (
+      !/^[0-9]{6}$/.test(code) ||
+      !email ||
+      this.authService.isVerifyingOtp() ||
+      this.authService.isResendingOtp()
+    )
+      return;
+    this.authService
+      .verifyContact({ email, code, type: 'email' })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          if (
+            !this.authService.isVerifiedFor(this.registeredEmail()) ||
+            this.registrationStep() !== 3
+          )
+            return;
+          this.otpDigits.set(this.otpSlots.map(() => ''));
+          void this.router.navigate(['/teacher/portal'], {
+            queryParams: { step: 'personal-information' },
+          });
+        },
+        error: () => {
+          /* Auth client exposes the error; never advance. */
+        },
       });
-    }
   }
 
   protected async continuePersonal(
@@ -388,20 +415,25 @@ export class TutorPortalComponent implements OnDestroy {
   protected resendOtp(): void {
     const email = this.registeredEmail();
     if (!email || this.resendCooldown() || this.authService.isResendingOtp()) return;
-    this.authService.resendVerification({ email, type: 'email' }).subscribe({
-      next: (result) => {
-        this.resendCooldown.set(
-          Math.max(0, Math.ceil(result.cooldownSeconds ?? result.retryAfter ?? 30)),
-        );
-        this.resendTimer = setInterval(() => {
-          this.resendCooldown.update((value) => Math.max(0, value - 1));
-          if (!this.resendCooldown()) this.stopResendTimer();
-        }, 1000);
-      },
-      error: () => {
-        /* The auth client exposes the error to the template. */
-      },
-    });
+    this.authService
+      .resendVerification({ email, type: 'email' })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.otpDigits.set(this.otpSlots.map(() => ''));
+          this.startResendTimer();
+        },
+        error: () => this.startResendTimer(),
+      });
+  }
+  private startResendTimer(): void {
+    this.stopResendTimer();
+    this.resendCooldown.set(this.authService.retryAfterSeconds());
+    if (!this.resendCooldown()) return;
+    this.resendTimer = setInterval(() => {
+      this.resendCooldown.update((value) => Math.max(0, value - 1));
+      if (!this.resendCooldown()) this.stopResendTimer();
+    }, 1000);
   }
 
   private stopResendTimer(): void {
@@ -447,6 +479,8 @@ export class TutorPortalComponent implements OnDestroy {
       return;
     }
 
+    this.authService.resetVerificationState();
+    this.authService.setVerificationEmail(email);
     this.draft.registration.set({ firstName, lastName, email, mobile });
     this.registerErrorMessage.set(null);
 

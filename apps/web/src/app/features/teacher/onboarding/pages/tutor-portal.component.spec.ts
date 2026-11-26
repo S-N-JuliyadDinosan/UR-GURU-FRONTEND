@@ -6,7 +6,9 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { expect, it, describe, vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { TeacherAuthService } from '../../teacher-auth.service';
 import { TutorPortalComponent } from './tutor-portal.component';
 
 describe('TutorPortalComponent', () => {
@@ -126,6 +128,13 @@ describe('TutorPortalComponent', () => {
     enter('verification-code', '12345');
     field('verification-code').form!.requestSubmit();
     expect(TestBed.inject(Router).url).toContain('verify-otp');
+    TestBed.inject(TutorDraftService).registration.update((value) => ({
+      ...value,
+      email: 'teacher@example.com',
+    }));
+    const api = TestBed.inject(ApiClient);
+    vi.mocked(api.post).mockReturnValue(of({ verified: true }));
+    harness.detectChanges();
     enter('verification-code', '123456');
     field('verification-code').form!.requestSubmit();
     await harness.fixture.whenStable();
@@ -224,3 +233,72 @@ it('requires a teaching medium, supports all three checkboxes, and restores the 
   expect(restored.every((box) => box.checked)).toBe(true);
   sessionStorage.removeItem('ur-guru.tutor-session.v1');
 });
+
+it('production OTP waits for backend proof and rejects direct navigation using persisted draft proof', async () => {
+  const response = new Subject<unknown>(),
+    post = vi.fn().mockReturnValue(response);
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
+      { provide: APP_SETTINGS, useValue: { production: true, previewEnabled: true } },
+      { provide: ApiClient, useValue: { post } },
+    ],
+  });
+  const draft = TestBed.inject(TutorDraftService);
+  draft.registration.update((value) => ({ ...value, email: 'teacher@example.com' }));
+  draft.verifiedEmail.set('teacher@example.com');
+  const harness = await RouterTestingHarness.create('/teacher/portal?step=personal-information');
+  expect(harness.routeNativeElement!.querySelector('#full-name')).toBeNull();
+  await harness.navigateByUrl('/teacher/portal?step=verify-otp');
+  const input = harness.routeNativeElement!.querySelector<HTMLInputElement>('#verification-code')!;
+  input.value = '123456';
+  input.dispatchEvent(new Event('input'));
+  harness.detectChanges();
+  input.form!.requestSubmit();
+  input.form!.requestSubmit();
+  harness.detectChanges();
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(TestBed.inject(Router).url).toContain('verify-otp');
+  expect(TestBed.inject(TeacherAuthService).isEmailVerified()).toBe(false);
+  response.next({ verified: true });
+  response.complete();
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+  expect(TestBed.inject(Router).url).toContain('personal-information');
+});
+
+it.each([false, null, 'missing', 401, 410, 503])(
+  'does not advance production OTP for failed confirmation %s',
+  async (result) => {
+    const post = vi
+      .fn()
+      .mockReturnValue(
+        typeof result === 'number'
+          ? throwError(() => new HttpErrorResponse({ status: result }))
+          : of(result === 'missing' ? {} : result === null ? null : { verified: result }),
+      );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
+        { provide: APP_SETTINGS, useValue: { production: true, previewEnabled: false } },
+        { provide: ApiClient, useValue: { post } },
+      ],
+    });
+    TestBed.inject(TutorDraftService).registration.update((value) => ({
+      ...value,
+      email: 'teacher@example.com',
+    }));
+    const harness = await RouterTestingHarness.create('/teacher/portal?step=verify-otp');
+    const input =
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('#verification-code')!;
+    input.value = '123456';
+    input.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    input.form!.requestSubmit();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toContain('verify-otp');
+    expect(harness.routeNativeElement!.querySelector('[role=alert]')?.textContent).toBeTruthy();
+    expect(TestBed.inject(TeacherAuthService).isEmailVerified()).toBe(false);
+  },
+);

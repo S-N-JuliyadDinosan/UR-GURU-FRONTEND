@@ -1,5 +1,49 @@
 // English keys keep UI copy reviewable; user-entered content is not translated.
 export const tutorTranslations: Record<string, readonly [string, string]> = {
+  'Verification code resent successfully.': [
+    'சரிபார்ப்புக் குறியீடு மீண்டும் அனுப்பப்பட்டது.',
+    'සත්‍යාපන කේතය නැවත යවන ලදී.',
+  ],
+  'Invalid verification code. Please check and try again.': [
+    'தவறான சரிபார்ப்புக் குறியீடு. சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
+    'වලංගු නොවන සත්‍යාපන කේතයකි. පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
+  ],
+  'Incorrect verification code. Please check the digits and try again.': [
+    'தவறான சரிபார்ப்புக் குறியீடு. இலக்கங்களைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
+    'වැරදි සත්‍යාපන කේතයකි. ඉලක්කම් පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
+  ],
+  'Verification code has expired. Please request a new code.': [
+    'சரிபார்ப்புக் குறியீடு காலாவதியானது. புதிய குறியீட்டைக் கோரவும்.',
+    'සත්‍යාපන කේතය කල් ඉකුත් වී ඇත. නව කේතයක් ඉල්ලන්න.',
+  ],
+  'Too many verification attempts. Please wait before requesting another code.': [
+    'அதிக சரிபார்ப்பு முயற்சிகள். மற்றொரு குறியீட்டைக் கோருவதற்கு முன் காத்திருக்கவும்.',
+    'සත්‍යාපන උත්සාහ වැඩියි. තවත් කේතයක් ඉල්ලීමට පෙර රැඳී සිටින්න.',
+  ],
+  'Verification service is unreachable. Please check your network connection.': [
+    'சரிபார்ப்புச் சேவையை அணுக முடியவில்லை. இணைய இணைப்பைச் சரிபார்க்கவும்.',
+    'සත්‍යාපන සේවාවට සම්බන්ධ විය නොහැක. ජාල සම්බන්ධතාවය පරීක්ෂා කරන්න.',
+  ],
+  'Verification backend service is currently unavailable. Please try again later.': [
+    'சரிபார்ப்புச் சேவை தற்போது கிடைக்கவில்லை. பின்னர் முயற்சிக்கவும்.',
+    'සත්‍යාපන සේවාව දැනට නොමැත. පසුව නැවත උත්සාහ කරන්න.',
+  ],
+
+  'Enter the verification code for': ['சரிபார்ப்புக் குறியீட்டை உள்ளிடவும்', 'සත්‍යාපන කේතය ඇතුළත් කරන්න'],
+  'Enter a six-digit verification code.': [
+    'ஆறு இலக்க சரிபார்ப்புக் குறியீட்டை உள்ளிடவும்.',
+    'ඉලක්කම් හයක සත්‍යාපන කේතයක් ඇතුළත් කරන්න.',
+  ],
+  'Verification was not confirmed. Please try again.': [
+    'சரிபார்ப்பு உறுதிப்படுத்தப்படவில்லை. மீண்டும் முயற்சிக்கவும்.',
+    'සත්‍යාපනය තහවුරු වී නැත. නැවත උත්සාහ කරන්න.',
+  ],
+  'Verification request was not confirmed. Please try again.': [
+    'சரிபார்ப்புக் கோரிக்கை உறுதிப்படுத்தப்படவில்லை. மீண்டும் முயற்சிக்கவும்.',
+    'සත්‍යාපන ඉල්ලීම තහවුරු වී නැත. නැවත උත්සාහ කරන්න.',
+  ],
+  'Verifying...': ['சரிபார்க்கப்படுகிறது...', 'සත්‍යාපනය කරමින්...'],
+
   Assignment: ['பணி', 'පැවරුම'],
   Assignments: ['பயிற்சிப் பணிகள்', 'පැවරුම්'],
   'Create Assignment': ['பணி உருவாக்கு', 'පැවරුමක් සාදන්න'],

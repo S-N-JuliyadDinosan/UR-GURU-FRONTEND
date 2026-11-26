@@ -1,6 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, tap, throwError } from 'rxjs';
+import { EMPTY, Observable, catchError, defer, filter, finalize, tap, throwError } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SessionLifecycle } from '@ur/core/auth/session-lifecycle';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import { PortalRole, Session } from '@ur/models/session';
@@ -82,6 +84,29 @@ export class TeacherAuthService {
   readonly otpError = signal<string | null>(null);
   readonly resendMessage = signal<string | null>(null);
 
+  private generation = 0;
+  private email = '';
+  private resendAvailableAt = 0;
+  private expiresAt = 0;
+  private readonly verifiedFor = signal('');
+  readonly retryAfterSeconds = signal(0);
+  constructor() {
+    inject(SessionLifecycle)
+      .ended.pipe(takeUntilDestroyed())
+      .subscribe(() => this.resetVerificationState());
+  }
+  setVerificationEmail(email: string): void {
+    const value = email.trim().toLowerCase();
+    if (value !== this.email) {
+      this.resetVerificationState();
+      this.email = value;
+    }
+  }
+  isVerifiedFor(email: string): boolean {
+    return (
+      !!email.trim() && this.isEmailVerified() && this.verifiedFor() === email.trim().toLowerCase()
+    );
+  }
   login(credentials: LoginRequest): Observable<LoginResponse> {
     this.isAuthenticating.set(true);
     this.authError.set(null);
@@ -106,11 +131,13 @@ export class TeacherAuthService {
         const mapped = this.mapError(error, 'login');
         this.authError.set(mapped);
         return throwError(() => new Error(mapped));
-      })
+      }),
     );
   }
 
   registerTeacher(data: TeacherRegisterRequest): Observable<TeacherRegisterResponse> {
+    this.resetVerificationState();
+    this.setVerificationEmail(data.email);
     this.isRegistering.set(true);
     this.registerError.set(null);
 
@@ -123,54 +150,115 @@ export class TeacherAuthService {
         const mapped = this.mapError(error, 'registration');
         this.registerError.set(mapped);
         return throwError(() => new Error(mapped));
-      })
+      }),
     );
   }
 
   verifyContact(req: VerifyContactRequest): Observable<VerifyContactResponse> {
-    this.isVerifyingOtp.set(true);
-    this.otpError.set(null);
-
-    return this.apiClient.post<VerifyContactResponse>('/auth/verify-contact', req).pipe(
-      tap((response) => {
-        this.isVerifyingOtp.set(false);
-        if (response?.verified !== false) {
+    return defer(() => {
+      this.setVerificationEmail(req.email);
+      if (this.isVerifyingOtp() || this.isResendingOtp()) return EMPTY;
+      if (!this.email || !/^[0-9]{6}$/.test(req.code)) {
+        this.otpError.set('Enter a six-digit verification code.');
+        return EMPTY;
+      }
+      if (this.expiresAt && Date.now() >= this.expiresAt) {
+        this.otpError.set('Verification code has expired. Please request a new code.');
+        return EMPTY;
+      }
+      const generation = this.generation;
+      this.isVerifyingOtp.set(true);
+      this.isEmailVerified.set(false);
+      this.verifiedFor.set('');
+      this.otpError.set(null);
+      return this.apiClient.post<VerifyContactResponse>('/auth/verify-contact', req).pipe(
+        filter(() => generation === this.generation),
+        tap((response) => {
+          // Existing frontend DTO: HTTP success alone is not verification proof.
+          if (
+            response?.verified !== true ||
+            (response.success !== undefined && response.success !== true) ||
+            (response.user && response.user.email?.trim().toLowerCase() !== this.email)
+          ) {
+            throw new Error('Verification was not confirmed. Please try again.');
+          }
+          this.verifiedFor.set(this.email);
           this.isEmailVerified.set(true);
-        }
-      }),
-      catchError((error: unknown) => {
-        this.isVerifyingOtp.set(false);
-        const mapped = this.mapError(error, 'verification');
-        this.otpError.set(mapped);
-        return throwError(() => new Error(mapped));
-      })
-    );
+        }),
+        catchError((error) => {
+          if (generation !== this.generation) return EMPTY;
+          this.otpError.set(this.mapError(error, 'verification'));
+          return throwError(() => error);
+        }),
+        finalize(() => {
+          if (generation === this.generation) this.isVerifyingOtp.set(false);
+        }),
+      );
+    });
   }
-
   resendVerification(req: ResendVerificationRequest): Observable<ResendVerificationResponse> {
-    this.isResendingOtp.set(true);
-    this.otpError.set(null);
-    this.resendMessage.set(null);
-
-    return this.apiClient.post<ResendVerificationResponse>('/auth/resend-verification', req).pipe(
-      tap((response) => {
-        this.isResendingOtp.set(false);
-        this.resendMessage.set(response?.message || 'Verification code resent successfully.');
-      }),
-      catchError((error: unknown) => {
-        this.isResendingOtp.set(false);
-        const mapped = this.mapError(error, 'resend');
-        this.otpError.set(mapped);
-        return throwError(() => new Error(mapped));
-      })
-    );
+    return defer(() => {
+      this.setVerificationEmail(req.email);
+      if (
+        !this.email ||
+        this.isResendingOtp() ||
+        this.isVerifyingOtp() ||
+        Date.now() < this.resendAvailableAt
+      )
+        return EMPTY;
+      this.resetVerificationState();
+      const generation = this.generation;
+      this.isResendingOtp.set(true);
+      return this.apiClient.post<ResendVerificationResponse>('/auth/resend-verification', req).pipe(
+        filter(() => generation === this.generation),
+        tap((response) => {
+          if (response?.success !== true)
+            throw new Error('Verification request was not confirmed. Please try again.');
+          this.retryAfterSeconds.set(
+            this.validDelay(response.cooldownSeconds ?? response.retryAfter),
+          );
+          this.resendAvailableAt = Date.now() + this.retryAfterSeconds() * 1000;
+          this.expiresAt = this.validDelay(response.expiresIn)
+            ? Date.now() + this.validDelay(response.expiresIn) * 1000
+            : 0;
+          this.resendMessage.set('Verification code resent successfully.');
+        }),
+        catchError((error) => {
+          if (generation !== this.generation) return EMPTY;
+          if (error instanceof HttpErrorResponse && error.status === 429) {
+            const header = error.headers.get('Retry-After');
+            const seconds =
+              header && /^\d+$/.test(header)
+                ? Number(header)
+                : header
+                  ? Math.max(0, (Date.parse(header) - Date.now()) / 1000)
+                  : error.error?.retryAfter;
+            this.retryAfterSeconds.set(this.validDelay(seconds));
+            this.resendAvailableAt = Date.now() + this.retryAfterSeconds() * 1000;
+          }
+          this.otpError.set(this.mapError(error, 'resend'));
+          return throwError(() => error);
+        }),
+        finalize(() => {
+          if (generation === this.generation) this.isResendingOtp.set(false);
+        }),
+      );
+    });
   }
-
+  private validDelay(value: unknown): number {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.ceil(value) : 0;
+  }
   resetVerificationState(): void {
+    this.generation++;
+    this.resendAvailableAt = 0;
+    this.expiresAt = 0;
+    this.isEmailVerified.set(false);
+    this.verifiedFor.set('');
     this.isVerifyingOtp.set(false);
     this.isResendingOtp.set(false);
     this.otpError.set(null);
     this.resendMessage.set(null);
+    this.retryAfterSeconds.set(0);
   }
 
   mapError(error: unknown, context: 'login' | 'registration' | 'verification' | 'resend'): string {
@@ -212,7 +300,9 @@ export class TeacherAuthService {
         return 'An account with this email address already exists.';
       }
       if (error.status === 422) {
-        return error.error?.message || 'Invalid registration details. Please check the form fields.';
+        return (
+          error.error?.message || 'Invalid registration details. Please check the form fields.'
+        );
       }
       if (error.status === 0) {
         return 'Authentication service is unreachable. Please check your network connection.';
@@ -224,6 +314,8 @@ export class TeacherAuthService {
         return error.error.message;
       }
     }
+    if (context === 'verification') return 'Verification was not confirmed. Please try again.';
+    if (context === 'resend') return 'Verification request was not confirmed. Please try again.';
     return `An unexpected ${context} error occurred. Please try again.`;
   }
 }

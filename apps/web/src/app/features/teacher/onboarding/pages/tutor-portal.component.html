@@ -696,11 +696,7 @@
               <h2 class="otp-title">{{ 'Verify your email' | tutorText }}</h2>
               <div class="otp-header-info">
                 <p class="portal-status" id="otp-status">
-                  @if (dashboardPreviewEnabled) {
-                    {{ 'Enter a six-digit sample code for' | tutorText }}
-                  } @else {
-                    {{ "We've sent a 6-digit verification code to" | tutorText }}
-                  }
+                  {{ 'Enter the verification code for' | tutorText }}
                   <strong>{{ registeredEmail() || 'your registered email' | tutorText }}</strong>.
                 </p>
                 @if (!dashboardPreviewEnabled) {
@@ -799,7 +795,12 @@
                 <button
                   class="access-primary"
                   type="submit"
-                  [disabled]="!isOtpComplete() || authService.isVerifyingOtp()"
+                  [disabled]="
+                    !isOtpComplete() ||
+                    !registeredEmail() ||
+                    authService.isVerifyingOtp() ||
+                    authService.isResendingOtp()
+                  "
                 >
                   {{
                     (authService.isVerifyingOtp() ? 'Verifying...' : 'Verify & Continue →')
