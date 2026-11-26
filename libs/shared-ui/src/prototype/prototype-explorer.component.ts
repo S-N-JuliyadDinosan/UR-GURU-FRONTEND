@@ -3,46 +3,25 @@ import { Component, ElementRef, OnInit, forwardRef, ViewEncapsulation, computed,
 import { DomSanitizer } from '@angular/platform-browser';
 
 interface Screen { id:string; name:string; desc:string; module:string; journeys?:string[]; }
-interface Step { id:string; action:string; screens:string[]; behavior:string; }
-interface Journey { id:string; name:string; steps:Step[]; }
-interface AdminData { screens:Screen[]; journeys:Journey[]; }
-interface PrototypeData { admin: AdminData; }
+interface PrototypeData { admin: { screens:Screen[] }; }
 
 const START = 'AD-LOGIN';
 
+/** Admin workspace: one prototype screen at a time; navigation happens through the prototype's own admin menu. */
 @Component({
   selector: 'ur-prototype-explorer',
   standalone: true,
   imports: [forwardRef(() => ExactPrototypeScreenComponent)],
   template: `
   @if (data()) {
-    <div class="explorer" [class.menu-open]="menuOpen()">
-      <button class="shade" (click)="menuOpen.set(false)" aria-label="Close navigation"></button>
-      <aside class="left">
-        <div class="brand"><img src="assets/ur-guru-logo-clean.png" alt="UR GURU"><div><strong>UR GURU</strong><small>Admin Workspace</small></div></div>
-        <div class="counts"><span>{{admin().journeys.length}} journeys</span><span>{{admin().screens.length}} screens</span><span>G.C.E. A/L · 12–13</span></div>
-        <div class="search"><input #query type="search" placeholder="Search journey or screen ID..." (input)="search.set(query.value)" aria-label="Search screens"></div>
-        <nav class="journeys" aria-label="Journey explorer"><p class="caption">Journey Explorer</p>
-          @for (journey of filteredJourneys(); track journey.id) {
-            <section class="journey">
-              <button class="journey-head" [class.active]="journeyOpen(journey)" (click)="toggleJourney(journey.id)"><b>{{journey.id}}</b><span>{{journey.name}}</span><i>{{journeyOpen(journey) ? '⌄' : '›'}}</i></button>
-              @if (journeyOpen(journey)) { <div class="steps">
-                @for (screen of screensFor(journey); track screen.id) { <button class="step" [class.active]="screen.id === current().id" (click)="select(screen.id)"><strong>{{screen.name}}</strong><small>{{screen.id}} · {{screen.desc}}</small></button> }
-              </div> }
-            </section>
-          }
-        </nav>
-      </aside>
-      <main class="main">
-        <header class="top">
-          <button class="menu" (click)="menuOpen.set(true)" aria-label="Open navigation">☰</button>
-          <div class="heading"><span>UR GURU · ADMIN WORKSPACE</span><h1>{{current().name}}</h1><p>{{current().desc}}</p></div>
-        </header>
-        <section class="canvas">
-          <exact-prototype-screen [screenId]="current().id" (navigate)="select($event)" (back)="goBack($event)" />
-        </section>
-      </main>
-    </div>
+    <main class="main">
+      <header class="top">
+        <div class="heading"><span>UR GURU · ADMIN WORKSPACE</span><h1>{{current().name}}</h1><p>{{current().desc}}</p></div>
+      </header>
+      <section class="canvas">
+        <exact-prototype-screen [screenId]="current().id" (navigate)="select($event)" (back)="goBack($event)" />
+      </section>
+    </main>
   } @else { <div class="boot"><img src="assets/ur-guru-logo-clean.png" alt="UR GURU"><p>Loading admin workspace…</p></div> }
   `,
   styleUrl: './prototype-explorer.component.scss'
@@ -51,12 +30,8 @@ export class PrototypeExplorerComponent implements OnInit {
   private http = inject(HttpClient);
   readonly data = signal<PrototypeData | null>(null);
   readonly selectedId = signal(START);
-  readonly openJourney = signal<string | null>(null);
-  readonly search = signal('');
-  readonly menuOpen = signal(false);
-  readonly admin = computed(() => this.data()?.admin ?? {screens:[],journeys:[]});
-  readonly current = computed(() => this.admin().screens.find(s => s.id === this.selectedId()) ?? this.admin().screens[0] ?? {id:'',name:'',desc:'',module:''});
-  readonly filteredJourneys = computed(() => { const q=this.search().trim().toLowerCase(); return !q ? this.admin().journeys : this.admin().journeys.filter(j => `${j.id} ${j.name} ${j.steps.map(s=>`${s.id} ${s.action} ${s.screens.join(' ')}`).join(' ')}`.toLowerCase().includes(q)); });
+  readonly screens = computed(() => this.data()?.admin.screens ?? []);
+  readonly current = computed(() => this.screens().find(s => s.id === this.selectedId()) ?? this.screens()[0] ?? {id:'',name:'',desc:'',module:''});
   /** Screens visited before the current one, so prototype "Back" buttons return to where the user came from. */
   private readonly visited: string[] = [];
 
@@ -78,20 +53,15 @@ export class PrototypeExplorerComponent implements OnInit {
     if (previous) this.select(previous, false);
   }
   select(id: string, remember = true, updateUrl = true) {
-    if (!this.admin().screens.some(s => s.id === id)) return;
+    if (!this.screens().some(s => s.id === id)) return;
     if (remember && id !== this.selectedId()) this.visited.push(this.selectedId());
     this.selectedId.set(id);
-    this.openJourney.set(this.admin().journeys.find(j => j.steps.some(s => s.screens.includes(id)))?.id ?? null);
-    this.menuOpen.set(false);
     // New screens get a browser history entry so the browser's Back/Forward buttons move between screens.
     if (updateUrl) {
       const url = `${location.pathname}${location.search}#${encodeURIComponent(id)}`;
       if (remember) history.pushState(null, '', url); else history.replaceState(null, '', url);
     }
   }
-  toggleJourney(id:string){this.openJourney.set(this.openJourney()===id?'none':id);}
-  journeyOpen(journey:Journey){return this.openJourney()===journey.id || (this.openJourney()===null && journey.steps.some(s=>s.screens.includes(this.current().id))) || !!this.search();}
-  screensFor(journey:Journey){const ids=[...new Set(journey.steps.flatMap(s=>s.screens))];return ids.map(id=>this.admin().screens.find(s=>s.id===id)).filter((s):s is Screen=>!!s);}
 }
 
 // ---------------------------------------------------------------------------------------------
