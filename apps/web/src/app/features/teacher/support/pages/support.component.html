@@ -1,74 +1,293 @@
-@if (notice()) { <p class="status" role="status">{{ notice() === 'Preferences saved for this session.' ? ('tutor.Preferences saved for this session' | transloco) : notice() }}</p> }
-@if (page()) { <a class="tutor-back-icon" routerLink="/teacher/settings" (click)="notice.set('')" aria-label="Back to Settings Dashboard" title="Back to Settings Dashboard"></a> }
+@if (notice()) {
+  <p class="status" role="status">
+    {{
+      notice() === 'Preferences saved for this session.'
+        ? ('tutor.Preferences saved for this session' | transloco)
+        : notice()
+    }}
+  </p>
+}
+@if (page()) {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/settings"
+    (click)="notice.set('')"
+    [aria-label]="'Back to Settings Dashboard' | tutorText"
+    [title]="'Back to Settings Dashboard' | tutorText"
+  ></a>
+}
 @switch (page()) {
   @case ('security') {
-    <h1>{{ ('tutor.Account & Security') | transloco }}</h1>
+    <h1>{{ 'tutor.Account & Security' | transloco }}</h1>
     <form class="card" (submit)="checkPassword($event, password, confirmation)">
-      <p>Try the form with sample passwords. Password updates are currently unavailable.</p>
-      <div class="password-field"><label for="security-current">{{ ('tutor.Current Password') | transloco }}</label><div class="password-control"><input id="security-current" #current type="password" autocomplete="off" required><button type="button" [attr.aria-label]="(current.type === 'password' ? 'Show ' : 'Hide ') + 'current password'" (click)="current.type = current.type === 'password' ? 'text' : 'password'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@if (current.type !== 'password') { <path d="M3 3l18 18"/> }</svg></button></div></div>
-      <div class="password-field"><label for="security-password">{{ ('tutor.New Password') | transloco }}</label><div class="password-control"><input id="security-password" #password type="password" autocomplete="new-password" required
-        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}" aria-describedby="rules"><button type="button" [attr.aria-label]="(password.type === 'password' ? 'Show ' : 'Hide ') + 'new password'" (click)="password.type = password.type === 'password' ? 'text' : 'password'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@if (password.type !== 'password') { <path d="M3 3l18 18"/> }</svg></button></div></div>
-      <small id="rules">Use at least 8 characters, including uppercase, lowercase, a number and a symbol.</small>
-      <div class="password-field"><label for="security-confirmation">{{ ('tutor.Confirm New Password') | transloco }}</label><div class="password-control"><input id="security-confirmation" #confirmation type="password" autocomplete="new-password" required><button type="button" [attr.aria-label]="(confirmation.type === 'password' ? 'Show ' : 'Hide ') + 'confirm new password'" (click)="confirmation.type = confirmation.type === 'password' ? 'text' : 'password'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@if (confirmation.type !== 'password') { <path d="M3 3l18 18"/> }</svg></button></div></div>
-      <div class="links"><button>{{ ('tutor.Update Password') | transloco }}</button><a routerLink="/teacher/settings">{{ ('tutor.Cancel') | transloco }}</a></div>
+      <p>
+        {{
+          'Try the form with sample passwords. Password updates are currently unavailable.'
+            | tutorText
+        }}
+      </p>
+      <div class="password-field">
+        <label for="security-current">{{ 'tutor.Current Password' | transloco }}</label>
+        <div class="password-control">
+          <input
+            id="security-current"
+            #current
+            type="password"
+            autocomplete="off"
+            required
+          /><button
+            type="button"
+            [attr.aria-label]="
+              (current.type === 'password' ? 'Show ' : 'Hide ') + 'current password' | tutorText
+            "
+            (click)="current.type = current.type === 'password' ? 'text' : 'password'"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              @if (current.type !== 'password') {
+                <path d="M3 3l18 18" />
+              }
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="password-field">
+        <label for="security-password">{{ 'tutor.New Password' | transloco }}</label>
+        <div class="password-control">
+          <input
+            id="security-password"
+            #password
+            type="password"
+            autocomplete="new-password"
+            required
+            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+            aria-describedby="rules"
+          /><button
+            type="button"
+            [attr.aria-label]="
+              (password.type === 'password' ? 'Show ' : 'Hide ') + 'new password' | tutorText
+            "
+            (click)="password.type = password.type === 'password' ? 'text' : 'password'"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              @if (password.type !== 'password') {
+                <path d="M3 3l18 18" />
+              }
+            </svg>
+          </button>
+        </div>
+      </div>
+      <small id="rules">{{
+        'Use at least 8 characters, including uppercase, lowercase, a number and a symbol.'
+          | tutorText
+      }}</small>
+      <div class="password-field">
+        <label for="security-confirmation">{{ 'tutor.Confirm New Password' | transloco }}</label>
+        <div class="password-control">
+          <input
+            id="security-confirmation"
+            #confirmation
+            type="password"
+            autocomplete="new-password"
+            required
+          /><button
+            type="button"
+            [attr.aria-label]="
+              (confirmation.type === 'password' ? 'Show ' : 'Hide ') + 'confirm new password'
+                | tutorText
+            "
+            (click)="confirmation.type = confirmation.type === 'password' ? 'text' : 'password'"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              @if (confirmation.type !== 'password') {
+                <path d="M3 3l18 18" />
+              }
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="links">
+        <button>{{ 'tutor.Update Password' | transloco }}</button
+        ><a routerLink="/teacher/settings">{{ 'tutor.Cancel' | transloco }}</a>
+      </div>
     </form>
   }
   @case ('preferences') {
-    <h1>{{ ('tutor.Language & Preferences') | transloco }}</h1>
+    <h1>{{ 'tutor.Language & Preferences' | transloco }}</h1>
     <form class="card" (submit)="savePreferences($event, language.value)">
-      <label>{{ ('tutor.Preferred Language') | transloco }}<select #language (change)="changeLanguage(language.value)" [value]="languages.getActiveLang()">
-        <option value="en">English</option><option value="ta">தமிழ்</option><option value="si">සිංහල</option>
-      </select></label>
-      <label>{{ ('tutor.Timezone') | transloco }}<select><option>Asia/Colombo</option></select></label>
-      <div class="links"><button>{{ ('tutor.Save Preferences') | transloco }}</button><a routerLink="/teacher/settings">{{ ('tutor.Cancel') | transloco }}</a></div>
+      <label
+        >{{ 'tutor.Preferred Language' | transloco
+        }}<select
+          #language
+          (change)="changeLanguage(language.value)"
+          [value]="languages.getActiveLang()"
+        >
+          <option value="en">{{ 'English' | tutorText }}</option>
+          <option value="ta">தமிழ்</option>
+          <option value="si">සිංහල</option>
+        </select></label
+      >
+      <label
+        >{{ 'tutor.Timezone' | transloco
+        }}<select>
+          <option value="Asia/Colombo">{{ 'Asia/Colombo' | tutorText }}</option>
+        </select></label
+      >
+      <div class="links">
+        <button>{{ 'tutor.Save Preferences' | transloco }}</button
+        ><a routerLink="/teacher/settings">{{ 'tutor.Cancel' | transloco }}</a>
+      </div>
     </form>
   }
   @case ('help') {
-    <h1>{{ ('tutor.Help & Support') | transloco }}</h1>
-    <div class="grid"><section class="card faq">
-      <h2>Frequently Asked Questions</h2>
-      <a routerLink="/teacher/portal" [queryParams]="{step:'verification-status'}">How do I verify my profile?</a>
-      <p>Review the documents and status of your tutor application.</p>
-      <a routerLink="/teacher/classes" [queryParams]="{step:'create'}">How do I create a subject?</a>
-      <p>Enter subject details, add learning resources and review your subject.</p>
-      <a routerLink="/teacher/earnings">Where can I see earnings?</a>
-      <p>Open Earnings to view your summary and transaction history.</p>
-    </section><section class="card">
-      <h2>Need more help?</h2><p>Use the support form to describe an issue.</p>
-      <a routerLink="/teacher/settings" [queryParams]="{step:'report'}" (click)="notice.set('')">{{ ('tutor.Report a Problem') | transloco }}</a>
-      @if (report(); as item) { <h3>Latest demo report</h3><strong>{{ item.title }}</strong><p>{{ item.category }} · {{ item.description }}</p> }
-    </section></div>
+    <h1>{{ 'tutor.Help & Support' | transloco }}</h1>
+    <div class="grid">
+      <section class="card faq">
+        <h2>{{ 'Frequently Asked Questions' | tutorText }}</h2>
+        <a routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">{{
+          'How do I verify my profile?' | tutorText
+        }}</a>
+        <p>{{ 'Review the documents and status of your tutor application.' | tutorText }}</p>
+        <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">{{
+          'How do I create a subject?' | tutorText
+        }}</a>
+        <p>
+          {{ 'Enter subject details, add learning resources and review your subject.' | tutorText }}
+        </p>
+        <a routerLink="/teacher/earnings">{{ 'Where can I see earnings?' | tutorText }}</a>
+        <p>{{ 'Open Earnings to view your summary and transaction history.' | tutorText }}</p>
+      </section>
+      <section class="card">
+        <h2>{{ 'Need more help?' | tutorText }}</h2>
+        <p>{{ 'Use the support form to describe an issue.' | tutorText }}</p>
+        <a
+          routerLink="/teacher/settings"
+          [queryParams]="{ step: 'report' }"
+          (click)="notice.set('')"
+          >{{ 'tutor.Report a Problem' | transloco }}</a
+        >
+        @if (report(); as item) {
+          <h3>{{ 'Latest demo report' | tutorText }}</h3>
+          <strong>{{ item.title }}</strong>
+          <p>{{ item.category }} · {{ item.description }}</p>
+        }
+      </section>
+    </div>
   }
   @case ('report') {
-    <h1>{{ ('tutor.Report a Problem') | transloco }}</h1>
+    <h1>{{ 'tutor.Report a Problem' | transloco }}</h1>
     <form #form class="card" (submit)="submitReport($event, form)">
-      <p>Preview reports stay in this session. Live support ticket delivery is unavailable.</p>
-      <label>Issue Title<input name="title" placeholder="Briefly describe the problem" pattern=".*\S.*" required></label>
-      <label>Issue Category<select name="category" required><option value="">Select category</option>
-        <option>Account</option><option>Subject</option><option>Live Class</option><option>Payment</option><option>Other</option>
-      </select></label>
-      <label>Description<textarea name="description" rows="4" placeholder="Explain what happened" required></textarea></label>
-      <div class="links"><button>Submit Demo Report</button><a routerLink="/teacher/settings" [queryParams]="{step:'help'}">{{ ('tutor.Cancel') | transloco }}</a></div>
+      <p>
+        {{
+          'Preview reports stay in this session. Live support ticket delivery is unavailable.'
+            | tutorText
+        }}
+      </p>
+      <label
+        >{{ 'Issue Title' | tutorText
+        }}<input
+          name="title"
+          [placeholder]="'Briefly describe the problem' | tutorText"
+          pattern=".*\S.*"
+          required
+      /></label>
+      <label
+        >{{ 'Issue Category' | tutorText
+        }}<select name="category" required>
+          <option value="">{{ 'Select category' | tutorText }}</option>
+          <option value="Account">{{ 'Account' | tutorText }}</option>
+          <option value="Subject">{{ 'Subject' | tutorText }}</option>
+          <option value="Live Class">{{ 'Live Class' | tutorText }}</option>
+          <option value="Payment">{{ 'Payment' | tutorText }}</option>
+          <option value="Other">{{ 'Other' | tutorText }}</option>
+        </select></label
+      >
+      <label
+        >{{ 'Description' | tutorText
+        }}<textarea
+          name="description"
+          rows="4"
+          [placeholder]="'Explain what happened' | tutorText"
+          required
+        ></textarea>
+      </label>
+      <div class="links">
+        <button>{{ 'Submit Demo Report' | tutorText }}</button
+        ><a routerLink="/teacher/settings" [queryParams]="{ step: 'help' }">{{
+          'tutor.Cancel' | transloco
+        }}</a>
+      </div>
     </form>
   }
   @default {
-    <h1>{{ ('tutor.Settings Dashboard') | transloco }}</h1>
-    <nav class="grid" aria-label="Tutor settings">
+    <h1>{{ 'tutor.Settings Dashboard' | transloco }}</h1>
+    <nav class="grid" [aria-label]="'Tutor settings' | tutorText">
       @for (card of cards; track card.step) {
-        <a class="card tile" routerLink="/teacher/settings" [queryParams]="{step:card.step}"
-          (click)="notice.set(''); confirmingLogout.set(false)"><span aria-hidden="true">{{ card.icon }}</span>{{ ('tutor.' + card.title) | transloco }}</a>
+        <a
+          class="card tile"
+          routerLink="/teacher/settings"
+          [queryParams]="{ step: card.step }"
+          (click)="notice.set(''); confirmingLogout.set(false)"
+          ><span aria-hidden="true">{{ card.icon }}</span
+          >{{ 'tutor.' + card.title | transloco }}</a
+        >
       }
     </nav>
-    <button class="secondary" type="button" (click)="confirmingLogout.set(true)">{{ ('tutor.Log out →') | transloco }}</button>
+    <button class="secondary" type="button" (click)="confirmingLogout.set(true)">
+      {{ 'tutor.Log out →' | transloco }}
+    </button>
     @if (confirmingLogout()) {
       <div class="logout-backdrop" (click)="confirmingLogout.set(false)">
-        <section class="card logout-dialog" role="dialog" aria-modal="true" aria-labelledby="logout-heading"
-          cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
-          (click)="$event.stopPropagation()" (keydown.escape)="confirmingLogout.set(false); $event.stopPropagation()">
-          <h2 id="logout-heading">Log out of the tutor workspace?</h2>
+        <section
+          class="card logout-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-heading"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          (click)="$event.stopPropagation()"
+          (keydown.escape)="confirmingLogout.set(false); $event.stopPropagation()"
+        >
+          <h2 id="logout-heading">{{ 'Log out of the tutor workspace?' | tutorText }}</h2>
           <div class="links">
-            <button type="button" (click)="logout()">Log out</button>
-            <button class="secondary" type="button" cdkFocusInitial (click)="confirmingLogout.set(false)">{{ ('tutor.Cancel') | transloco }}</button>
+            <button type="button" (click)="logout()">{{ 'Log out' | tutorText }}</button>
+            <button
+              class="secondary"
+              type="button"
+              cdkFocusInitial
+              (click)="confirmingLogout.set(false)"
+            >
+              {{ 'tutor.Cancel' | transloco }}
+            </button>
           </div>
         </section>
       </div>

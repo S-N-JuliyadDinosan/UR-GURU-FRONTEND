@@ -7,13 +7,31 @@ import { expect, it, vi } from 'vitest';
 import { SupportPageComponent } from './support.component';
 
 it('navigates settings, validates passwords, applies preferences and reviews a demo report', async () => {
-
   const session = { clear: vi.fn() };
-  TestBed.configureTestingModule({ imports: [TranslocoTestingModule.forRoot({ langs: { en: { tutor: { 'Language & Preferences':'Language & Preferences' } }, ta: { tutor: { 'Language & Preferences':'மொழி மற்றும் விருப்பங்கள்' } }, si: { tutor: { 'Language & Preferences':'භාෂාව සහ මනාප' } } }, translocoConfig: { availableLangs: ['en','ta','si'], defaultLang:'en', reRenderOnLangChange:true } })], providers: [
-    provideRouter([{ path: 'teacher/settings', component: SupportPageComponent }, { path: 'login', children: [] }]),
+  TestBed.configureTestingModule({
+    imports: [
+      TranslocoTestingModule.forRoot({
+        langs: {
+          en: { tutor: { 'Language & Preferences': 'Language & Preferences' } },
+          ta: { tutor: { 'Language & Preferences': 'மொழி மற்றும் விருப்பங்கள்' } },
+          si: { tutor: { 'Language & Preferences': 'භාෂාව සහ මනාප' } },
+        },
+        translocoConfig: {
+          availableLangs: ['en', 'ta', 'si'],
+          defaultLang: 'en',
+          reRenderOnLangChange: true,
+        },
+      }),
+    ],
+    providers: [
+      provideRouter([
+        { path: 'teacher/settings', component: SupportPageComponent },
+        { path: 'login', children: [] },
+      ]),
 
-    { provide: SessionService, useValue: session },
-  ] });
+      { provide: SessionService, useValue: session },
+    ],
+  });
   const base = '/teacher/settings';
   const harness = await RouterTestingHarness.create(base);
   const view = () => harness.routeNativeElement!;
@@ -25,7 +43,7 @@ it('navigates settings, validates passwords, applies preferences and reviews a d
   expect(passwords[0].type).toBe('text');
   expect(passwords[1].type).toBe('password');
   toggle.click();
-  ['Example1!', 'Example2!', 'mismatch'].forEach((value, i) => passwords[i].value = value);
+  ['Example1!', 'Example2!', 'mismatch'].forEach((value, i) => (passwords[i].value = value));
   view().querySelector('form')!.requestSubmit();
   expect(TestBed.inject(Router).url).toContain('step=security');
   passwords[2].value = passwords[1].value;
@@ -33,7 +51,10 @@ it('navigates settings, validates passwords, applies preferences and reviews a d
   await harness.fixture.whenStable();
   expect(TestBed.inject(Router).url).toBe(base);
   await harness.navigateByUrl(base + '?step=preferences');
-  for (const [code, heading] of [['si','භාෂාව සහ මනාප'], ['ta','மொழி மற்றும் விருப்பங்கள்']]) {
+  for (const [code, heading] of [
+    ['si', 'භාෂාව සහ මනාප'],
+    ['ta', 'மொழி மற்றும் விருப்பங்கள்'],
+  ]) {
     const selector = view().querySelector('select')!;
     selector.value = code;
     selector.dispatchEvent(new Event('change'));
@@ -58,7 +79,7 @@ it('navigates settings, validates passwords, applies preferences and reviews a d
   harness.detectChanges();
   const dialog = () => view().querySelector<HTMLElement>('[role=dialog]');
   expect(dialog()?.getAttribute('aria-modal')).toBe('true');
-  expect(dialog()?.textContent).toContain('Log out of the tutor workspace?');
+  expect(dialog()?.textContent).toContain('ஆசிரியர் பணிப்பகுதியிலிருந்து வெளியேறவா?');
   dialog()!.querySelector<HTMLButtonElement>('button.secondary')!.click();
   harness.detectChanges();
   expect(dialog()).toBeNull();
