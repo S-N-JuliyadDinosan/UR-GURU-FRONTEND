@@ -8,6 +8,8 @@ export const routes: Routes = [
   {path: 'teachers', title: "UR GURU | Teacher discovery", loadComponent: () => import('./teachers/pages/teachers.component').then(m => m.TeachersPageComponent)},
   {path: 'demo-videos', title: "UR GURU | Demo previews", loadComponent: () => import('./demo-videos/pages/demo-videos.component').then(m => m.DemoVideosPageComponent)},
   {path: 'classes', title: "UR GURU | Classes", loadComponent: () => import('./classes/pages/classes.component').then(m => m.ClassesPageComponent)},
+  {path: 'classes/calendar', title: "UR GURU | Class calendar", loadComponent: () => import('./classes/pages/class-calendar.component').then(m => m.ClassCalendarPageComponent)},
+  {path: 'classes/:classId', title: "UR GURU | Class detail", loadComponent: () => import('./classes/pages/class-detail.component').then(m => m.ClassDetailPageComponent)},
   {path: 'enrollment', title: "UR GURU | Enrollment", loadComponent: () => import('./enrollment/pages/enrollment.component').then(m => m.EnrollmentPageComponent)},
   {path: 'payments', title: "UR GURU | Payments", loadComponent: () => import('./payments/pages/payments.component').then(m => m.PaymentsPageComponent)},
   {path: 'live-class', title: "UR GURU | Live class", loadComponent: () => import('./live-class/pages/live-class.component').then(m => m.LiveClassPageComponent)},
