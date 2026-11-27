@@ -1,0 +1,166 @@
+/* Assignments / Assessments (AS-01..AS-04) matching student_proto.html */
+
+:host {
+  display: block;
+  background:
+    url('/assets/ur-guru-top-wave.svg') top right / 100% 195px no-repeat,
+    linear-gradient(180deg, #fbfdff 0%, #f2f9ff 100%);
+  min-height: 100%;
+  border-radius: 16px;
+}
+
+.assignments-page {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 16px 20px 40px;
+  color: #071b49;
+}
+
+.a-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #0d47ff;
+  margin-bottom: 4px;
+}
+
+.a-title {
+  font-size: 25px;
+  font-weight: 820;
+  color: #07173f;
+  margin: 3px 0 6px;
+  line-height: 1.25;
+}
+
+.a-sub {
+  font-size: 13px;
+  color: #536784;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.assessment-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 16px;
+  flex-wrap: wrap;
+
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 16px;
+    border: 1px solid #d5e4ff;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #4d566a;
+    cursor: pointer;
+
+    &.on {
+      background: #0874ed;
+      border-color: #0874ed;
+      color: #ffffff;
+    }
+  }
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #c9ddff;
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  box-shadow: 0 6px 18px rgba(27, 84, 162, 0.08);
+
+  &.soft {
+    background: #eaf4ff;
+    border-color: #cfe3fa;
+    color: #14264d;
+    font-size: 13px;
+  }
+
+  b {
+    display: block;
+    font-size: 16px;
+    color: #07173f;
+    margin-bottom: 4px;
+  }
+}
+
+.hint {
+  font-size: 12px;
+  color: #536784;
+  margin: 4px 0 12px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 750;
+  margin-bottom: 8px;
+
+  &.warn {
+    background: #fff2dc;
+    color: #94640b;
+  }
+
+  &.green {
+    background: #e5f7e9;
+    color: #147d52;
+    font-size: 13px;
+  }
+}
+
+.rowline {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e9edf6;
+  font-size: 13px;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  .left {
+    color: #607089;
+  }
+
+  .right {
+    font-weight: 750;
+    color: #07173f;
+    text-align: right;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #0874ed;
+  border-radius: 12px;
+  background: linear-gradient(105deg, #08b4f1, #0d47e8);
+  color: #ffffff;
+  box-shadow: 0 6px 15px rgba(13, 71, 255, 0.16);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+
+  &.secondary {
+    background: #ffffff;
+    border: 1px solid #adccf4;
+    color: #0733d8;
+    box-shadow: none;
+  }
+}
