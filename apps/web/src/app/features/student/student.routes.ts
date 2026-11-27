@@ -11,6 +11,7 @@ export const routes: Routes = [
   { path: 'teachers', title: 'UR GURU | Teacher Discovery (DS-03/04/05)', loadComponent: () => import('./teachers/pages/teachers.component').then(m => m.TeachersPageComponent) },
   { path: 'demo-videos', title: 'UR GURU | Teaching Previews (TR-01)', loadComponent: () => import('./demo-videos/pages/demo-videos.component').then(m => m.DemoVideosPageComponent) },
   { path: 'enrollment', title: 'UR GURU | Enrollment (EN-01/02/03)', loadComponent: () => import('./enrollment/pages/enrollment.component').then(m => m.EnrollmentPageComponent) },
+  { path: 'classes', title: 'UR GURU | Classes', loadComponent: () => import('./classes/pages/classes.component').then(m => m.ClassesPageComponent) },
   { path: 'classes/calendar', title: "UR GURU | Class calendar", loadComponent: () => import('./classes/pages/class-calendar.component').then(m => m.ClassCalendarPageComponent) },
   { path: 'classes/:classId', title: "UR GURU | Class detail", loadComponent: () => import('./classes/pages/class-detail.component').then(m => m.ClassDetailPageComponent) },
   { path: 'payments', title: 'UR GURU | Payments & Billing (PY-01-06 / RG-01-03)', loadComponent: () => import('./payments/pages/payments.component').then(m => m.PaymentsPageComponent) },
@@ -24,7 +25,6 @@ export const routes: Routes = [
   { path: 'extended-services', title: 'UR GURU | Class Requests & Counselling (TR-02-04 / CN-01-03)', loadComponent: () => import('./demo-videos/pages/extended-services.component').then(m => m.ExtendedServicesComponent) },
 
   // DEV 4 Preserved Routes (Untouched)
-  { path: 'classes', title: 'UR GURU | Classes', loadComponent: () => import('./classes/pages/classes.component').then(m => m.ClassesPageComponent) },
   { path: 'live-class', title: 'UR GURU | Live class', loadComponent: () => import('./live-class/pages/live-class.component').then(m => m.LiveClassPageComponent) },
   { path: 'materials', title: 'UR GURU | Materials', loadComponent: () => import('./materials/pages/materials.component').then(m => m.MaterialsPageComponent) },
   { path: 'xact', title: 'UR GURU | XACT practice', loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent) },
