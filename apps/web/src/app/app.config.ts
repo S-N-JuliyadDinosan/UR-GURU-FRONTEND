@@ -1,4 +1,4 @@
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideTransloco } from '@jsverse/transloco';
@@ -9,11 +9,13 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { authInterceptor } from '@ur/core/interceptors/auth.interceptor';
 import { errorInterceptor } from '@ur/core/interceptors/error.interceptor';
 import { TranslationLoader } from '@ur/core/localization/translation-loader';
+import { InterfaceLanguageService } from './interface-language.service';
 export const appConfig: ApplicationConfig = { providers: [
   provideZoneChangeDetection({ eventCoalescing: true }),
   provideRouter(routes, withComponentInputBinding()),
   provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
   provideAnimationsAsync(),
   { provide: APP_SETTINGS, useValue: environment },
-  provideTransloco({config: {availableLangs: ['en','ta','si'], defaultLang: 'en', reRenderOnLangChange: true, prodMode: environment.production}, loader: TranslationLoader}),
+  provideTransloco({config: {availableLangs: ['en','ta','si'], defaultLang: 'en', fallbackLang: 'en', reRenderOnLangChange: true, prodMode: environment.production}, loader: TranslationLoader}),
+  provideAppInitializer(() => inject(InterfaceLanguageService).restore()),
 ] };
