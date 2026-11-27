@@ -31,6 +31,42 @@ export const routes: Routes = [
   { path: 'xact-attempt', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },
   { path: 'xact-results', title: 'UR GURU | XACT results', loadComponent: () => import('./xact-results/pages/xact-results.component').then(m => m.XactResultsPageComponent) },
   { path: 'assignments', title: 'UR GURU | Assignments', loadComponent: () => import('./assignments/pages/assignments.component').then(m => m.AssignmentsPageComponent) },
+  {
+    path: 'forum',
+    title: 'UR GURU | Forum',
+    data: {
+      title: 'Forum',
+      description: 'The student community and discussion forum is not yet implemented.',
+    },
+    loadComponent: () => import('./shared/feature-unavailable.component').then(m => m.FeatureUnavailableComponent),
+  },
+  {
+    path: 'progress',
+    title: 'UR GURU | My Progress',
+    data: {
+      title: 'My Progress',
+      description: 'Academic performance and subject analytics are not yet implemented.',
+    },
+    loadComponent: () => import('./shared/feature-unavailable.component').then(m => m.FeatureUnavailableComponent),
+  },
+  {
+    path: 'ai-assistant',
+    title: 'UR GURU | AI Learning Assistant',
+    data: {
+      title: 'AI Learning Assistant',
+      description: 'The AI Learning Assistant service is currently unavailable.',
+    },
+    loadComponent: () => import('./shared/feature-unavailable.component').then(m => m.FeatureUnavailableComponent),
+  },
+  {
+    path: 'exam-readiness',
+    title: 'UR GURU | Exam Readiness',
+    data: {
+      title: 'Exam Readiness',
+      description: 'Examination preparation and revision planning are not yet implemented.',
+    },
+    loadComponent: () => import('./shared/feature-unavailable.component').then(m => m.FeatureUnavailableComponent),
+  },
 
   { path: '**', redirectTo: 'dashboard' }
 ];
