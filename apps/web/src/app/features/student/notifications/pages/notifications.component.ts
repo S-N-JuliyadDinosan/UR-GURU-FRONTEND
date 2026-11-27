@@ -1,4 +1,13 @@
 import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-student-notifications',imports:[FeaturePageComponent],template:`<ur-feature-page title="Notifications" owner="DEV 3" release="R0–R2" requirement="BR-13" description="Essential account and learning events." />`})
+import { CommonModule } from '@angular/common';
+import { ProtoScreenRendererComponent } from '../../shared/proto-screen-renderer.component';
+
+@Component({
+  selector: 'ur-student-notifications',
+  standalone: true,
+  imports: [CommonModule, ProtoScreenRendererComponent],
+  template: `
+    <ur-proto-screen-renderer screenId="HO-03"></ur-proto-screen-renderer>
+  `
+})
 export class NotificationsPageComponent {}
