@@ -3,6 +3,7 @@
   "welcome": "Welcome",
   "preview": "Development preview",
   "tutor": {
+    "Attendance": "Attendance",
     "Tutor Workspace": "Tutor Workspace",
     "Language": "Language",
     "Exit session": "Exit session",

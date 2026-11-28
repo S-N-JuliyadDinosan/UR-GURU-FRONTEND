@@ -1,0 +1,365 @@
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/schedule"
+  [attr.aria-label]="'Class Schedule' | tutorText"
+></a>
+<header>
+  <div>
+    <span class="eyebrow">UR GURU</span>
+    <h1>{{ 'Attendance' | tutorText }}</h1>
+    <p>{{ 'Session attendance and audited corrections' | tutorText }}</p>
+  </div>
+  <a class="button secondary" routerLink="/teacher/live-sessions">{{
+    'Live sessions' | tutorText
+  }}</a>
+</header>
+<p class="notice">
+  {{
+    'LiveKit presence is not official attendance. Only authorized backend records are shown.'
+      | tutorText
+  }}
+</p>
+@if (!attendance.available) {
+  <p class="notice" role="status">
+    {{
+      'Attendance retrieval and corrections are unavailable until approved backend contracts are connected.'
+        | tutorText
+    }}
+  </p>
+}
+<section class="card">
+  <h2>{{ 'Select an authorized session' | tutorText }}</h2>
+  <div class="selectors">
+    <label
+      >{{ 'Class' | tutorText
+      }}<select
+        [ngModel]="attendance.classId()"
+        (ngModelChange)="attendance.selectClass($event)"
+        [disabled]="attendance.writing()"
+      >
+        <option value="">{{ 'Select class' | tutorText }}</option>
+        @for (c of attendance.classes.confirmed() ?? []; track c.serverReference) {
+          <option [value]="c.serverReference">{{ c.title }}</option>
+        }
+      </select></label
+    >
+    <label
+      >{{ 'Batch' | tutorText
+      }}<select
+        [ngModel]="attendance.batchId()"
+        (ngModelChange)="attendance.selectBatch($event)"
+        [disabled]="!attendance.parent() || attendance.writing()"
+      >
+        <option value="">{{ 'Select batch' | tutorText }}</option>
+        @for (b of attendance.parent()?.batches ?? []; track b.serverReference) {
+          <option [value]="b.serverReference">{{ b.name }}</option>
+        }
+      </select></label
+    >
+    <label
+      >{{ 'Session history' | tutorText
+      }}<select
+        [ngModel]="attendance.sessionId()"
+        (ngModelChange)="attendance.selectSession($event)"
+        [disabled]="attendance.writing() || !attendance.sessions().length"
+      >
+        <option value="">{{ 'Select a confirmed session' | tutorText }}</option>
+        @for (s of attendance.sessions(); track s.reference) {
+          <option [value]="s.reference">
+            {{ s.title }} · {{ timestamp(s.startsAt, s.timezone) }} · {{ s.timezone }} ·
+            {{ s.statusLabel }}
+          </option>
+        }
+      </select></label
+    >
+  </div>
+  <div class="actions">
+    <button
+      class="secondary"
+      (click)="attendance.loadSessions()"
+      [disabled]="
+        !attendance.available || !attendance.batch() || attendance.busy() || attendance.writing()
+      "
+    >
+      {{ 'Load session history' | tutorText }}</button><button
+      (click)="attendance.load()"
+      [disabled]="
+        !attendance.available ||
+        !attendance.selected()?.canRead ||
+        attendance.busy() ||
+        attendance.writing()
+      "
+    >
+      {{ 'Refresh attendance' | tutorText }}
+    </button>
+  </div>
+  @if (!attendance.classes.confirmed()?.length) {
+    <p>
+      {{
+        'No authorized confirmed classes are available. Private drafts cannot retrieve attendance.'
+          | tutorText
+      }}
+    </p>
+  }
+  @if (attendance.sessionsLoaded() && !attendance.sessions().length) {
+    <p role="status">{{ 'No confirmed sessions were returned for this batch.' | tutorText }}</p>
+  }
+  @if (attendance.selected(); as s) {
+    <p>{{ s.title }} · {{ timestamp(s.startsAt) }} · {{ s.timezone }} · {{ s.statusLabel }}</p>
+    @if (!s.canRead) {
+      <p role="status">{{ 'Attendance access denied.' | tutorText }}</p>
+    }
+  }
+</section>
+@if (attendance.busy()) {
+  <p role="status">{{ 'Loading attendance' | tutorText }}</p>
+}
+@if (attendance.message()) {
+  <p class="notice" role="alert">{{ attendance.message() | tutorText }}</p>
+}
+<section class="summary" [attr.aria-label]="'Attendance summary' | tutorText">
+  @for (
+    item of [
+      { label: 'Eligible students', value: attendance.snapshot()?.summary?.eligible },
+      { label: 'Present', value: attendance.snapshot()?.summary?.present },
+      { label: 'Absent', value: attendance.snapshot()?.summary?.absent },
+      { label: 'Pending / unclassified', value: attendance.snapshot()?.summary?.pending },
+    ];
+    track item.label
+  ) {
+    <article class="card">
+      <span>{{ item.label | tutorText }}</span><strong>{{ item.value ?? '—' }}</strong>
+    </article>
+  }
+  <article class="card">
+    <span>{{ 'Attendance percentage' | tutorText }}</span><strong
+      >{{ attendance.snapshot()?.summary?.percentage ?? '—' }}
+      @if (
+        attendance.snapshot()?.summary?.percentage !== null &&
+        attendance.snapshot()?.summary?.percentage !== undefined
+      ) {
+        %
+      }
+    </strong>
+  </article>
+</section>
+<p>
+  {{
+    'A dash means unavailable. Totals are shown only for complete reconciled records.' | tutorText
+  }}
+</p>
+@if (attendance.snapshot(); as data) {
+  <section class="card">
+    <h2>{{ 'Session attendance records' | tutorText }}</h2>
+    @if (data.state === 'processing') {
+      <p class="notice" role="status">
+        {{ 'Provider attendance reconciliation is pending.' | tutorText }}
+      </p>
+    }
+    @if (!data.complete) {
+      <p>{{ 'Partial page: summary totals are unavailable.' | tutorText }}</p>
+    }
+    <div class="filters">
+      <label
+        >{{ 'Search loaded student names' | tutorText
+        }}<input
+          type="search"
+          [ngModel]="attendance.search()"
+          (ngModelChange)="attendance.search.set($event)" /></label
+      ><label
+        >{{ 'Attendance status' | tutorText
+        }}<select [ngModel]="attendance.status()" (ngModelChange)="attendance.status.set($event)">
+          <option value="">{{ 'All statuses' | tutorText }}</option>
+          @for (s of attendance.statuses(); track s.key) {
+            <option [value]="s.key">{{ s.label | tutorText }}</option>
+          }
+        </select></label
+      >
+    </div>
+    <p>{{ 'Search and filters apply only to the loaded page.' | tutorText }}</p>
+    <div class="records">
+      @for (row of attendance.filtered(); track row.studentReference) {
+        <article class="record">
+          <div class="record-head">
+            <div>
+              <h3>{{ row.displayName }}</h3>
+              <small>{{ 'Student reference' | tutorText }}: {{ row.studentReference }}</small>
+            </div>
+            <span class="badge">{{ row.statusLabel | tutorText }}</span>
+          </div>
+          <div class="facts">
+            <div>
+              <span>{{ 'Attended duration (seconds)' | tutorText }}</span><strong>{{
+                row.durationSeconds ?? '—'
+              }}</strong>
+            </div>
+            <div>
+              <span>{{ 'Original attendance' | tutorText }}</span><strong>{{
+                row.originalStatusLabel | tutorText
+              }}</strong>
+            </div>
+          </div>
+          <details>
+            <summary>
+              {{ 'Join and leave evidence' | tutorText }} ({{ row.intervals.length }})
+            </summary>
+            @for (interval of row.intervals; track $index) {
+              <div class="interval">
+                <span>{{ 'Joined' | tutorText }}: {{ timestamp(interval.joinedAt) }}</span
+                ><span>{{ 'Left' | tutorText }}: {{ timestamp(interval.leftAt) }}</span>
+              </div>
+            } @empty {
+              <p>
+                {{
+                  'No join or leave evidence returned. This does not establish absence.' | tutorText
+                }}
+              </p>
+            }
+          </details>
+          <details>
+            <summary>
+              {{ 'Correction audit' | tutorText }}
+              @if (row.audit?.length) {
+                ({{ row.audit!.length }})
+              }
+            </summary>
+            @if (row.audit === null) {
+              <p>{{ 'Audit history is unavailable.' | tutorText }}</p>
+            } @else {
+              @for (a of row.audit; track $index) {
+                <div class="audit">
+                  <strong>{{ a.actorLabel }} · {{ timestamp(a.correctedAt) }}</strong>
+                  <p>{{ a.previousLabel | tutorText }} → {{ a.resultLabel | tutorText }}</p>
+                  <p>{{ a.reason }}</p>
+                </div>
+              } @empty {
+                <p>{{ 'No corrections returned.' | tutorText }}</p>
+              }
+            }
+          </details>
+          <button class="secondary" [disabled]="!attendance.canCorrect(row)" (click)="open(row)">
+            {{ 'Correct attendance' | tutorText }}
+          </button>
+        </article>
+      } @empty {
+        <p role="status">
+          {{
+            (data.records.length
+              ? 'No records match the loaded-page filters.'
+              : 'The backend returned no attendance records for this page.'
+            ) | tutorText
+          }}
+        </p>
+      }
+    </div>
+    <div class="actions">
+      @if (data.nextCursor) {
+        <button
+          class="secondary"
+          (click)="attendance.load(data.nextCursor)"
+          [disabled]="attendance.busy() || attendance.writing()"
+        >
+          {{ 'Next attendance page' | tutorText }}
+        </button>
+      }
+      <button
+        class="secondary"
+        (click)="attendance.load()"
+        [disabled]="attendance.busy() || attendance.writing()"
+      >
+        {{ 'Refresh first page' | tutorText }}
+      </button>
+    </div>
+  </section>
+} @else {
+  <section class="card empty">
+    <h2>{{ 'Attendance records unavailable' | tutorText }}</h2>
+    <p>
+      {{
+        'Choose a permitted session and retrieve its attendance. Missing records are not marked absent.'
+          | tutorText
+      }}
+    </p>
+  </section>
+}
+<dialog
+  #correctionDialog
+  aria-labelledby="attendance-dialog-title"
+  (cancel)="$event.preventDefault(); close()"
+>
+  @if (attendance.correction(); as row) {
+    <h2 id="attendance-dialog-title">
+      {{
+        (attendance.reviewed() ? 'Confirm attendance correction' : 'Correct attendance') | tutorText
+      }}
+    </h2>
+    <p>{{ row.displayName }} · {{ attendance.selected()?.title }}</p>
+    <p>
+      {{ 'Current attendance' | tutorText }}: <strong>{{ row.statusLabel | tutorText }}</strong>
+    </p>
+    @if (!attendance.reviewed()) {
+      <label
+        >{{ 'Permitted correction' | tutorText
+        }}<select
+          [ngModel]="attendance.proposed()"
+          (ngModelChange)="attendance.proposed.set($event)"
+        >
+          <option value="">{{ 'Select permitted correction' | tutorText }}</option>
+          @for (o of row.correction.options; track o.key) {
+            <option [value]="o.key">{{ o.label | tutorText }}</option>
+          }
+        </select></label
+      ><label
+        >{{ 'Correction reason' | tutorText
+        }}<textarea
+          autofocus
+          [ngModel]="attendance.reason()"
+          (ngModelChange)="attendance.reason.set($event)"
+          [attr.minlength]="row.correction.reasonMin"
+          [attr.maxlength]="row.correction.reasonMax"
+          required
+        ></textarea
+        ><small
+          >{{ 'Backend reason length policy' | tutorText }}: {{ row.correction.reasonMin }}–{{
+            row.correction.reasonMax
+          }}</small
+        ></label
+      >
+      <div class="actions">
+        <button (click)="attendance.review()" [disabled]="!attendance.validCorrection()">
+          {{ 'Review correction' | tutorText }}</button><button class="secondary" (click)="close()">
+          {{ 'Cancel' | tutorText }}
+        </button>
+      </div>
+    } @else {
+      <p>
+        {{ 'Proposed attendance' | tutorText }}: <strong>{{ proposedLabel() | tutorText }}</strong>
+      </p>
+      <blockquote>{{ attendance.reason() }}</blockquote>
+      <p>
+        {{
+          'Original provider evidence is preserved. Only the backend can confirm the correction and its audit trail.'
+            | tutorText
+        }}
+      </p>
+      <div class="actions">
+        <button
+          (click)="attendance.submit()"
+          [disabled]="!attendance.validCorrection() || attendance.writing()"
+        >
+          {{ 'Confirm correction' | tutorText }}</button><button
+          class="secondary"
+          (click)="attendance.reviewed.set(false)"
+          [disabled]="attendance.writing()"
+        >
+          {{ 'Edit correction' | tutorText }}</button
+        ><button class="secondary" (click)="close()" [disabled]="attendance.writing()">
+          {{ 'Cancel' | tutorText }}
+        </button>
+      </div>
+      @if (attendance.writing()) {
+        <p role="status">{{ 'Submitting attendance correction' | tutorText }}</p>
+      }
+    }
+  }
+</dialog>

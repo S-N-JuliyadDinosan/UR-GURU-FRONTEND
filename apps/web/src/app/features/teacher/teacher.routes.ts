@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 export const routes: Routes = [
+  {path:'attendance', canDeactivate:[(component: import('./attendance/pages/attendance.component').AttendanceComponent)=>component.confirmLeave()], title:'UR GURU | Attendance',loadComponent:()=>import('./attendance/pages/attendance.component').then(m=>m.AttendanceComponent)},
   {path:'',pathMatch:'full',redirectTo:'dashboard'},
   {path: 'students', title: 'UR GURU | My Students', loadComponent: () => import('./students/pages/students.component').then(m => m.StudentsComponent)},
   {path: 'dashboard', title: "UR GURU | Dashboard", loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent)},
