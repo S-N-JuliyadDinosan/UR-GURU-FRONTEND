@@ -195,11 +195,20 @@
       }}<select [ngModel]="confirmedPeriod()" (ngModelChange)="confirmedPeriod.set($event)">
         <option value="upcoming">{{ 'Upcoming sessions' | tutorText }}</option>
         <option value="past">{{ 'Past sessions' | tutorText }}</option>
+        <option value="history">{{ 'Cancelled or completed sessions' | tutorText }}</option>
       </select></label
     >
     @if (classes.account.dashboard()?.sessions) {
       @for (row of confirmedRows(); track row.reference) {
         <article class="session">
+          <small>{{
+            (row.state === 'cancelled'
+              ? 'Cancelled'
+              : row.state === 'completed'
+                ? 'Completed'
+                : 'Scheduled'
+            ) | tutorText
+          }}</small>
           <h3>{{ row.title }}</h3>
           <p>
             {{ row.startsAt }} · {{ row.timezone }} · {{ row.durationMinutes }}
@@ -216,3 +225,5 @@
   </section>
 }
 <ur-draft-confirmation />
+
+<ur-class-change scope="session" />

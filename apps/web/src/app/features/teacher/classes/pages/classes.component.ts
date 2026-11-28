@@ -1,3 +1,4 @@
+import { ClassChangeComponent } from '../../class-change.component';
 import { TeacherApplication } from '../../teacher-application.service';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { SessionAssets, SessionAsset } from '../../session-assets.service';
@@ -29,6 +30,7 @@ import { BookOpen, CalendarDays, LucideAngularModule } from 'lucide-angular';
   selector: 'ur-teacher-classes',
   providers: [DraftConfirmation],
   imports: [
+    ClassChangeComponent,
     TutorTextPipe,
     FormsModule,
     RouterLink,

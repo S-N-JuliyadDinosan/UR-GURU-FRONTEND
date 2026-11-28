@@ -1,3 +1,4 @@
+import { ClassChangeComponent } from '../../class-change.component';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { Component, HostListener, computed, effect, inject, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,7 +15,13 @@ import { DraftConfirmation, DraftConfirmationComponent } from '../../draft-confi
 @Component({
   selector: 'ur-teacher-batches',
   providers: [DraftConfirmation],
-  imports: [TutorTextPipe, RouterLink, FormsModule, DraftConfirmationComponent],
+  imports: [
+    ClassChangeComponent,
+    TutorTextPipe,
+    RouterLink,
+    FormsModule,
+    DraftConfirmationComponent,
+  ],
   templateUrl: './batches.component.html',
   styleUrls: ['../../workspace.css', './batches.component.css'],
 })

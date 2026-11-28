@@ -1,0 +1,375 @@
+<section class="change-panel" aria-labelledby="class-change-heading">
+  <header>
+    <div>
+      <span class="eyebrow">{{ 'Confirmed operations' | tutorText }}</span>
+      <h2 id="class-change-heading">{{ 'Cancellation & Rescheduling' | tutorText }}</h2>
+    </div>
+    <span class="state">{{
+      (changes.available ? 'Approved adapter connected' : 'Operation unavailable') | tutorText
+    }}</span>
+  </header>
+  <p>
+    {{
+      'Private drafts use edit or discard. Operational changes require confirmed ownership and backend permission.'
+        | tutorText
+    }}
+  </p>
+  @if (!changes.available) {
+    <p class="notice" role="status">
+      {{
+        'Cancellation and rescheduling are unavailable until approved backend contracts are connected.'
+          | tutorText
+      }}
+    </p>
+  }
+  <div class="mode" role="group" [attr.aria-label]="'Operation' | tutorText">
+    <button
+      type="button"
+      [attr.aria-pressed]="changes.action() === 'cancel'"
+      [disabled]="changes.busy() || changes.phase() === 'unconfirmed'"
+      (click)="changes.setAction('cancel')"
+    >
+      {{ 'Cancellation' | tutorText }}</button><button
+      type="button"
+      [attr.aria-pressed]="changes.action() === 'reschedule'"
+      [disabled]="changes.busy() || changes.phase() === 'unconfirmed'"
+      (click)="changes.setAction('reschedule')"
+    >
+      {{ 'Rescheduling' | tutorText }}
+    </button>
+  </div>
+  <label
+    >{{ 'Confirmed operation target' | tutorText
+    }}<select
+      [ngModel]="changes.target() ? key(changes.target()!) : ''"
+      (ngModelChange)="select($event)"
+      [disabled]="changes.busy()"
+    >
+      <option value="">{{ 'Select a confirmed target' | tutorText }}</option>
+      @for (choice of choices(); track key(choice.target)) {
+        @if (choice.target.kind === scope()) {
+          <option [value]="key(choice.target)">{{ choice.label }}</option>
+        }
+      }
+    </select></label
+  >
+  @if (!choices().length) {
+    <p>
+      {{
+        'No authorized confirmed targets are available. Local draft IDs cannot be used.' | tutorText
+      }}
+    </p>
+  }
+  @if (changes.available) {
+    <button
+      type="button"
+      class="secondary"
+      [disabled]="!changes.known() || changes.busy()"
+      (click)="changes.load()"
+    >
+      {{ 'Refresh operation permissions' | tutorText }}
+    </button>
+  }
+  <dl class="facts">
+    <div>
+      <dt>{{ 'Operation scope' | tutorText }}</dt>
+      <dd>{{ changes.context()?.scopeDescription ?? ('Unavailable' | tutorText) }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'Current authoritative status' | tutorText }}</dt>
+      <dd>{{ changes.context()?.statusLabel ?? ('Unavailable' | tutorText) }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'Current time (Asia/Colombo)' | tutorText }}</dt>
+      <dd>{{ now() }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'Affected enrollments' | tutorText }}</dt>
+      <dd>{{ changes.impact() ?? ('Unavailable' | tutorText) }}</dd>
+    </div>
+  </dl>
+  @if (changes.context()?.batchReference && changes.roster.available) {
+    <button
+      type="button"
+      class="secondary"
+      [disabled]="changes.roster.busy()"
+      (click)="changes.roster.load()"
+    >
+      {{ 'Refresh authorized batch enrollment' | tutorText }}
+    </button>
+  }
+  @if (changes.context()?.batchReference) {
+    <p>
+      {{ 'Confirmed batch enrollment' | tutorText }}:
+      {{ changes.roster.snapshot()?.enrolledCount ?? ('Unavailable' | tutorText) }}
+    </p>
+    <small>{{
+      'Batch enrollment is not an authoritative affected-student count.' | tutorText
+    }}</small>
+  }
+  <label
+    >{{ 'Operation reason' | tutorText
+    }}<textarea
+      rows="3"
+      [ngModel]="changes.reason()"
+      (ngModelChange)="changes.reason.set($event)"
+      [disabled]="changes.busy() || changes.phase() === 'unconfirmed'"
+      [attr.aria-required]="
+        changes.context()?.permissions?.[changes.action()]?.reasonRequired ?? false
+      "
+    ></textarea
+    ><small>{{
+      'Reasons are not automatically sent as student-facing messages.' | tutorText
+    }}</small></label
+  >
+  @if (changes.action() === 'reschedule') {
+    <div class="comparison">
+      <section>
+        <h3>{{ 'Original schedule' | tutorText }}</h3>
+        @if (changes.context()?.original; as original) {
+          <p>
+            {{ original.date }} · {{ original.time }} –
+            {{ endTime(original.time, original.duration) ?? ('Unavailable' | tutorText) }}
+          </p>
+          <p>
+            {{ 'Duration (Minutes)' | tutorText }}:
+            {{ original.duration ?? ('Unavailable' | tutorText) }} · {{ original.timezone }}
+          </p>
+        } @else {
+          <p>
+            {{
+              'Original schedule is unavailable. No confirmed schedule will be changed.' | tutorText
+            }}
+          </p>
+        }
+      </section>
+      <section>
+        <h3>{{ 'Proposed schedule' | tutorText }}</h3>
+        <div class="fields">
+          <label
+            >{{ 'Session date' | tutorText
+            }}<input
+              type="date"
+              [ngModel]="changes.proposed().date"
+              (ngModelChange)="update('date', $event)"
+              [disabled]="changes.busy() || changes.phase() === 'unconfirmed'" /></label
+          ><label
+            >{{ 'Start Time' | tutorText
+            }}<input
+              type="time"
+              [ngModel]="changes.proposed().time"
+              (ngModelChange)="update('time', $event)"
+              [disabled]="changes.busy() || changes.phase() === 'unconfirmed'" /></label
+          ><label
+            >{{ 'Timezone' | tutorText
+            }}<select
+              [ngModel]="changes.proposed().timezone"
+              (ngModelChange)="update('timezone', $event)"
+              [disabled]="changes.busy() || changes.phase() === 'unconfirmed'"
+            >
+              <option [ngValue]="null">{{ 'Unavailable' | tutorText }}</option>
+              <option value="Asia/Colombo">Asia/Colombo</option>
+              <option value="UTC">UTC</option>
+              @if (
+                changes.proposed().timezone &&
+                !['UTC', 'Asia/Colombo'].includes(changes.proposed().timezone!)
+              ) {
+                <option [value]="changes.proposed().timezone">
+                  {{ changes.proposed().timezone }}
+                </option>
+              }
+            </select></label
+          ><label
+            >{{ 'Duration (Minutes)' | tutorText
+            }}<input readonly [value]="changes.proposed().duration ?? ('Unavailable' | tutorText)"
+          /></label>
+        </div>
+        <p>
+          {{
+            'Duration changes require an approved financial policy and are unavailable.' | tutorText
+          }}
+        </p>
+        <p>
+          {{ 'End time' | tutorText }}:
+          {{
+            endTime(changes.proposed().time, changes.proposed().duration) ??
+              ('Unavailable' | tutorText)
+          }}
+        </p>
+      </section>
+    </div>
+    <div class="notice" role="status">
+      <strong>{{ 'Potential overlaps' | tutorText }}: {{ changes.conflicts().count }}</strong>
+      <p>
+        {{
+          'Local conflict checks do not guarantee availability. Backend validation is authoritative.'
+            | tutorText
+        }}
+      </p>
+      @if (changes.conflicts().incomplete) {
+        <p>
+          {{
+            'Conflict checks are incomplete because timing or confirmed schedules are unavailable.'
+              | tutorText
+          }}
+        </p>
+      }
+    </div>
+  }
+  <div class="policy">
+    <h3>{{ 'Student notifications' | tutorText }}</h3>
+    <p>
+      {{
+        changes.context()?.notificationGuidance ??
+          ('Notification policy and delivery status require platform confirmation.' | tutorText)
+      }}
+    </p>
+    <p>
+      {{ 'Notification status' | tutorText }}:
+      {{ changes.context()?.notificationStatus ?? ('Unavailable' | tutorText) }}
+    </p>
+    <h3>{{ 'Refund & credit policy' | tutorText }}</h3>
+    <p>
+      {{
+        changes.context()?.financialGuidance ??
+          ('Financial outcomes require platform confirmation or review. Automatic refunds are not promised.'
+            | tutorText)
+      }}
+    </p>
+  </div>
+  @if (changes.message()) {
+    <p
+      [attr.role]="
+        changes.phase() === 'failed' || changes.phase() === 'unconfirmed' || changes.validation()
+          ? 'alert'
+          : 'status'
+      "
+    >
+      {{ changes.message() | tutorText }}
+    </p>
+  }
+  @if (changes.busy()) {
+    <p role="status">
+      {{
+        (changes.phase() === 'loading'
+          ? 'Loading operation permissions'
+          : 'Submitting authorized operation'
+        ) | tutorText
+      }}
+    </p>
+  }
+  <div class="actions">
+    <button
+      type="button"
+      [disabled]="
+        changes.busy() || changes.phase() === 'unconfirmed' || changes.phase() === 'confirmed'
+      "
+      (click)="changes.review()"
+    >
+      {{
+        (changes.action() === 'cancel' ? 'Review cancellation' : 'Review rescheduling') | tutorText
+      }}
+    </button>
+    @if (changes.phase() === 'unconfirmed') {
+      <button
+        type="button"
+        class="secondary"
+        (click)="changes.reconcile()"
+        [disabled]="!changes.available || changes.busy()"
+      >
+        {{ 'Reconcile operation status' | tutorText }}
+      </button>
+    }
+  </div>
+</section>
+<dialog
+  #confirmation
+  aria-labelledby="operation-confirm-title"
+  (cancel)="$event.preventDefault(); changes.dismiss()"
+>
+  <h2 id="operation-confirm-title">
+    {{
+      (changes.action() === 'cancel' ? 'Confirm cancellation scope' : 'Confirm schedule change')
+        | tutorText
+    }}
+  </h2>
+  <p>
+    <strong>{{ 'Confirmed operation target' | tutorText }}:</strong>
+    {{ changes.known()?.label ?? ('Unavailable' | tutorText) }}
+  </p>
+  <p>
+    {{ 'Operation scope' | tutorText }}:
+    {{ changes.context()?.scopeDescription ?? ('Unavailable' | tutorText) }}
+  </p>
+  @if (changes.context()?.original; as original) {
+    <section>
+      <h3>{{ 'Original schedule' | tutorText }}</h3>
+      <p>
+        {{ original.date }} · {{ original.time }} –
+        {{ endTime(original.time, original.duration) ?? ('Unavailable' | tutorText) }} ·
+        {{ original.duration ?? ('Unavailable' | tutorText) }} {{ 'minutes' | tutorText }} ·
+        {{ original.timezone }}
+      </p>
+    </section>
+  }
+  @if (changes.action() === 'reschedule') {
+    <section>
+      <h3>{{ 'Proposed schedule' | tutorText }}</h3>
+      <p>
+        {{ changes.proposed().date || ('Unavailable' | tutorText) }} ·
+        {{ changes.proposed().time || ('Unavailable' | tutorText) }} –
+        {{
+          endTime(changes.proposed().time, changes.proposed().duration) ??
+            ('Unavailable' | tutorText)
+        }}
+        · {{ changes.proposed().duration ?? ('Unavailable' | tutorText) }}
+        {{ 'minutes' | tutorText }} ·
+        {{ changes.proposed().timezone ?? ('Unavailable' | tutorText) }}
+      </p>
+      <p>{{ 'Potential overlaps' | tutorText }}: {{ changes.conflicts().count }}</p>
+      <p>
+        {{
+          'Local conflict checks do not guarantee availability. Backend validation is authoritative.'
+            | tutorText
+        }}
+      </p>
+    </section>
+  }
+  <p>
+    {{ 'Affected enrollments' | tutorText }}: {{ changes.impact() ?? ('Unavailable' | tutorText) }}
+  </p>
+  <p>
+    {{
+      changes.context()?.notificationGuidance ??
+        ('Notification policy and delivery status require platform confirmation.' | tutorText)
+    }}
+  </p>
+  <p>
+    {{
+      changes.context()?.financialGuidance ??
+        ('Financial outcomes require platform confirmation or review. Automatic refunds are not promised.'
+          | tutorText)
+    }}
+  </p>
+  @if (!changes.canSubmit()) {
+    <p class="notice" role="status">
+      {{
+        'Operation unavailable. Reviewing this interface does not change any class or schedule.'
+          | tutorText
+      }}
+    </p>
+  }
+  <div class="actions">
+    <button type="button" class="secondary" autofocus (click)="changes.dismiss()">
+      {{ 'Go Back' | tutorText }}</button><button
+      type="button"
+      [disabled]="!changes.canSubmit()"
+      (click)="changes.submit()"
+    >
+      {{
+        (changes.action() === 'cancel' ? 'Confirm cancellation' : 'Confirm rescheduling')
+          | tutorText
+      }}
+    </button>
+  </div>
+</dialog>

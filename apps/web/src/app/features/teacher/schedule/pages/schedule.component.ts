@@ -1,3 +1,4 @@
+import { ClassChangeComponent } from '../../class-change.component';
 import {
   Component,
   HostListener,
@@ -19,7 +20,13 @@ import { endTime, overlaps, sameDayDuration, scheduleInstant } from '../../sched
 @Component({
   selector: 'ur-teacher-schedule',
   providers: [DraftConfirmation],
-  imports: [FormsModule, RouterLink, TutorTextPipe, DraftConfirmationComponent],
+  imports: [
+    ClassChangeComponent,
+    FormsModule,
+    RouterLink,
+    TutorTextPipe,
+    DraftConfirmationComponent,
+  ],
   templateUrl: './schedule.component.html',
   styleUrls: ['../../workspace.css', './schedule.component.css'],
 })
@@ -51,14 +58,18 @@ export class ScheduleComponent {
   readonly period = signal('all');
   readonly confirmedPeriod = signal('upcoming');
   readonly confirmedRows = computed(() =>
-    (this.classes.account.dashboard()?.sessions ?? []).filter((row) => {
-      if (!['scheduled', 'completed'].includes(row.state)) return false;
-      const start = Date.parse(row.startsAt),
-        now = this.classes.account.clock.now();
-      return this.confirmedPeriod() === 'past'
-        ? start < now
-        : row.state === 'scheduled' && start >= now;
-    }),
+    (this.classes.account.dashboard()?.sessions ?? [])
+      .filter((row) => {
+        if (this.confirmedPeriod() === 'history')
+          return ['cancelled', 'completed'].includes(row.state);
+        if (!['scheduled', 'completed'].includes(row.state)) return false;
+        const start = Date.parse(row.startsAt),
+          now = this.classes.account.clock.now();
+        return this.confirmedPeriod() === 'past'
+          ? start < now
+          : row.state === 'scheduled' && start >= now;
+      })
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
   );
   readonly error = signal('');
   readonly rows = computed(() =>
