@@ -24,6 +24,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class TeacherApplication {
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private get auth(): TeacherAuthService {
     return this.injector.get(TeacherAuthService);
   }
@@ -309,7 +310,7 @@ export class TeacherApplication {
             );
           },
           complete: () => {
-            if (epoch === this.epoch && this.same(scope)) {
+            if (!this.destroyRef.destroyed && epoch === this.epoch && this.same(scope)) {
               this.busy.set(false);
               if (!responded)
                 this.error.set(
@@ -326,6 +327,6 @@ export class TeacherApplication {
     }
   }
   logout(): void {
-    this.session.clear();
+    void this.session.logout();
   }
 }

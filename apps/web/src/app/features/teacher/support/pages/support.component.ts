@@ -90,7 +90,10 @@ export class SupportPageComponent {
   }
 
   protected logout(): void {
-    this.session.clear();
-    void this.router.navigate(['/login']);
+    void this.session.logout();
+    void this.router.navigate(['/teacher/portal'], {
+      queryParams: { step: 'sign-in' },
+      replaceUrl: true,
+    });
   }
 }

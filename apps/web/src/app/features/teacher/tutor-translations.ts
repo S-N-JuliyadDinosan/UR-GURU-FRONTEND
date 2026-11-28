@@ -1,8 +1,29 @@
 // English keys keep UI copy reviewable; user-entered content is not translated.
 export const tutorTranslations: Record<string, readonly [string, string]> = {
- Approved:['ஒப்புதல் பெற்றது','අනුමතයි'],
- Rejected:['நிராகரிக்கப்பட்டது','ප්‍රතික්ෂේපයි'],
- Suspended:['இடைநிறுத்தப்பட்டது','අත්හිටුවා ඇත'],
+  'Restoring your session. Please wait.': [
+    'உங்கள் அமர்வு மீட்டமைக்கப்படுகிறது. காத்திருக்கவும்.',
+    'ඔබගේ සැසිය ප්‍රතිසාධනය කරමින් පවතී. රැඳී සිටින්න.',
+  ],
+  'Renewing your session. Please wait.': [
+    'உங்கள் அமர்வு புதுப்பிக்கப்படுகிறது. காத்திருக்கவும்.',
+    'ඔබගේ සැසිය අලුත් කරමින් පවතී. රැඳී සිටින්න.',
+  ],
+  'Your session has expired. Please sign in again.': [
+    'உங்கள் அமர்வு காலாவதியானது. மீண்டும் உள்நுழையவும்.',
+    'ඔබගේ සැසිය කල් ඉකුත් වී ඇත. නැවත පිවිසෙන්න.',
+  ],
+  'Session restoration is unavailable. Please sign in again.': [
+    'அமர்வை மீட்டமைக்க இயலவில்லை. மீண்டும் உள்நுழையவும்.',
+    'සැසිය ප්‍රතිසාධනය කළ නොහැක. නැවත පිවිසෙන්න.',
+  ],
+  'Signing out...': ['வெளியேறுகிறது...', 'පිටවෙමින්...'],
+  'Sign in to continue. Server session revocation has not been confirmed.': [
+    'தொடர உள்நுழையவும். சேவையக அமர்வு ரத்து உறுதிசெய்யப்படவில்லை.',
+    'ඉදිරියට යාමට පිවිසෙන්න. සේවාදායක සැසිය අවලංගු කිරීම තහවුරු වී නැත.',
+  ],
+  Approved: ['ஒப்புதல் பெற்றது', 'අනුමතයි'],
+  Rejected: ['நிராகரிக்கப்பட்டது', 'ප්‍රතික්ෂේපයි'],
+  Suspended: ['இடைநிறுத்தப்பட்டது', 'අත්හිටුවා ඇත'],
   'Complete requested corrections and confirm replacement uploads.': [
     'கோரப்பட்ட திருத்தங்களை முடித்து மாற்றுப் பதிவேற்றங்களை உறுதிப்படுத்தவும்.',
     'ඉල්ලා ඇති නිවැරදි කිරීම් සම්පූර්ණ කර ප්‍රතිස්ථාපන උඩුගත කිරීම් තහවුරු කරන්න.',
@@ -808,10 +829,11 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
     'ලිපිනය සම්පූර්ණ කිරීමට දිස්ත්‍රික්කය තෝරන්න.',
   ],
   Qualifications: ['தகைமைகள்', 'සුදුසුකම්'],
-  'Profile details remain in this tab. Identity files require reselection after refresh or leaving onboarding.': [
-    'சுயவிவர விவரங்கள் இந்தத் தாவலில் இருக்கும். பக்கத்தைப் புதுப்பித்தால் அல்லது பதிவிலிருந்து வெளியேறினால் அடையாளக் கோப்புகளை மீண்டும் தெரிவுசெய்ய வேண்டும்.',
-    'පැතිකඩ විස්තර මෙම ටැබයේ පවතී. පිටුව නැවුම් කළ පසු හෝ ලියාපදිංචියෙන් පිටවූ පසු හැඳුනුම් ලේඛන නැවත තෝරන්න.',
-  ],
+  'Profile details remain in this tab. Identity files require reselection after refresh or leaving onboarding.':
+    [
+      'சுயவிவர விவரங்கள் இந்தத் தாவலில் இருக்கும். பக்கத்தைப் புதுப்பித்தால் அல்லது பதிவிலிருந்து வெளியேறினால் அடையாளக் கோப்புகளை மீண்டும் தெரிவுசெய்ய வேண்டும்.',
+      'පැතිකඩ විස්තර මෙම ටැබයේ පවතී. පිටුව නැවුම් කළ පසු හෝ ලියාපදිංචියෙන් පිටවූ පසු හැඳුනුම් ලේඛන නැවත තෝරන්න.',
+    ],
   'Teaching Preferences': ['கற்பித்தல் விருப்பங்கள்', 'ඉගැන්වීම් මනාප'],
   'Teaching Grades': ['கற்பிக்கும் தரங்கள்', 'ඉගැන්වීම් ශ්‍රේණි'],
   'Select every grade you are qualified to teach.': [

@@ -133,8 +133,12 @@ export class TutorDraftService {
       const email = this.registration().email;
       untracked(() => this.identity.setOwner(email));
     });
-    if (this.photoAsset())
-      void this.assets.get(this.photoAsset()).then((asset) => this.photo.set(asset?.url ?? ''));
+    if (this.photoAsset()) {
+      const photoAsset = this.photoAsset();
+      void this.assets.get(photoAsset).then((asset) => {
+        if (this.photoAsset() === photoAsset) this.photo.set(asset?.url ?? '');
+      });
+    }
     effect(() => {
       const snapshot = Object.fromEntries(
         Object.entries(fields).map(([name, field]) => [name, field()]),

@@ -7,7 +7,14 @@ import { expect, it, vi } from 'vitest';
 import { SupportPageComponent } from './support.component';
 
 it('navigates settings, validates passwords, applies preferences and reviews a demo report', async () => {
-  const session = { clear: vi.fn() };
+  const clear = vi.fn();
+  const session = {
+    clear,
+    logout: vi.fn(() => {
+      clear();
+      return Promise.resolve();
+    }),
+  };
   TestBed.configureTestingModule({
     imports: [
       TranslocoTestingModule.forRoot({
@@ -27,6 +34,7 @@ it('navigates settings, validates passwords, applies preferences and reviews a d
       provideRouter([
         { path: 'teacher/settings', component: SupportPageComponent },
         { path: 'login', children: [] },
+        { path: 'teacher/portal', children: [] },
       ]),
 
       { provide: SessionService, useValue: session },
@@ -94,5 +102,5 @@ it('navigates settings, validates passwords, applies preferences and reviews a d
   dialog()!.querySelector('button')!.click();
   await harness.fixture.whenStable();
   expect(session.clear).toHaveBeenCalled();
-  expect(TestBed.inject(Router).url).toBe('/login');
+  expect(TestBed.inject(Router).url).toBe('/teacher/portal?step=sign-in');
 });

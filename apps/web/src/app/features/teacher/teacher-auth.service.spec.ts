@@ -55,6 +55,7 @@ describe('TeacherAuthService', () => {
     expect(mockSessionService.acceptBackendSession).toHaveBeenCalledWith({
       role: 'teacher',
       accessToken: 'valid-jwt-token',
+      identity: { id: 'u1', email: 'teacher@example.com' },
     });
     expect(service.isAuthenticating()).toBe(false);
     expect(service.authError()).toBeNull();

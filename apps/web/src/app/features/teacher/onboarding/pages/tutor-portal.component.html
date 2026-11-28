@@ -1,4 +1,5 @@
 <div class="access-screen" [class.otp-screen]="registrationStep() === 3">
+  <ur-teacher-session-notice />
   @if (!showingWelcome()) {
     <header class="portal-header">
       <a

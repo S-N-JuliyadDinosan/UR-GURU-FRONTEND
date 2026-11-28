@@ -1,7 +1,7 @@
 @if (message()) {
   <p role="status">{{ message() | tutorText }}</p>
 }
-@if (preview() !== 'teacher') {
+@if (!privateDraftAccess()) {
   <h1>{{ 'Assignments' | tutorText }}</h1>
   <p>{{ 'Live assignment data is currently unavailable.' | tutorText }}</p>
 } @else if (page() === 'create') {
@@ -55,8 +55,10 @@
       ></textarea>
     </label>
     <div class="actions">
-      <button [disabled]="!subjects().length">{{ 'Save Assignment' | tutorText }}</button
-      ><a routerLink="/teacher/assignments">{{ 'Cancel' | tutorText }}</a>
+      <button [disabled]="!subjects().length">{{ 'Save Assignment' | tutorText }}</button><a
+        routerLink="/teacher/assignments"
+        >{{ 'Cancel' | tutorText }}</a
+      >
     </div>
   </form>
 } @else if (page() === 'review') {
@@ -73,8 +75,8 @@
         <small>{{ 'Assignment draft' | tutorText }}</small>
         <h2>{{ assessment.title }}</h2>
         <div class="review-meta">
-          <span>{{ assessment.subject | tutorText }}</span
-          ><span>{{ 'Due' | tutorText }} {{ assessment.due | tutorText }}</span
+          <span>{{ assessment.subject | tutorText }}</span><span
+            >{{ 'Due' | tutorText }} {{ assessment.due | tutorText }}</span
           ><span>{{ assessment.marks | tutorText }} {{ 'marks' | tutorText }}</span>
         </div>
       </div>
@@ -144,27 +146,29 @@
             <p>{{ 'Add a file or written answer below to review locally.' | tutorText }}</p>
           </aside>
         }
-        <details class="local-submission">
-          <summary>{{ 'Add submission for local review' | tutorText }}</summary>
-          <p>
-            {{
-              'This adds work to your frontend workspace. It does not create a student enrollment or publish results.'
-                | tutorText
-            }}
-          </p>
-          <form class="fields" (submit)="addSubmission($event, submissionFile)">
-            <label>{{ 'Learner name' | tutorText }}<input name="learner" required /></label>
-            <label>{{ 'Written answer' | tutorText }}<textarea name="answer"></textarea></label>
-            <label class="file-box"
-              ><strong>{{ 'Choose submission file' | tutorText }}</strong
-              ><span>{{ 'PDF, JPG or PNG · up to 5 MB' | tutorText }}</span
-              ><input #submissionFile type="file" accept=".pdf,.jpg,.jpeg,.png"
-            /></label>
-            <button [disabled]="busy">
-              {{ (busy ? 'Saving…' : 'Add for review') | tutorText }}
-            </button>
-          </form>
-        </details>
+        @if (preview() === 'teacher') {
+          <details class="local-submission">
+            <summary>{{ 'Add submission for local review' | tutorText }}</summary>
+            <p>
+              {{
+                'This adds work to your frontend workspace. It does not create a student enrollment or publish results.'
+                  | tutorText
+              }}
+            </p>
+            <form class="fields" (submit)="addSubmission($event, submissionFile)">
+              <label>{{ 'Learner name' | tutorText }}<input name="learner" required /></label>
+              <label>{{ 'Written answer' | tutorText }}<textarea name="answer"></textarea></label>
+              <label class="file-box"
+                ><strong>{{ 'Choose submission file' | tutorText }}</strong
+                ><span>{{ 'PDF, JPG or PNG · up to 5 MB' | tutorText }}</span
+                ><input #submissionFile type="file" accept=".pdf,.jpg,.jpeg,.png"
+              /></label>
+              <button [disabled]="busy">
+                {{ (busy ? 'Saving…' : 'Add for review') | tutorText }}
+              </button>
+            </form>
+          </details>
+        }
       </section>
     </section>
   } @else {

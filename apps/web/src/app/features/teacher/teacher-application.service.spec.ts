@@ -315,7 +315,11 @@ describe('Teacher application security', () => {
     auth.login({ email: 'teacher@example.com', password: 'test-only' }).subscribe();
     TestBed.flushEffects();
     app.refresh();
-    session.acceptBackendSession({ role: 'teacher', accessToken: 'different-session' });
+    session.acceptBackendSession({
+      role: 'teacher',
+      accessToken: 'different-session',
+      identity: { id: 'other', email: 'other@example.com' },
+    });
     response.next(record('approved', { publicationEligible: true }));
     expect(app.snapshot()).toBeNull();
     expect(app.mayPublish()).toBe(false);
@@ -415,7 +419,11 @@ describe('Teacher application security', () => {
     app.refresh();
     app.refresh();
     expect(port.readCurrent).toHaveBeenCalledTimes(1);
-    session.acceptBackendSession({ role: 'teacher', accessToken: 'other-test-session' });
+    session.acceptBackendSession({
+      role: 'teacher',
+      accessToken: 'other-test-session',
+      identity: { id: 'teacher-1', email: 'teacher@example.com' },
+    });
     pending.next(record('approved', { publicationEligible: true }));
     pending.complete();
     expect(app.snapshot()).toBeNull();

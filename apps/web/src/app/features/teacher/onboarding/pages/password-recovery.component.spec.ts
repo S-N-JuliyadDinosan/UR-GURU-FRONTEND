@@ -243,7 +243,7 @@ describe('Teacher AUTH04 recovery', () => {
   it('keeps the signed-in teacher workspace protected', async () => {
     setup(false);
     await RouterTestingHarness.create('/teacher/dashboard');
-    expect(TestBed.inject(Router).url).toContain('/login');
+    expect(TestBed.inject(Router).url).toBe('/teacher/portal?step=sign-in');
   });
   it.each(['', 'short', 'lowercase1!', 'UPPERCASE1!', 'NoSymbol123', 'NoNumber!!'])(
     'rejects invalid reset password %s without HTTP',

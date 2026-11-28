@@ -8,7 +8,7 @@
   <h1>{{ 'Class Schedule' | tutorText }}</h1>
   <section class="dashboard-card" aria-labelledby="scheduled-classes">
     <h2 id="scheduled-classes">{{ 'Scheduled Classes' | tutorText }}</h2>
-    @if (previewRole() === 'teacher') {
+    @if (privateDraftAccess()) {
       <p>{{ 'Your saved class and batch drafts.' | tutorText }}</p>
       <ul class="schedule-list">
         @for (lesson of scheduled(); track lesson.title) {
@@ -122,7 +122,7 @@
     </section>
     <section class="dashboard-card">
       <h2>{{ 'Today’s Classes' | tutorText }}</h2>
-      @if (previewRole() === 'teacher') {
+      @if (privateDraftAccess()) {
         <ul class="schedule-list">
           @for (lesson of scheduled(); track lesson.title) {
             <li>

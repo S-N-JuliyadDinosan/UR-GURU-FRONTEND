@@ -1,4 +1,5 @@
 import { ApplicationStatusComponent } from '../../application-status.component';
+import { SessionNoticeComponent } from '../../session-notice.component';
 import { TeacherApplication } from '../../teacher-application.service';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { IdentityDocumentComponent } from '../../identity-document.component';
@@ -22,6 +23,7 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
     NgTemplateOutlet,
     IdentityDocumentComponent,
     ApplicationStatusComponent,
+    SessionNoticeComponent,
   ],
   templateUrl: './tutor-portal.component.html',
   styleUrl: './tutor-portal.component.css',

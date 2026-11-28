@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { roleGuard } from '@ur/core/guards/role.guard';
+import { teacherSessionGuard } from './features/teacher/teacher-session.guard';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
@@ -38,8 +39,8 @@ export const routes: Routes = [
   },
   {
     path: 'teacher',
-    canActivate: [roleGuard('teacher')],
-    canActivateChild: [roleGuard('teacher')],
+    canActivate: [teacherSessionGuard],
+    canActivateChild: [teacherSessionGuard],
     loadComponent: () =>
       import('./features/teacher/layout.component').then((m) => m.LayoutComponent),
     loadChildren: () => import('./features/teacher/teacher.routes').then((m) => m.routes),

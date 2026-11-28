@@ -28,6 +28,12 @@ export class DashboardPageComponent {
   protected readonly bell = Bell;
   protected readonly page = inject(ActivatedRoute).snapshot.data['page'];
   protected readonly previewRole = inject(SessionService).previewRole;
+  private readonly session = inject(SessionService);
+  protected readonly privateDraftAccess = computed(
+    () =>
+      this.previewRole() === 'teacher' ||
+      (!!this.session.current?.()?.identity && this.session.hasRole(['teacher'])),
+  );
   protected readonly data = inject(TutorActivity);
   protected readonly assignmentStore = inject(AssignmentStore);
   private readonly hour = new Date().getHours();

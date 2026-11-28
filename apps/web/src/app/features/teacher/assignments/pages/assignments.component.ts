@@ -41,6 +41,12 @@ export class AssignmentsPageComponent {
   private readonly router = inject(Router);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly preview = inject(SessionService).previewRole;
+  private readonly session = inject(SessionService);
+  protected readonly privateDraftAccess = computed(
+    () =>
+      this.preview() === 'teacher' ||
+      (!!this.session.current?.()?.identity && this.session.hasRole(['teacher'])),
+  );
   protected readonly page = computed(() => this.params().get('step'));
   protected readonly store = inject(AssignmentStore);
   private readonly files = inject(SessionAssets);
@@ -57,7 +63,7 @@ export class AssignmentsPageComponent {
 
   protected save(event: SubmitEvent): void {
     event.preventDefault();
-    if (this.preview() !== 'teacher') return;
+    if (!this.privateDraftAccess()) return;
     const data = new FormData(event.currentTarget as HTMLFormElement);
     const field = (name: string) => String(data.get(name) ?? '').trim();
     const draft = {

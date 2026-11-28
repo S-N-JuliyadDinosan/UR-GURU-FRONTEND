@@ -1,4 +1,4 @@
-import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EMPTY, Observable, catchError, defer, filter, finalize, tap, throwError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -97,6 +97,7 @@ export const teacherPasswordPattern =
 
 @Injectable({ providedIn: 'root' })
 export class TeacherAuthService {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly apiClient = inject(ApiClient);
   private readonly session = inject(SessionService);
   readonly recoveryAvailable = inject(TEACHER_RECOVERY_CONTRACT)?.confirmed === true;
@@ -141,7 +142,10 @@ export class TeacherAuthService {
         return EMPTY;
       }
       this.recoveryBusy.set(true);
+      const epoch = this.loginEpoch;
       return this.apiClient.post<PasswordRecoveryResponse>(endpoint, body).pipe(
+        takeUntilDestroyed(this.destroyRef),
+        filter(() => epoch === this.loginEpoch),
         tap((response) => {
           if (response?.success !== true) throw new Error('Unconfirmed recovery response');
           if (resetting) {
@@ -150,6 +154,7 @@ export class TeacherAuthService {
           } else this.recoveryMessage.set(recoveryConfirmation);
         }),
         catchError((error) => {
+          if (epoch !== this.loginEpoch) return EMPTY;
           // Never forward backend account-existence messages or token/password details.
           let message = 'The recovery request could not be confirmed. Please try again.';
           if (error instanceof HttpErrorResponse) {
@@ -174,7 +179,9 @@ export class TeacherAuthService {
           this.recoveryError.set(message);
           return throwError(() => new Error(message));
         }),
-        finalize(() => this.recoveryBusy.set(false)),
+        finalize(() => {
+          if (epoch === this.loginEpoch) this.recoveryBusy.set(false);
+        }),
       );
     });
   }
@@ -198,8 +205,13 @@ export class TeacherAuthService {
   private identitySession: Session | null = null;
   readonly verificationRevision = signal(0);
   readonly authenticatedTeacher = computed(() =>
-    this.session.current?.() === this.identitySession ? this.teacherIdentity() : null,
+    this.session.current?.()?.role === 'teacher' && this.session.current()?.identity
+      ? this.session.current()!.identity!
+      : this.session.current?.() === this.identitySession
+        ? this.teacherIdentity()
+        : null,
   );
+  private loginEpoch = 0;
   private generation = 0;
   private email = '';
   private resendAvailableAt = 0;
@@ -210,6 +222,12 @@ export class TeacherAuthService {
     inject(SessionLifecycle)
       .ended.pipe(takeUntilDestroyed())
       .subscribe(() => {
+        this.loginEpoch++;
+        this.isAuthenticating.set(false);
+        this.isRegistering.set(false);
+        this.authError.set(null);
+        this.registerError.set(null);
+        this.recoveryBusy.set(false);
         this.teacherIdentity.set(null);
         this.identitySession = null;
         this.resetVerificationState();
@@ -228,44 +246,72 @@ export class TeacherAuthService {
     );
   }
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    this.teacherIdentity.set(null);
-    this.identitySession = null;
-    this.resetVerificationState();
-    this.isAuthenticating.set(true);
-    this.authError.set(null);
+    return defer(() => {
+      if (this.isAuthenticating()) return EMPTY;
+      this.session.clear?.();
+      const epoch = ++this.loginEpoch;
+      const previousSession = this.session.current?.() ?? null;
+      this.teacherIdentity.set(null);
+      this.identitySession = null;
+      this.resetVerificationState();
+      this.isAuthenticating.set(true);
+      this.authError.set(null);
 
-    return this.apiClient.post<LoginResponse>('/auth/login', credentials).pipe(
-      tap((response) => {
-        this.isAuthenticating.set(false);
-        if (!response?.accessToken) {
-          throw new Error('Authentication response is missing an access token');
-        }
-        if (response.user?.role !== 'teacher') {
-          throw new Error('Unauthorized role: This portal is reserved for teachers');
-        }
-        const session: Session = {
-          role: 'teacher',
-          accessToken: response.accessToken,
-        };
-        this.session.acceptBackendSession(session);
-        if (
-          response.user.id?.trim() &&
-          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(response.user.email ?? '')
-        ) {
-          this.identitySession = session;
-          this.teacherIdentity.set({
-            id: response.user.id,
-            email: response.user.email.trim().toLowerCase(),
-          });
-        }
-      }),
-      catchError((error: unknown) => {
-        this.isAuthenticating.set(false);
-        const mapped = this.mapError(error, 'login');
-        this.authError.set(mapped);
-        return throwError(() => new Error(mapped));
-      }),
-    );
+      return this.apiClient.post<LoginResponse>('/auth/login', credentials).pipe(
+        takeUntilDestroyed(this.destroyRef),
+        filter(
+          () => epoch === this.loginEpoch && (this.session.current?.() ?? null) === previousSession,
+        ),
+        tap((response) => {
+          this.isAuthenticating.set(false);
+          if (
+            typeof response?.accessToken !== 'string' ||
+            !response.accessToken.trim() ||
+            /[\s\u0000-\u001f\u007f]/.test(response.accessToken)
+          ) {
+            throw new Error('Authentication response is missing an access token');
+          }
+          if (response.user?.role !== 'teacher') {
+            throw new Error('Unauthorized role: This portal is reserved for teachers');
+          }
+          if (
+            typeof response.user.id !== 'string' ||
+            !response.user.id.trim() ||
+            typeof response.user.email !== 'string' ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(response.user.email) ||
+            response.user.email.trim().toLowerCase() !== credentials.email.trim().toLowerCase()
+          )
+            throw new Error('Invalid authentication identity');
+          const session: Session = {
+            role: 'teacher',
+            accessToken: response.accessToken,
+            identity: { id: response.user.id, email: response.user.email.trim().toLowerCase() },
+          };
+          this.session.acceptBackendSession(session);
+          if (
+            response.user.id?.trim() &&
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(response.user.email ?? '')
+          ) {
+            this.identitySession = session;
+            this.teacherIdentity.set({
+              id: response.user.id,
+              email: response.user.email.trim().toLowerCase(),
+            });
+          }
+        }),
+        catchError((error: unknown) => {
+          if (epoch !== this.loginEpoch || (this.session.current?.() ?? null) !== previousSession)
+            return EMPTY;
+          this.isAuthenticating.set(false);
+          const mapped = this.mapError(error, 'login');
+          this.authError.set(mapped);
+          return throwError(() => new Error(mapped));
+        }),
+        finalize(() => {
+          if (epoch === this.loginEpoch) this.isAuthenticating.set(false);
+        }),
+      );
+    });
   }
 
   registerTeacher(data: TeacherRegisterRequest): Observable<TeacherRegisterResponse> {
@@ -273,12 +319,16 @@ export class TeacherAuthService {
     this.setVerificationEmail(data.email);
     this.isRegistering.set(true);
     this.registerError.set(null);
+    const generation = this.generation;
 
     return this.apiClient.post<TeacherRegisterResponse>('/auth/register/teacher', data).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      filter(() => generation === this.generation),
       tap(() => {
         this.isRegistering.set(false);
       }),
       catchError((error: unknown) => {
+        if (generation !== this.generation) return EMPTY;
         this.isRegistering.set(false);
         const mapped = this.mapError(error, 'registration');
         this.registerError.set(mapped);

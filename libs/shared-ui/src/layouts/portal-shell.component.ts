@@ -88,6 +88,14 @@ export class PortalShellComponent {
     }
   }
   leave() {
+    if (this.basePath() === '/teacher') {
+      void this.session.logout();
+      void this.router.navigate(['/teacher/portal'], {
+        queryParams: { step: 'sign-in' },
+        replaceUrl: true,
+      });
+      return;
+    }
     this.session.clear();
     void this.router.navigate(['/login']);
   }

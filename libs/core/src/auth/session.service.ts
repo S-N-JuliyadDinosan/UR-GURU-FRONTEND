@@ -1,33 +1,240 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { APP_SETTINGS } from '../config/app-settings';
 import { PortalRole, Session } from '@ur/models/session';
 import { SessionLifecycle } from './session-lifecycle';
-@Injectable({providedIn:'root'})
-export class SessionService {
+import { TEACHER_SESSION_PORT } from './teacher-session-port';
+
+export type SessionState =
+  | 'initializing'
+  | 'unauthenticated'
+  | 'authenticated'
+  | 'refreshing'
+  | 'expired'
+  | 'unavailable'
+  | 'logging-out';
+export function validTeacherSession(value: Session | null): value is Session {
+  return (
+    !!value &&
+    value.role === 'teacher' &&
+    typeof value.accessToken === 'string' &&
+    !!value.accessToken.trim() &&
+    !/[\s\u0000-\u001f\u007f]/.test(value.accessToken) &&
+    typeof value.identity?.id === 'string' &&
+    !!value.identity.id.trim() &&
+    typeof value.identity.email === 'string' &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.identity.email) &&
+    (value.expiresAt === undefined ||
+      (Number.isFinite(value.expiresAt) && value.expiresAt > Date.now()))
+  );
+}
+@Injectable({ providedIn: 'root' })
+export class SessionService implements OnDestroy {
   readonly ended = inject(SessionLifecycle).ended;
   private readonly settings = inject(APP_SETTINGS);
+  private readonly port = inject(TEACHER_SESSION_PORT);
   private readonly session = signal<Session | null>(null);
   private readonly preview = signal<PortalRole | null>(null);
   readonly current = this.session.asReadonly();
   readonly previewRole = this.preview.asReadonly();
+  readonly state = signal<SessionState>('unauthenticated');
+  readonly revocation = signal<'not-requested' | 'unconfirmed' | 'confirmed'>('not-requested');
+  readonly renewalAvailable = !!this.port;
+  private epoch = 0;
+  private initialization?: Promise<void>;
+  private renewal?: Promise<boolean>;
+  private logoutRequest?: Promise<void>;
+  private expiryTimer?: ReturnType<typeof setTimeout>;
   constructor() {
     if (!this.settings.production && this.settings.previewEnabled) {
-      try { if (sessionStorage.getItem('ur-guru.teacher-preview-session') === 'teacher') this.preview.set('teacher'); } catch { /* Storage is optional. */ }
+      try {
+        if (sessionStorage.getItem('ur-guru.teacher-preview-session') === 'teacher')
+          this.preview.set('teacher');
+      } catch {
+        /* Optional storage. */
+      }
     }
   }
-  enterPreview(role: PortalRole): void { if (!this.settings.production && this.settings.previewEnabled) {
-    this.session.set(null); this.preview.set(role);
-    try { if (role === 'teacher') sessionStorage.setItem('ur-guru.teacher-preview-session', role); else sessionStorage.removeItem('ur-guru.teacher-preview-session'); } catch { /* Storage is optional. */ }
-  } }
-  // Call ONLY after mapping the actual authenticated backend response.
-  acceptBackendSession(session: Session): void { if (!session.accessToken.trim()) throw new Error('Missing access token'); this.preview.set(null); this.session.set(session); }
+  initialize(): Promise<void> {
+    if (this.current()) return Promise.resolve();
+    if (this.initialization) return this.initialization;
+    const epoch = this.epoch;
+    this.state.set('initializing');
+    this.initialization = (async () => {
+      if (!this.port) {
+        this.state.set('unavailable');
+        return;
+      }
+      try {
+        const restored = await this.port.restore();
+        if (epoch !== this.epoch) return;
+        if (!restored) {
+          this.state.set('unauthenticated');
+          return;
+        }
+        if (!validTeacherSession(restored)) throw new Error('Invalid session');
+        this.acceptBackendSession(restored);
+      } catch {
+        if (epoch === this.epoch) {
+          this.clear();
+          this.state.set('unavailable');
+        }
+      }
+    })();
+    return this.initialization;
+  }
+  enterPreview(role: PortalRole): void {
+    if (this.settings.production || !this.settings.previewEnabled) return;
+    this.clear();
+    this.preview.set(role);
+    try {
+      if (role === 'teacher') sessionStorage.setItem('ur-guru.teacher-preview-session', role);
+    } catch {
+      /* Optional storage. */
+    }
+  }
+  // Only confirmed backend mappings may call this; role/storage flags are never proof.
+  acceptBackendSession(session: Session): void {
+    if (
+      typeof session?.accessToken !== 'string' ||
+      !session.accessToken.trim() ||
+      (session.role === 'teacher' && !validTeacherSession(session))
+    )
+      throw new Error('Invalid session');
+    if (
+      session.role === 'teacher' ||
+      this.current()?.role === 'teacher' ||
+      this.previewRole() === 'teacher'
+    )
+      this.clear();
+    else {
+      this.epoch++;
+      clearTimeout(this.expiryTimer);
+    }
+    this.preview.set(null);
+    this.session.set(session);
+    this.state.set('authenticated');
+    this.armExpiry(session);
+  }
+  private armExpiry(session: Session): void {
+    if (session.expiresAt === undefined) return;
+    const remaining = session.expiresAt - Date.now();
+    if (remaining <= 0) {
+      this.expire(session);
+      return;
+    }
+    // Browser timer maximum only, not an invented session lifetime.
+    this.expiryTimer = setTimeout(
+      () => {
+        if (this.current() !== session) return;
+        if (session.expiresAt! > Date.now()) this.armExpiry(session);
+        else this.expire(session);
+      },
+      Math.min(remaining, 2147483647),
+    );
+  }
+  refresh(): Promise<boolean> {
+    if (this.renewal) return this.renewal;
+    const previous = this.current(),
+      epoch = this.epoch;
+    if (!this.port || !previous || previous.role !== 'teacher') return Promise.resolve(false);
+    this.state.set('refreshing');
+    const operation = (async () => {
+      try {
+        const next = await this.port!.refresh(previous);
+        if (epoch !== this.epoch || this.current() !== previous) return false;
+        if (
+          !validTeacherSession(next) ||
+          next.identity!.id !== previous.identity?.id ||
+          next.identity!.email.toLowerCase() !== previous.identity?.email.toLowerCase()
+        )
+          throw new Error('Invalid renewal');
+        clearTimeout(this.expiryTimer);
+        this.session.set(next);
+        this.state.set('authenticated');
+        this.armExpiry(next);
+        return true;
+      } catch {
+        if (epoch === this.epoch) this.expire(previous);
+        return false;
+      }
+    })();
+    this.renewal = operation;
+    void operation.finally(() => {
+      if (this.renewal === operation) this.renewal = undefined;
+    });
+    return operation;
+  }
+  expire(expected: Session): void {
+    if (this.current() !== expected) return;
+    this.clear();
+    this.state.set('expired');
+  }
+  logout(): Promise<void> {
+    if (this.logoutRequest) return this.logoutRequest;
+    const previous = this.current();
+    this.clear();
+    const epoch = this.epoch;
+    this.revocation.set('unconfirmed');
+    this.state.set('logging-out');
+    const operation = (async () => {
+      let confirmed = false;
+      try {
+        if (previous?.role === 'teacher' && this.port) {
+          await this.port.revoke(previous);
+          confirmed = true;
+        }
+      } catch {
+        /* Local sign-out complete; server revocation unconfirmed. */
+      }
+      if (epoch === this.epoch) {
+        this.revocation.set(confirmed ? 'confirmed' : 'unconfirmed');
+        this.state.set('unauthenticated');
+      }
+    })();
+    this.logoutRequest = operation;
+    void operation.finally(() => {
+      if (this.logoutRequest === operation) this.logoutRequest = undefined;
+    });
+    return operation;
+  }
   clear(): void {
-    this.session.set(null); this.preview.set(null);
-    try { sessionStorage.removeItem('ur-guru.teacher-preview-session'); sessionStorage.removeItem('ur-guru.tutor-session.v1'); } catch { /* Clear memory regardless. */ }
+    this.epoch++;
+    clearTimeout(this.expiryTimer);
+    this.renewal = undefined;
+    this.logoutRequest = undefined;
+    this.session.set(null);
+    this.preview.set(null);
+    this.state.set('unauthenticated');
+    this.revocation.set('not-requested');
+    try {
+      sessionStorage.removeItem('ur-guru.teacher-preview-session');
+      sessionStorage.removeItem('ur-guru.tutor-session.v1');
+      sessionStorage.removeItem('ur-guru.tutor-assets-session');
+      for (const key of Object.keys(sessionStorage).filter((key) =>
+        key.startsWith('ur-guru.tutor-state.'),
+      ))
+        sessionStorage.removeItem(key);
+      for (const key of Object.keys(localStorage).filter((key) =>
+        key.startsWith('ur-guru.teacher-preview.'),
+      ))
+        localStorage.removeItem(key);
+    } catch {
+      /* Clear memory regardless. */
+    }
     this.ended.next();
   }
   hasRole(roles: readonly PortalRole[]): boolean {
-    const role = this.session()?.role ?? (!this.settings.production && this.settings.previewEnabled ? this.preview() : null);
+    const session = this.current();
+    if (session?.role === 'teacher' && !validTeacherSession(session)) {
+      return false;
+    }
+    const role =
+      session?.role ??
+      (!this.settings.production && this.settings.previewEnabled ? this.preview() : null);
     return role !== null && roles.includes(role);
+  }
+  ngOnDestroy(): void {
+    clearTimeout(this.expiryTimer);
+    this.epoch++;
   }
 }
