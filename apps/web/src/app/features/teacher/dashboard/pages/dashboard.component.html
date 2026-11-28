@@ -1,3 +1,22 @@
+@if (account.dashboardBusy() || account.profileBusy()) {
+  <p role="status">{{ 'Loading account information...' | tutorText }}</p>
+}
+@if (account.dashboardError()) {
+  <p role="alert">{{ account.dashboardError() | tutorText }}</p>
+}
+@if (!account.dashboardAvailable) {
+  <p class="data-notice">
+    {{ 'Live dashboard data is unavailable. Private drafts are shown separately.' | tutorText }}
+  </p>
+}
+<button
+  class="dashboard-link"
+  type="button"
+  [disabled]="!account.dashboardAvailable || account.dashboardBusy() || !account.identity()"
+  (click)="account.refreshDashboard()"
+>
+  {{ 'Refresh dashboard' | tutorText }}
+</button>
 @if (page === 'schedule') {
   <a
     class="tutor-back-icon"
@@ -8,7 +27,27 @@
   <h1>{{ 'Class Schedule' | tutorText }}</h1>
   <section class="dashboard-card" aria-labelledby="scheduled-classes">
     <h2 id="scheduled-classes">{{ 'Scheduled Classes' | tutorText }}</h2>
-    @if (privateDraftAccess()) {
+    @if (account.dashboard()?.sessions) {
+      <ul class="schedule-list">
+        @for (lesson of account.upcoming(); track lesson.reference) {
+          <li>
+            <div>
+              <h3>{{ lesson.title }}</h3>
+              <p>
+                {{ formatLesson(lesson) }} · {{ lesson.timezone }} · {{ lesson.durationMinutes }}
+                {{ 'minutes' | tutorText }}
+              </p>
+            </div>
+          </li>
+        } @empty {
+          <li>{{ 'No confirmed upcoming classes.' | tutorText }}</li>
+        }
+      </ul>
+    } @else {
+      <p>{{ 'Class schedule data is currently unavailable.' | tutorText }}</p>
+    }
+    @if (account.canEditLocal()) {
+      <h2>{{ 'Private schedule drafts' | tutorText }}</h2>
       <p>{{ 'Your saved class and batch drafts.' | tutorText }}</p>
       <ul class="schedule-list">
         @for (lesson of scheduled(); track lesson.title) {
@@ -18,8 +57,12 @@
               <h3>{{ lesson.title }}</h3>
               <p>
                 {{ lesson.date | tutorText }} · {{ lesson.time | tutorText }} ·
-                {{ lesson.minutes | tutorText }} {{ 'minutes ·' | tutorText }}
-                {{ lesson.students | tutorText }} {{ 'students' | tutorText }}
+                {{
+                  lesson.minutes === null
+                    ? ('Duration unavailable' | tutorText)
+                    : lesson.minutes + ' ' + ('minutes' | tutorText)
+                }}
+                · {{ 'Timezone not confirmed' | tutorText }}
               </p>
             </div>
             <span class="schedule-status">{{ lesson.status | tutorText }}</span>
@@ -70,7 +113,8 @@
     <div>
       <strong class="welcome-label">{{ 'Welcome back, tutor' | tutorText }}</strong>
       <h2 id="welcome-heading">
-        {{ greeting | tutorText }}, {{ tutor.profile().name || ('Tutor' | tutorText) }}! 👋
+        {{ greeting() | tutorText }}, {{ account.profile()?.displayName || ('Tutor' | tutorText) }}!
+        👋
       </h2>
       <p role="status">{{ application.label() | tutorText }}</p>
       <p>{{ application.guidance() | tutorText }}</p>
@@ -81,6 +125,14 @@
       >
         {{ 'View Verification Status' | tutorText }}
       </a>
+      @if (application.canCorrect()) {
+        <a
+          class="dashboard-link"
+          routerLink="/teacher/portal"
+          [queryParams]="{ step: 'review-application' }"
+          >{{ 'Review requested corrections' | tutorText }}</a
+        >
+      }
     </div>
     <span class="hero-cap" aria-hidden="true">🎓</span>
   </section>
@@ -94,8 +146,8 @@
             ><lucide-icon [img]="metric.icon" [size]="19"></lucide-icon
           ></span>
           <h3>{{ metric.label | tutorText }}</h3>
-          <strong>{{ (previewRole() === 'teacher' ? metric.value : '—') | tutorText }}</strong>
-          @if (previewRole() === 'teacher') {
+          <strong>{{ metric.value | tutorText }}</strong>
+          @if (metric.description) {
             <p>{{ metric.description | tutorText }}</p>
           }
         </article>
@@ -106,7 +158,7 @@
   <div class="dashboard-columns">
     <section class="dashboard-card">
       <h2>{{ 'My Subjects' | tutorText }}</h2>
-      @if (tutor.subjectDraft(); as draft) {
+      @if (account.canEditLocal() && tutor.subjectDraft(); as draft) {
         <p>
           <strong>{{ draft.title }}</strong> {{ '· Draft' | tutorText }}<br />{{
             draft.date | tutorText
@@ -121,15 +173,16 @@
       }}</a>
     </section>
     <section class="dashboard-card">
-      <h2>{{ 'Today’s Classes' | tutorText }}</h2>
-      @if (privateDraftAccess()) {
+      <h2>{{ 'Upcoming Classes' | tutorText }}</h2>
+      @if (account.dashboard()?.sessions) {
         <ul class="schedule-list">
-          @for (lesson of scheduled(); track lesson.title) {
+          @for (lesson of account.upcoming().slice(0, 3); track lesson.reference) {
             <li>
-              <strong>{{ lesson.time | tutorText }}</strong> {{ lesson.title }}
+              <strong>{{ lesson.title }}</strong> {{ formatLesson(lesson) }} ·
+              {{ lesson.timezone }} · {{ lesson.durationMinutes }} {{ 'minutes' | tutorText }}
             </li>
           } @empty {
-            <li>{{ 'No classes today.' | tutorText }}</li>
+            <li>{{ 'No confirmed upcoming classes.' | tutorText }}</li>
           }
         </ul>
       } @else {
@@ -156,7 +209,7 @@
           <div>
             <h3>{{ item.title | tutorText }}</h3>
             <small>{{
-              (item.route === '/teacher/assignments'
+              (account.preview() && item.route === '/teacher/assignments'
                 ? assignmentStore.pending() + ' awaiting review'
                 : item.detail
               ) | tutorText
@@ -176,13 +229,16 @@
       <div class="earnings-total">
         <div>
           <small>{{ 'Gross earnings' | tutorText }}</small><strong>{{
-            (previewRole() === 'teacher' ? 'LKR ' + data.gross().toLocaleString() : '—') | tutorText
+            metrics()[3].value | tutorText
           }}</strong>
         </div>
-        @if (previewRole() === 'teacher') {
-          <span>{{ '15% platform commission' | tutorText }}</span>
+        @if (account.preview()) {
+          <span>{{ 'Development preview data' | tutorText }}</span>
         }
       </div>
+      @if (!account.preview() && !account.dashboard()?.earnings) {
+        <p>{{ 'Earnings unavailable. No confirmed amount has been received.' | tutorText }}</p>
+      }
       <div class="activity-row">
         <span class="picture-icon" aria-hidden="true">💳</span>
         <div>

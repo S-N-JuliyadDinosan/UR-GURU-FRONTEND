@@ -2,6 +2,8 @@ import { Injectable, computed, inject } from '@angular/core';
 import { TutorSessionState } from './session-state.service';
 import { TutorDraftService } from './tutor-draft.service';
 import type { Batch } from './workspace';
+import { TeacherClock } from './teacher-clock.service';
+import { validLocalDate } from './teacher-account.model';
 
 export interface TutorStudent {
   id: string;
@@ -21,6 +23,7 @@ export interface TutorTransaction {
 }
 @Injectable({ providedIn: 'root' })
 export class TutorActivity {
+  private readonly clock = inject(TeacherClock);
   private readonly state = inject(TutorSessionState);
   private readonly tutor = inject(TutorDraftService);
   private readonly batches = this.state.field<Batch[]>('batches', []);
@@ -41,6 +44,7 @@ export class TutorActivity {
     ),
   );
   readonly gross = computed(() => this.payments().reduce((total, row) => total + row.gross, 0));
+  // Existing local preview calculation only. Real dashboard finance never consumes these values.
   readonly commissionPercent = 15;
   readonly commission = computed(() => (this.gross() * this.commissionPercent) / 100);
   readonly pendingPayout = computed(() =>
@@ -61,7 +65,7 @@ export class TutorActivity {
               date: draft.date,
               time: draft.time,
               minutes: draft.duration,
-              students: 0,
+              students: null,
               status: 'Draft',
             },
           ]
@@ -75,19 +79,28 @@ export class TutorActivity {
           subject: row.subject,
           date: row.date,
           time: row.time,
-          minutes: 60,
-          students: 0,
+          minutes: null,
+          students: null,
           status: 'Draft',
         })),
-    ].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    ]
+      .filter(
+        (row) =>
+          validLocalDate(row.date, row.time) &&
+          (row.minutes === null || (Number.isFinite(row.minutes) && row.minutes > 0)),
+      )
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   });
   readonly today = computed(() => {
-    const now = new Date();
-    const day = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, '0'),
-      String(now.getDate()).padStart(2, '0'),
-    ].join('-');
+    // Private-draft calendar only. Drafts have no authoritative timezone or publication status.
+    const parts = new Intl.DateTimeFormat('en', {
+      timeZone: 'Asia/Colombo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(this.clock.now());
+    const part = (type: string) => parts.find((p) => p.type === type)?.value;
+    const day = `${part('year')}-${part('month')}-${part('day')}`;
     return this.schedule().filter((row) => row.date === day);
   });
 }

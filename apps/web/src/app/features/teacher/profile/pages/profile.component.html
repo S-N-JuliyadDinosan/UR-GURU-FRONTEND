@@ -5,108 +5,223 @@
   [title]="'Back to dashboard' | tutorText"
 ></a>
 <h1>{{ 'Tutor Profile' | tutorText }}</h1>
-<p role="status">{{ 'Public profile publication requires separate authorization.' | tutorText }}</p>
-<section class="profile-card" aria-labelledby="profile-name">
+<p class="profile-notice">
+  {{ 'Public profile publication requires separate authorization.' | tutorText }}
+</p>
+@if (account.profileBusy()) {
+  <p role="status">{{ 'Loading account information...' | tutorText }}</p>
+}
+@if (account.profileError()) {
+  <p role="alert">{{ account.profileError() | tutorText }}</p>
+}
+@if (!account.profileAvailable) {
+  <p class="profile-notice">
+    {{
+      'Saved profile integration is unavailable. You can edit a private local draft.' | tutorText
+    }}
+  </p>
+}
+<button
+  type="button"
+  [disabled]="!account.profileAvailable || account.profileBusy() || !account.identity() || dirty()"
+  (click)="account.refreshProfile()"
+>
+  {{ 'Refresh profile' | tutorText }}
+</button>
+<section
+  class="profile-card"
+  aria-labelledby="profile-name"
+  [attr.aria-busy]="account.profileBusy()"
+>
   <header>
     <div class="portrait">
-      @if (draft.photo()) {
-        <img [src]="draft.photo()" alt="Tutor portrait" />
+      @if (photo.url()) {
+        <img
+          [src]="photo.url()"
+          [alt]="'Local profile photo preview' | tutorText"
+          (error)="photo.imageFailed()"
+        />
       } @else {
-        <span class="avatar" aria-hidden="true">{{ initials() || 'T' | tutorText }}</span>
+        <span class="avatar" aria-hidden="true">{{ initials() || 'T' }}</span>
       }
       <label class="add-photo" [title]="'Add or replace profile photo' | tutorText"
-        >+<input
+        >+
+        <input
           type="file"
           [aria-label]="'Add or replace profile photo' | tutorText"
           accept="image/jpeg,image/png,image/webp"
-          #photo
-          (change)="choosePhoto(photo)"
-      /></label>
+          #photoPicker
+          [disabled]="!account.canEditLocal() || photo.checking() || account.profileBusy()"
+          (change)="choosePhoto(photoPicker)"
+        />
+      </label>
     </div>
     <div class="ratings">
-      <span aria-hidden="true">☆☆☆☆☆</span><small>{{ 'No ratings yet' | tutorText }}</small>
+      <span aria-hidden="true">☆☆☆☆☆</span><small>{{ 'Ratings unavailable' | tutorText }}</small>
     </div>
   </header>
   <div class="profile-heading">
     <div class="identity">
-      <h2 id="profile-name">{{ draft.profile().name || ('Your teaching profile' | tutorText) }}</h2>
-      @if (draft.profile().district) {
-        <p>{{ draft.profile().district | tutorText }}{{ ', Sri Lanka' | tutorText }}</p>
-      }
+      <span class="source-label">{{
+        (account.profile() ? 'Confirmed private profile' : 'Private local draft') | tutorText
+      }}</span>
+      <h2 id="profile-name">{{ view().displayName || ('Your teaching profile' | tutorText) }}</h2>
+      <p>{{ account.identity()?.email || ('No authenticated account' | tutorText) }}</p>
     </div>
-    @if (!editing) {
-      <button type="button" (click)="beginEdit()">{{ 'Edit profile' | tutorText }}</button>
+    @if (!editorCurrent()) {
+      <button
+        type="button"
+        [disabled]="!account.canEditLocal() || account.profileBusy()"
+        (click)="beginEdit()"
+      >
+        {{ 'Edit profile' | tutorText }}
+      </button>
     }
   </div>
-  @if (photoError) {
-    <p role="alert">{{ photoError | tutorText }}</p>
-  }
-  @if (editing) {
-    <form ngNativeValidate (ngSubmit)="save()">
+  <div class="photo-guidance">
+    <p>{{ 'Photos are local previews only. No photo is uploaded or published.' | tutorText }}</p>
+    <small>{{ 'Local preview limit: JPG, PNG or WebP up to 5 MB.' | tutorText }}</small>
+    @if (photo.url()) {
+      <button type="button" (click)="removePhoto()">{{ 'Remove photo' | tutorText }}</button>
+    }
+    @if (photo.checking()) {
+      <p role="status">{{ 'Checking photo...' | tutorText }}</p>
+    }
+    @if (photo.error()) {
+      <p role="alert">{{ photo.error() | tutorText }}</p>
+    }
+  </div>
+  @if (editorCurrent()) {
+    <form ngNativeValidate (ngSubmit)="saveLocal()">
+      <h3>{{ 'Edit private profile draft' | tutorText }}</h3>
+      <p>
+        {{
+          'Only display name and biography are editable here. Contact and academic changes require the approved workflow.'
+            | tutorText
+        }}
+      </p>
       <label
         >{{ 'Display name' | tutorText
-        }}<input name="name" autocomplete="name" required pattern=".*\S.*" [(ngModel)]="name"
+        }}<input
+          name="name"
+          autocomplete="name"
+          required
+          pattern=".*\S.*"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)"
+          [disabled]="account.profileBusy()"
       /></label>
       <label
         >{{ 'Teaching biography' | tutorText
-        }}<textarea rows="4" name="bio" [(ngModel)]="bio"></textarea>
+        }}<textarea
+          rows="4"
+          name="bio"
+          [ngModel]="bio()"
+          (ngModelChange)="bio.set($event)"
+          [disabled]="account.profileBusy()"
+        ></textarea>
       </label>
-      <button type="submit">{{ 'Save profile' | tutorText }}</button><button
-        type="button"
-        (click)="editing = false"
-      >
-        {{ 'Cancel' | tutorText }}
-      </button>
+      @if (dirty()) {
+        <p role="status">{{ 'You have unsaved changes.' | tutorText }}</p>
+      }
+      @if (error()) {
+        <p role="alert">{{ error() | tutorText }}</p>
+      }
+      <div class="profile-actions">
+        <button type="submit" [disabled]="!dirty() || photo.checking() || account.profileBusy()">
+          {{ 'Save local draft' | tutorText }}
+        </button>
+        <button type="button" [disabled]="!canSaveServer()" (click)="saveServer()">
+          {{ 'Save Changes' | tutorText }}
+        </button>
+        <button type="button" [disabled]="account.profileBusy()" (click)="cancel()">
+          {{ 'Cancel' | tutorText }}
+        </button>
+      </div>
+      @if (!account.profileAvailable) {
+        <p>
+          {{ 'Server save is disabled until the profile update contract is approved.' | tutorText }}
+        </p>
+      }
+      @if (photo.changed()) {
+        <p>
+          {{
+            'Photo upload is unavailable. Save a local draft or cancel the photo change.'
+              | tutorText
+          }}
+        </p>
+      }
     </form>
   }
   <div class="details">
     <section>
       <h3>{{ 'Teaching biography' | tutorText }}</h3>
-      <p class="bio">
-        {{
-          draft.profile().bio ||
-            ('Add a biography to introduce your teaching experience.' | tutorText)
-        }}
-      </p>
+      <p class="bio">{{ view().bio || ('Not provided' | tutorText) }}</p>
     </section>
-    @if (draft.preferences().qualification) {
-      <section>
-        <h3>{{ 'Teacher qualifications' | tutorText }}</h3>
-        <strong>{{ draft.preferences().qualification | tutorText }}</strong>
-      </section>
-    }
-    @if (draft.preferences().medium) {
-      <section>
-        <h3>{{ 'Teaching language' | tutorText }}</h3>
-        <p>{{ draft.preferences().medium | tutorText }}</p>
-      </section>
-    }
+    <section>
+      <h3>{{ 'Phone number' | tutorText }}</h3>
+      <p>{{ view().phone || ('Not provided' | tutorText) }}</p>
+      <small>{{ 'Contact changes require verification.' | tutorText }}</small>
+    </section>
+    <section>
+      <h3>{{ 'Teacher qualifications' | tutorText }}</h3>
+      <p>{{ view().qualification || ('Not provided' | tutorText) }}</p>
+    </section>
+    <section>
+      <h3>{{ 'Years of Teaching Experience' | tutorText }}</h3>
+      <p>{{ view().experience || ('Not provided' | tutorText) }}</p>
+    </section>
+    <section>
+      <h3>{{ 'Teaching language' | tutorText }}</h3>
+      <ul>
+        @for (medium of view().media; track medium) {
+          <li>{{ medium | tutorText }}</li>
+        } @empty {
+          <li>{{ 'Not provided' | tutorText }}</li>
+        }
+      </ul>
+    </section>
     <section>
       <h3>{{ 'Teaching subjects' | tutorText }}</h3>
-      @if (draft.subjects().length) {
-        <ul>
-          @for (subject of draft.subjects(); track subject) {
-            <li>{{ subject | tutorText }}</li>
-          }
-        </ul>
-      } @else {
-        <p>{{ 'No subjects selected during registration.' | tutorText }}</p>
-      }
+      <ul>
+        @for (subject of view().subjects; track subject) {
+          <li>{{ subject | tutorText }}</li>
+        } @empty {
+          <li>{{ 'Not provided' | tutorText }}</li>
+        }
+      </ul>
     </section>
-    @if (draft.profile().street) {
-      <section>
-        <h3>{{ 'Registered address' | tutorText }}</h3>
-        <p>
-          {{ draft.profile().street }}
-          @if (draft.profile().district) {
-            , {{ draft.profile().district | tutorText }}
-          }
-          {{ ', Sri Lanka' | tutorText }}
-        </p>
-      </section>
-    }
+    <section>
+      <h3>{{ 'Application status' | tutorText }}</h3>
+      <p role="status">{{ application.label() | tutorText }}</p>
+      <p>{{ application.guidance() | tutorText }}</p>
+      <a class="action" routerLink="/teacher/verification">{{
+        'View Verification Status' | tutorText
+      }}</a>
+    </section>
   </div>
 </section>
-@if (saved) {
-  <p role="status">{{ 'Profile updated for this preview.' | tutorText }}</p>
+@if (localSaved()) {
+  <p role="status">
+    {{ 'Private draft kept in this tab. It is not a server save or publication.' | tutorText }}
+  </p>
+  <p>{{ draft.profile().name }} · {{ draft.profile().bio }}</p>
 }
+@if (account.savedMessage()) {
+  <p role="status">{{ account.savedMessage() | tutorText }}</p>
+}
+<dialog
+  #discardDialog
+  (cancel)="$event.preventDefault(); answerLeave(false)"
+  aria-labelledby="discard-heading"
+  aria-describedby="discard-description"
+>
+  <h2 id="discard-heading">{{ 'Discard unsaved changes?' | tutorText }}</h2>
+  <p id="discard-description">
+    {{ 'Your unsaved text and photo selection will be discarded.' | tutorText }}
+  </p>
+  <button type="button" autofocus (click)="answerLeave(false)">
+    {{ 'Keep editing' | tutorText }}
+  </button>
+  <button type="button" (click)="answerLeave(true)">{{ 'Discard changes' | tutorText }}</button>
+</dialog>

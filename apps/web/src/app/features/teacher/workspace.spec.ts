@@ -6,10 +6,12 @@ import { expect, it } from 'vitest';
 import { routes } from './teacher.routes';
 import { TutorDraftService } from './tutor-draft.service';
 import { TeacherWorkspace } from './workspace';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
 
 it('opens the eight tutor tools and carries a subject-specific paper draft into reports', async () => {
   TestBed.configureTestingModule({ providers: [
     provideRouter([{ path: 'teacher', children: routes }]), TeacherWorkspace,
+    { provide: APP_SETTINGS, useValue: { production:false, previewEnabled:true, apiBaseUrl:'/api/v1' } },
     { provide: SessionService, useValue: { previewRole: () => 'teacher' } },
   ] });
   TestBed.inject(TutorDraftService).subjects.set(['Biology']);
@@ -48,6 +50,7 @@ it('opens the eight tutor tools and carries a subject-specific paper draft into 
 it('reuses registration preferences and shows a noninteractive tutor overview', async () => {
   TestBed.configureTestingModule({ providers: [
     provideRouter([{ path: 'teacher', children: routes }]), TeacherWorkspace,
+    { provide: APP_SETTINGS, useValue: { production:false, previewEnabled:true, apiBaseUrl:'/api/v1' } },
     { provide: SessionService, useValue: { previewRole: () => 'teacher' } },
   ] });
   const tutor = TestBed.inject(TutorDraftService);

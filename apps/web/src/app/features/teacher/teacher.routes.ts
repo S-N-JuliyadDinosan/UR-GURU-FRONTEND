@@ -6,7 +6,7 @@ export const routes: Routes = [
   {path: 'quick-actions', title: "UR GURU | Quick Actions", data: { page: 'quick-actions' }, loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent)},
   {path: 'schedule', title: "UR GURU | Today’s Schedule", data: { page: 'schedule' }, loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent)},
   {path: 'verification', title: "UR GURU | Verification", loadComponent: () => import('./verification/pages/verification.component').then(m => m.VerificationPageComponent)},
-  {path: 'profile', title: "UR GURU | Profile", loadComponent: () => import('./profile/pages/profile.component').then(m => m.ProfilePageComponent)},
+  {path: 'profile', title: "UR GURU | Profile", canDeactivate:[(component: import('./profile/pages/profile.component').ProfilePageComponent) => component.confirmLeave()], loadComponent: () => import('./profile/pages/profile.component').then(m => m.ProfilePageComponent)},
   {path: 'classes', title: "UR GURU | Classes", loadComponent: () => import('./classes/pages/classes.component').then(m => m.ClassesPageComponent)},
   {path: 'batches', title: "UR GURU | Batches", loadComponent: () => import('./batches/pages/batches.component').then(m => m.BatchesPageComponent)},
   {path: 'demo-videos', title: "UR GURU | Demo videos", loadComponent: () => import('./demo-videos/pages/demo-videos.component').then(m => m.DemoVideosPageComponent)},

@@ -15,7 +15,9 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { SessionService } from '@ur/core/auth/session.service';
+import { TeacherAccount } from '../../teacher-account.service';
+import { ConfirmedLesson } from '../../teacher-account.model';
+import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 
 @Component({
   selector: 'ur-teacher-dashboard',
@@ -24,21 +26,35 @@ import { SessionService } from '@ur/core/auth/session.service';
   styleUrl: './dashboard.component.css',
 })
 export class DashboardPageComponent {
+  protected readonly account = inject(TeacherAccount);
+  private readonly language = inject(LanguagePreference);
+  ngOnInit(): void {
+    this.account.refreshProfile();
+    this.account.refreshDashboard();
+    if (this.application.available && !this.application.snapshot()) this.application.refresh();
+  }
   protected readonly application = inject(TeacherApplication);
   protected readonly bell = Bell;
   protected readonly page = inject(ActivatedRoute).snapshot.data['page'];
-  protected readonly previewRole = inject(SessionService).previewRole;
-  private readonly session = inject(SessionService);
-  protected readonly privateDraftAccess = computed(
-    () =>
-      this.previewRole() === 'teacher' ||
-      (!!this.session.current?.()?.identity && this.session.hasRole(['teacher'])),
-  );
   protected readonly data = inject(TutorActivity);
   protected readonly assignmentStore = inject(AssignmentStore);
-  private readonly hour = new Date().getHours();
-  protected readonly greeting =
-    this.hour < 12 ? 'Good morning' : this.hour < 18 ? 'Good afternoon' : 'Good evening';
+  protected readonly greeting = computed(() => {
+    const hour = Number(
+      new Intl.DateTimeFormat('en', {
+        timeZone: 'Asia/Colombo',
+        hour: 'numeric',
+        hourCycle: 'h23',
+      }).format(this.account.clock.now()),
+    );
+    return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  });
+  protected formatLesson(lesson: ConfirmedLesson): string {
+    return new Intl.DateTimeFormat(this.language.current(), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: lesson.timezone,
+    }).format(Date.parse(lesson.startsAt));
+  }
   protected readonly activity = [
     {
       icon: '📝',
@@ -66,27 +82,51 @@ export class DashboardPageComponent {
   protected readonly metrics = computed(() => [
     {
       icon: BookOpen,
-      label: 'Teaching Subjects',
-      value: String(this.tutor.subjects().length),
-      description: this.tutor.subjects().join(', ') || 'Manage your subjects',
+      label: this.account.preview() ? 'Teaching Subjects' : 'Active class offerings',
+      value: this.account.preview()
+        ? String(this.tutor.subjects().length)
+        : this.account.dashboard()?.activeOfferings === null || !this.account.dashboard()
+          ? '—'
+          : String(this.account.dashboard()!.activeOfferings),
+      description: this.account.preview()
+        ? this.tutor.subjects().join(', ') || 'Private local draft'
+        : this.account.dashboard()?.activeOfferings !== null && this.account.dashboard()
+          ? 'Confirmed account data'
+          : 'Statistics unavailable',
     },
     {
       icon: Users,
       label: 'Students',
-      value: String(this.data.enrolled().length),
-      description: 'In your student directory',
+      value: this.account.preview()
+        ? String(this.data.enrolled().length)
+        : this.account.dashboard()?.enrolledStudents === null || !this.account.dashboard()
+          ? '—'
+          : String(this.account.dashboard()!.enrolledStudents),
+      description: this.account.preview()
+        ? 'Development preview data'
+        : this.account.dashboard()?.enrolledStudents !== null && this.account.dashboard()
+          ? 'Confirmed account data'
+          : 'Statistics unavailable',
     },
     {
       icon: CalendarDays,
       label: 'Upcoming Classes',
-      value: String(this.data.schedule().length),
-      description: 'Saved class drafts',
+      value: this.account.dashboard()?.sessions ? String(this.account.upcoming().length) : '—',
+      description: this.account.dashboard()?.sessions
+        ? 'Confirmed future sessions'
+        : 'Class schedule data is currently unavailable.',
     },
     {
       icon: Wallet,
       label: 'Gross Earnings',
-      value: 'LKR ' + this.data.gross().toLocaleString(),
-      description: 'Before platform commission',
+      value: this.account.preview()
+        ? 'LKR ' + this.data.gross().toLocaleString()
+        : this.account.dashboard()?.earnings
+          ? this.account.dashboard()!.earnings!.currency +
+            ' ' +
+            this.account.dashboard()!.earnings!.amount.toLocaleString()
+          : '—',
+      description: this.account.preview() ? 'Development preview data' : 'Backend earnings only',
     },
   ]);
   protected readonly actions = [
@@ -109,6 +149,36 @@ export class DashboardPageComponent {
       label: 'My Students',
       description: 'Review student progress',
       route: '/teacher/students',
+    },
+    {
+      icon: Users,
+      label: 'Edit profile',
+      description: 'Manage your private profile',
+      route: '/teacher/profile',
+    },
+    {
+      icon: CalendarDays,
+      label: 'Batches',
+      description: 'Manage private batch drafts',
+      route: '/teacher/batches',
+    },
+    {
+      icon: CalendarDays,
+      label: 'Live sessions',
+      description: 'Live session integration is unavailable',
+      route: '/teacher/live-sessions',
+    },
+    {
+      icon: BookOpen,
+      label: 'Learning Resources',
+      description: 'Manage teaching materials',
+      route: '/teacher/resources',
+    },
+    {
+      icon: Wallet,
+      label: 'Help & Support',
+      description: 'Get help with your account',
+      route: '/teacher/support',
     },
   ];
 }
