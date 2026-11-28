@@ -1,6 +1,7 @@
 import { TutorTextPipe } from '../../tutor-text.pipe';
-import { DocumentPreviewComponent } from '../../document-preview.component';
-import { TutorDraftService, documentTypes } from '../../tutor-draft.service';
+import { IdentityDocumentComponent } from '../../identity-document.component';
+import { TutorDraftService } from '../../tutor-draft.service';
+import { documentTypes } from '../../identity-document.model';
 import { TeacherAuthService } from '../../teacher-auth.service';
 import { teachingStreams } from '../../teaching-streams';
 import { NgTemplateOutlet } from '@angular/common';
@@ -13,14 +14,16 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
 @Component({
   selector: 'ur-tutor-portal',
   standalone: true,
-  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet, DocumentPreviewComponent],
+  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet, IdentityDocumentComponent],
   templateUrl: './tutor-portal.component.html',
   styleUrl: './tutor-portal.component.css',
 })
 export class TutorPortalComponent implements OnDestroy {
   protected readonly draft = inject(TutorDraftService);
   protected readonly authService = inject(TeacherAuthService);
-  protected readonly documentTypes = documentTypes;
+  protected get documentTypes() {
+    return documentTypes;
+  }
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly settings = inject(APP_SETTINGS);
@@ -171,6 +174,7 @@ export class TutorPortalComponent implements OnDestroy {
   }
 
   protected startApplication(): void {
+    this.draft.identity.clear();
     this.authService.resetVerificationState();
     if (this.draft.registration().email || this.draft.profile().name) return;
     this.draft.onboardingDetails.set({});
@@ -178,8 +182,7 @@ export class TutorPortalComponent implements OnDestroy {
     this.draft.profile.set({ name: '', street: '', district: '', bio: '' });
     this.draft.registration.set({ firstName: '', lastName: '', email: '', mobile: '' });
     this.addressDistrict = '';
-    this.draft.documents.set({});
-    this.draft.documentAssets.set({});
+    this.draft.identity.clear();
     this.draft.subjects.set([]);
     this.draft.preferences.set({ grades: [], stream: '', medium: '', qualification: '' });
     this.draft.subjectDraft.set(null);
@@ -242,28 +245,6 @@ export class TutorPortalComponent implements OnDestroy {
     confirmation.setCustomValidity(mismatch ? 'Passwords do not match.' : '');
   }
 
-  protected validateDocument(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    const invalid = file && (!/\.(pdf|jpe?g|png)$/i.test(file.name) || file.size > 5 * 1024 * 1024);
-    input.setCustomValidity(invalid ? 'Choose a PDF, JPG or PNG up to 5 MB.' : '');
-    if (invalid) input.reportValidity();
-  }
-
-  protected async replaceDocument(
-    event: SubmitEvent,
-    type: string,
-    input: HTMLInputElement,
-  ): Promise<void> {
-    event.preventDefault();
-    const category = documentTypes.find((item) => item === type);
-    if (!category || !input.reportValidity()) return;
-    if (!(await this.draft.remember(category, input))) return;
-    void this.router.navigate(['/teacher/portal'], {
-      queryParams: { step: 'submitted-documents' },
-    });
-  }
-
   protected continueOtp(event: SubmitEvent, code: string): void {
     event.preventDefault();
     const email = this.registeredEmail();
@@ -300,15 +281,8 @@ export class TutorPortalComponent implements OnDestroy {
     name: string,
     street: string,
     district: string,
-    front: HTMLInputElement,
-    back: HTMLInputElement,
   ): Promise<void> {
     event.preventDefault();
-    if (
-      !(await this.draft.remember('NIC Front', front)) ||
-      !(await this.draft.remember('NIC Back', back))
-    )
-      return;
     this.draft.profile.update((p) => ({
       ...p,
       name: name.trim(),
@@ -355,13 +329,9 @@ export class TutorPortalComponent implements OnDestroy {
     this.applicationSummary.subjects = this.draft.subjects().join(', ');
   }
 
-  protected async reviewApplication(
-    event: SubmitEvent,
-    qualification: string,
-    certificate: HTMLInputElement,
-  ): Promise<void> {
+  protected async reviewApplication(event: SubmitEvent, qualification: string): Promise<void> {
     event.preventDefault();
-    if (!(await this.draft.remember('Qualification Certificate', certificate))) return;
+
     this.draft.preferences.update((p) => ({ ...p, qualification: qualification.trim() }));
     this.applicationSummary.qualification = qualification.trim();
     void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'review-application' } });
@@ -442,6 +412,7 @@ export class TutorPortalComponent implements OnDestroy {
   }
 
   protected changeEmail(): void {
+    this.draft.identity.clear();
     this.stopResendTimer();
     this.resendCooldown.set(0);
     this.otpDigits.set(this.otpSlots.map(() => ''));
@@ -450,6 +421,7 @@ export class TutorPortalComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.draft.identity.clear();
     this.stopResendTimer();
   }
 
@@ -481,6 +453,7 @@ export class TutorPortalComponent implements OnDestroy {
 
     this.authService.resetVerificationState();
     this.authService.setVerificationEmail(email);
+    this.draft.identity.clear();
     this.draft.registration.set({ firstName, lastName, email, mobile });
     this.registerErrorMessage.set(null);
 

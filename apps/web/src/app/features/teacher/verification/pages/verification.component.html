@@ -11,7 +11,7 @@
     <strong>{{ 'Draft' | tutorText }}</strong>
     <p>
       {{
-        'Your documents are held in this frontend preview. Administrator review is unavailable.'
+        'Identity files stay in memory only. Refreshing or leaving onboarding requires reselection. Secure upload is unavailable; document requirements await approved policy.'
           | tutorText
       }}
     </p>
@@ -24,11 +24,7 @@
     @for (type of types; track type) {
       <article>
         <strong>{{ type | tutorText }}</strong
-        ><small>{{
-          (draft.documents()[type] ? 'Submitted · ' + draft.documents()[type] : 'Not submitted')
-            | tutorText
-        }}</small
-        ><ur-document-preview [assetId]="draft.documentAssets()[type]" />
+        ><ur-identity-document [category]="type" />
       </article>
     }
   </section>

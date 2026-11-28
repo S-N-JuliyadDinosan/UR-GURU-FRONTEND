@@ -1,5 +1,74 @@
 // English keys keep UI copy reviewable; user-entered content is not translated.
 export const tutorTranslations: Record<string, readonly [string, string]> = {
+  'Identity files stay in memory only. Refreshing or leaving onboarding requires reselection. Secure upload is unavailable; document requirements await approved policy.':
+    [
+      'அடையாளக் கோப்புகள் நினைவகத்தில் மட்டும் இருக்கும். பக்கத்தைப் புதுப்பித்தால் அல்லது பதிவிலிருந்து வெளியேறினால் மீண்டும் தேர்ந்தெடுக்க வேண்டும். பாதுகாப்பான பதிவேற்றமும் ஆவணக் கொள்கையும் இன்னும் கிடைக்கவில்லை.',
+      'හැඳුනුම් ගොනු මතකයේ පමණක් පවතී. පිටුව නැවුම් කිරීමෙන් හෝ ලියාපදිංචියෙන් ඉවත් වීමෙන් පසු නැවත තෝරන්න. ආරක්ෂිත උඩුගත කිරීම සහ ලේඛන ප්‍රතිපත්තිය තවම නොමැත.',
+    ],
+  'Invalid document category.': ['தவறான ஆவண வகை.', 'වලංගු නොවන ලේඛන වර්ගයකි.'],
+  'Verify your current registration email before accessing identity documents.': [
+    'அடையாள ஆவணங்களை அணுகுவதற்கு முன் தற்போதைய பதிவு மின்னஞ்சலைச் சரிபார்க்கவும்.',
+    'හැඳුනුම් ලේඛන වෙත පිවිසීමට පෙර වත්මන් ලියාපදිංචි විද්‍යුත් තැපෑල තහවුරු කරන්න.',
+  ],
+  'Choose a document first.': ['முதலில் ஆவணத்தைத் தேர்ந்தெடுக்கவும்.', 'පළමුව ලේඛනයක් තෝරන්න.'],
+  'Choose a PDF, JPG or PNG with a matching file type.': [
+    'சரியான கோப்பு வகையுடன் PDF, JPG அல்லது PNG தேர்ந்தெடுக்கவும்.',
+    'ගැළපෙන ගොනු වර්ගයක් සහිත PDF, JPG හෝ PNG තෝරන්න.',
+  ],
+  'This document is empty or damaged. Choose another file.': [
+    'இந்த ஆவணம் காலியாகவோ சேதமடைந்ததாகவோ உள்ளது. வேறு கோப்பைத் தேர்ந்தெடுக்கவும்.',
+    'මෙම ලේඛනය හිස් හෝ හානි වී ඇත. වෙනත් ගොනුවක් තෝරන්න.',
+  ],
+  'Local preview files must be 5 MB or smaller. Upload limits await approved policy.': [
+    'உள்ளூர் முன்னோட்டக் கோப்புகள் 5 MB அல்லது அதற்குக் குறைவாக இருக்க வேண்டும். பதிவேற்ற வரம்புகளுக்கான ஒப்புதல் நிலுவையில் உள்ளது.',
+    'දේශීය පෙරදසුන් ගොනු 5 MB හෝ අඩු විය යුතුය. උඩුගත කිරීමේ සීමා සඳහා අනුමත ප්‍රතිපත්තිය අවශ්‍යයි.',
+  ],
+  'This document could not be read.': ['இந்த ஆவணத்தைப் படிக்க முடியவில்லை.', 'මෙම ලේඛනය කියවිය නොහැක.'],
+  'Active or embedded PDF content is not supported for local preview.': [
+    'செயலில் உள்ள அல்லது உட்பொதிக்கப்பட்ட PDF உள்ளடக்கத்தை முன்னோட்டமிட முடியாது.',
+    'සක්‍රිය හෝ කාවැද්දූ PDF අන්තර්ගතයට දේශීය පෙරදසුන සහාය නොදක්වයි.',
+  ],
+  'This document is already selected. Choose a different file.': [
+    'இந்த ஆவணம் ஏற்கனவே தேர்ந்தெடுக்கப்பட்டுள்ளது. வேறு கோப்பைத் தேர்ந்தெடுக்கவும்.',
+    'මෙම ලේඛනය දැනටමත් තෝරා ඇත. වෙනත් ගොනුවක් තෝරන්න.',
+  ],
+  'Enable synthetic document preview': [
+    'செயற்கை ஆவண முன்னோட்டத்தை இயக்கு',
+    'කෘත්‍රිම ලේඛන පෙරදසුන සක්‍රිය කරන්න',
+  ],
+  'Development preview: use synthetic documents only.': [
+    'மேம்பாட்டு முன்னோட்டம்: செயற்கை ஆவணங்களை மட்டும் பயன்படுத்தவும்.',
+    'සංවර්ධන පෙරදසුන: කෘත්‍රිම ලේඛන පමණක් භාවිත කරන්න.',
+  ],
+  'Replace document': ['ஆவணத்தை மாற்று', 'ලේඛනය ප්‍රතිස්ථාපනය කරන්න'],
+  'Choose document': ['ஆவணத்தைத் தேர்ந்தெடு', 'ලේඛනය තෝරන්න'],
+  'Selected locally; not uploaded': [
+    'உள்ளூரில் தேர்ந்தெடுக்கப்பட்டது; பதிவேற்றப்படவில்லை',
+    'දේශීයව තෝරා ඇත; උඩුගත කර නැත',
+  ],
+  'No file selected': ['கோப்பு தேர்ந்தெடுக்கப்படவில்லை', 'ගොනුවක් තෝරා නැත'],
+  'Remove document': ['ஆவணத்தை அகற்று', 'ලේඛනය ඉවත් කරන්න'],
+  'Remove selected document?': ['தேர்ந்தெடுத்த ஆவணத்தை அகற்றவா?', 'තෝරාගත් ලේඛනය ඉවත් කරන්නද?'],
+  'Checking document...': ['ஆவணம் சரிபார்க்கப்படுகிறது...', 'ලේඛනය පරීක්ෂා කරමින්...'],
+  'Secure upload unavailable': ['பாதுகாப்பான பதிவேற்றம் கிடைக்கவில்லை', 'ආරක්ෂිත උඩුගත කිරීම නොමැත'],
+  'Preview unavailable. Replace the document or close this preview.': [
+    'முன்னோட்டம் கிடைக்கவில்லை. ஆவணத்தை மாற்றவும் அல்லது முன்னோட்டத்தை மூடவும்.',
+    'පෙරදසුන නොමැත. ලේඛනය ප්‍රතිස්ථාපනය කරන්න හෝ පෙරදසුන වසන්න.',
+  ],
+  'If the PDF cannot be displayed, close this preview and select an image instead.': [
+    'PDF தெரியாவிட்டால் முன்னோட்டத்தை மூடி அதற்குப் பதிலாக படத்தைத் தேர்ந்தெடுக்கவும்.',
+    'PDF පෙන්විය නොහැකි නම් පෙරදසුන වසා ඒ වෙනුවට රූපයක් තෝරන්න.',
+  ],
+  'Legacy identity file cleanup could not be completed.': [
+    'பழைய அடையாளக் கோப்பு நீக்கத்தை முடிக்க முடியவில்லை.',
+    'පැරණි හැඳුනුම් ගොනු පිරිසිදු කිරීම සම්පූර්ණ කළ නොහැක.',
+  ],
+  'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.':
+    [
+      'உள்ளூர் முன்னோட்டம் மட்டும்: 5 MB வரையிலான PDF, JPG அல்லது PNG. தேவையான ஆவணங்கள் மற்றும் பதிவேற்ற வரம்புகளுக்கான கொள்கை ஒப்புதல் நிலுவையில் உள்ளது.',
+      'දේශීය පෙරදසුන පමණි: 5 MB දක්වා PDF, JPG හෝ PNG. අවශ්‍ය සාක්ෂි සහ උඩුගත කිරීමේ සීමා සඳහා අනුමත ප්‍රතිපත්තිය අවශ්‍යයි.',
+    ],
+
   'Enter a valid email address.': [
     'சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்.',
     'වලංගු විද්‍යුත් තැපැල් ලිපිනයක් ඇතුළත් කරන්න.',

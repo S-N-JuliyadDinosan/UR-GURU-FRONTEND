@@ -1,10 +1,9 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionLifecycle } from '@ur/core/auth/session-lifecycle';
 import { SessionAssets } from './session-assets.service';
-
-export const documentTypes = ['Qualification Certificate', 'NIC Front', 'NIC Back'] as const;
-type DocumentType = (typeof documentTypes)[number];
+import { IdentityDocuments, DocumentType } from './identity-documents.service';
+export { documentTypes } from './identity-documents.service';
 
 function validSavedField(name: string, value: unknown): boolean {
   if (['photo', 'photoAsset'].includes(name)) return typeof value === 'string';
@@ -75,10 +74,12 @@ export class TutorDraftService {
   });
   readonly verifiedEmail = signal<string | null>(null);
   readonly subjects = signal<string[]>([]);
-  readonly documents = signal<Partial<Record<DocumentType, string>>>({});
+  readonly identity = inject(IdentityDocuments);
+  readonly documents = this.identity.documents;
   readonly onboardingDetails = signal<Record<string, string>>({});
-  readonly documentAssets = signal<Partial<Record<DocumentType, string>>>({});
-  readonly documentError = signal('');
+
+  readonly legacyCleanupError = signal('');
+  readonly documentError = computed(() => this.identity.error() || this.legacyCleanupError());
   private readonly assets = inject(SessionAssets);
 
   constructor() {
@@ -91,17 +92,31 @@ export class TutorDraftService {
       registration: this.registration,
       verifiedEmail: this.verifiedEmail,
       subjects: this.subjects,
-      documents: this.documents,
-      documentAssets: this.documentAssets,
+
       onboardingDetails: this.onboardingDetails,
     };
     const defaults = Object.fromEntries(
       Object.entries(fields).map(([key, field]) => [key, field()]),
     );
     const key = 'ur-guru.tutor-session.v1';
+    let legacyIds: string[] = [];
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
       if (saved && typeof saved === 'object') {
+        // Only legacy files explicitly referenced as identity evidence are removed.
+        const refs: Record<string, unknown> =
+          saved.documentAssets && typeof saved.documentAssets === 'object'
+            ? saved.documentAssets
+            : {};
+        const ids = ['NIC Front', 'NIC Back', 'Qualification Certificate']
+          .map((type) => refs[type])
+          .filter((id): id is string => typeof id === 'string' && id !== saved.photoAsset);
+        legacyIds = ids;
+        delete saved.documents;
+        delete saved.documentAssets;
+        if (saved.onboardingDetails && typeof saved.onboardingDetails === 'object')
+          delete saved.onboardingDetails['nic-number'];
+        sessionStorage.setItem(key, JSON.stringify(saved));
         for (const [name, field] of Object.entries(fields)) {
           const value = saved[name];
           if (!validSavedField(name, value)) continue;
@@ -112,6 +127,12 @@ export class TutorDraftService {
     } catch {
       /* Storage may be unavailable; keep this visit's in-memory draft. */
     }
+    this.cleanupLegacyIdentity(legacyIds);
+    this.identity.setOwner(this.registration().email);
+    effect(() => {
+      const email = this.registration().email;
+      untracked(() => this.identity.setOwner(email));
+    });
     if (this.photoAsset())
       void this.assets.get(this.photoAsset()).then((asset) => this.photo.set(asset?.url ?? ''));
     effect(() => {
@@ -121,7 +142,13 @@ export class TutorDraftService {
       try {
         sessionStorage.setItem(
           key,
-          JSON.stringify({ ...snapshot, photo: this.photoAsset() ? '' : snapshot['photo'] }),
+          JSON.stringify({
+            ...snapshot,
+            onboardingDetails: Object.fromEntries(
+              Object.entries(this.onboardingDetails()).filter(([name]) => name !== 'nic-number'),
+            ),
+            photo: this.photoAsset() ? '' : snapshot['photo'],
+          }),
         );
       } catch {
         /* Keep the in-memory draft. */
@@ -144,28 +171,68 @@ export class TutorDraftService {
       });
   }
 
+  private cleanupLegacyIdentity(ids: string[]): void {
+    const key = 'ur-guru.identity-cleanup.v1';
+    try {
+      const protectedIds = new Set<string>([this.photoAsset()]);
+      const collect = (value: unknown): void => {
+        if (Array.isArray(value)) value.forEach(collect);
+        else if (value && typeof value === 'object')
+          for (const [name, item] of Object.entries(value)) {
+            if (name === 'assetId' && typeof item === 'string') protectedIds.add(item);
+            else collect(item);
+          }
+      };
+      for (const name of ['materials', 'assignment-submissions', 'class-resource']) {
+        const value: unknown = JSON.parse(
+          sessionStorage.getItem('ur-guru.tutor-state.' + name) ?? 'null',
+        );
+        if (name === 'class-resource' && typeof value === 'string') protectedIds.add(value);
+        else collect(value);
+      }
+      const saved: unknown = JSON.parse(sessionStorage.getItem(key) ?? '[]');
+      const pending = [
+        ...new Set([
+          ...ids,
+          ...(Array.isArray(saved)
+            ? saved.filter((id): id is string => typeof id === 'string')
+            : []),
+        ]),
+      ];
+      const targeted = pending.filter((id) => !protectedIds.has(id));
+      if (!targeted.length) return;
+      // Opaque deletion references only: no bytes, names or preview URLs are kept here.
+      sessionStorage.setItem(key, JSON.stringify(targeted));
+      void Promise.all(
+        targeted.map(async (id) => {
+          try {
+            await this.assets.remove(id);
+            return null;
+          } catch {
+            return id;
+          }
+        }),
+      ).then((results) => {
+        const failed = results.filter((id): id is string => id !== null);
+        try {
+          if (failed.length) sessionStorage.setItem(key, JSON.stringify(failed));
+          else sessionStorage.removeItem(key);
+        } catch {
+          /* Retry remains best effort if storage is unavailable. */
+        }
+        if (failed.length)
+          this.legacyCleanupError.set('Legacy identity file cleanup could not be completed.');
+      });
+    } catch {
+      this.legacyCleanupError.set('Legacy identity file cleanup could not be completed.');
+    }
+  }
   async remember(type: DocumentType, input: HTMLInputElement): Promise<boolean> {
     const file = input.files?.[0];
-    if (!file) return !!this.documentAssets()[type];
-    if (
-      !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) ||
-      file.size > 5 * 1024 * 1024 ||
-      !input.validity.valid
-    ) {
-      this.documentError.set('Choose a PDF, JPG or PNG up to 5 MB.');
-      return false;
-    }
-    try {
-      const previous = this.documentAssets()[type];
-      const asset = await this.assets.save(file);
-      this.documentAssets.update((current) => ({ ...current, [type]: asset.id }));
-      this.documents.update((current) => ({ ...current, [type]: file.name }));
-      if (previous) await this.assets.remove(previous);
-      this.documentError.set('');
-      return true;
-    } catch {
-      this.documentError.set(this.assets.error());
-      return false;
-    }
+    // No unapproved mandatory evidence rule is imposed on local navigation.
+    if (!file) return true;
+    const selected = await this.identity.select(type, file);
+    if (selected) input.value = '';
+    return selected;
   }
 }

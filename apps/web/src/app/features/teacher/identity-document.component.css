@@ -1,0 +1,92 @@
+.identity-document {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin-block: 12px;
+  color: #14234b;
+}
+.picker {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px dashed #8cb7ed;
+  border-radius: 12px;
+  background: #f3f8ff;
+  font-weight: 700;
+}
+input {
+  max-width: 100%;
+  min-width: 0;
+}
+p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.status {
+  color: #536784;
+}
+.filename,
+header strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.actions,
+header {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+button {
+  border: 1px solid #b7cdf3;
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: #fff;
+  color: #123bba;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.error {
+  color: #b42318;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #74b7ff;
+  outline-offset: 3px;
+}
+dialog {
+  box-sizing: border-box;
+  width: min(720px, 94vw);
+  max-height: 90vh;
+  border: 1px solid #cbdcf4;
+  border-radius: 16px;
+  padding: 16px;
+}
+dialog::backdrop {
+  background: #10234680;
+}
+header {
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+img {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  margin: auto;
+}
+iframe {
+  width: 100%;
+  height: 60vh;
+  border: 0;
+}
+@media (max-width: 420px) {
+  .actions button {
+    flex: 1;
+  }
+}

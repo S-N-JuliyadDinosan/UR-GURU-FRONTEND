@@ -1,15 +1,21 @@
 import { TutorTextPipe } from '../../tutor-text.pipe';
-import { DocumentPreviewComponent } from '../../document-preview.component';
-import { Component, inject } from '@angular/core';
+import { IdentityDocumentComponent } from '../../identity-document.component';
+import { Component, inject, OnDestroy } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TutorDraftService, documentTypes } from '../../tutor-draft.service';
+import { TutorDraftService } from '../../tutor-draft.service';
+import { documentTypes } from '../../identity-document.model';
 @Component({
   selector: 'ur-teacher-verification',
-  imports: [TutorTextPipe, RouterLink, DocumentPreviewComponent],
+  imports: [TutorTextPipe, RouterLink, IdentityDocumentComponent],
   templateUrl: './verification.component.html',
   styleUrl: '../../workspace.css',
 })
-export class VerificationPageComponent {
+export class VerificationPageComponent implements OnDestroy {
+  ngOnDestroy(): void {
+    this.draft.identity.clear();
+  }
   protected readonly draft = inject(TutorDraftService);
-  protected readonly types = documentTypes;
+  protected get types() {
+    return documentTypes;
+  }
 }

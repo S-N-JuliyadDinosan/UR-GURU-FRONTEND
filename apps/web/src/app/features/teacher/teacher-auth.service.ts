@@ -218,6 +218,7 @@ export class TeacherAuthService {
     );
   }
   login(credentials: LoginRequest): Observable<LoginResponse> {
+    this.resetVerificationState();
     this.isAuthenticating.set(true);
     this.authError.set(null);
 

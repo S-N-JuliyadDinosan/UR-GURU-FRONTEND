@@ -17,6 +17,9 @@
   }
 
   <main class="portal-content" [class.intro-content]="showingWelcome()">
+    @if (registrationStep() >= 4 || verificationPage()) {
+      <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
+    }
     @if (draft.documentError()) {
       <p role="alert">{{ draft.documentError() | tutorText }}</p>
     }
@@ -108,12 +111,7 @@
               }}</span>{{ type | tutorText }}
             </dt>
             <dd>
-              @if (draft.documents()[type]; as filename) {
-                {{ 'Submitted ·' | tutorText }} {{ filename
-                }}<ur-document-preview [assetId]="draft.documentAssets()[type]" />
-              } @else {
-                {{ 'Not submitted' | tutorText }}
-              }
+              <ur-identity-document [category]="type" />
             </dd>
           }
         </dl>
@@ -149,48 +147,11 @@
         <p class="portal-status" id="resubmit-status">
           {{ 'Choose the document to replace in this preview session.' | tutorText }}
         </p>
-        <form
-          aria-describedby="resubmit-status"
-          (submit)="replaceDocument($event, category.value, replacement)"
-        >
-          <div class="portal-field">
-            <label for="document-type">{{ 'Document type' | tutorText }}</label>
-            <select #category id="document-type" required>
-              <option value="">{{ 'Select a document' | tutorText }}</option>
-              @for (type of documentTypes; track type) {
-                <option [value]="type">{{ type | tutorText }}</option>
-              }
-            </select>
-          </div>
-          <div class="portal-field">
-            <label for="replacement-document">{{ 'Replacement Document' | tutorText }}</label>
-            <input
-              #replacement
-              class="nic-file-picker"
-              (change)="validateDocument($event)"
-              id="replacement-document"
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              aria-describedby="replacement-document-hint"
-              required
-            />
-            <small id="replacement-document-hint">{{
-              'PDF, JPG or PNG · maximum 5 MB' | tutorText
-            }}</small>
-          </div>
-          <div class="form-actions">
-            <button class="access-primary" type="submit">
-              {{ 'Save Document →' | tutorText }}
-            </button>
-            <a
-              class="cancel-link"
-              routerLink="/teacher/portal"
-              [queryParams]="{ step: previousStep() }"
-            >
-              {{ 'Cancel' | tutorText }}
-            </a>
-          </div>
-        </form>
+        <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
+        @for (type of documentTypes; track type) {
+          <h2>{{ type | tutorText }}</h2>
+          <ur-identity-document [category]="type" />
+        }
       </section>
     } @else if (registrationStep()) {
       <section aria-labelledby="registration-heading">
@@ -281,7 +242,7 @@
               <form
                 class="portal-panel"
                 aria-describedby="qualifications-status"
-                (submit)="reviewApplication($event, qualificationTitle.value, certificate)"
+                (submit)="reviewApplication($event, qualificationTitle.value)"
               >
                 <p class="portal-status" id="qualifications-status">
                   {{ 'Add your qualification and supporting certificate.' | tutorText }}
@@ -323,21 +284,14 @@
                     </select>
                   </div>
                   <div class="portal-field">
-                    <label for="supporting-certificate">{{
-                      'Supporting Certificate' | tutorText
-                    }}</label>
-                    <input
-                      class="nic-file-picker"
-                      #certificate
+                    <label>{{ 'Supporting Certificate' | tutorText }}</label>
+                    <ur-identity-document
                       id="supporting-certificate"
-                      [required]="!draft.documentAssets()['Qualification Certificate']"
-                      (change)="validateDocument($event)"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      aria-describedby="certificate-hint"
+                      category="Qualification Certificate"
                     />
                     <small id="certificate-hint">{{
-                      'PDF, JPG or PNG · maximum 5 MB' | tutorText
+                      'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                        | tutorText
                     }}</small>
                   </div>
                   <div class="portal-field">
@@ -379,6 +333,7 @@
                     class="cancel-link"
                     routerLink="/teacher/portal"
                     [queryParams]="{ step: previousStep() }"
+                    (click)="draft.identity.clear()"
                   >
                     {{ 'Cancel' | tutorText }}
                   </a>
@@ -513,6 +468,7 @@
                     class="cancel-link"
                     routerLink="/teacher/portal"
                     [queryParams]="{ step: previousStep() }"
+                    (click)="draft.identity.clear()"
                   >
                     {{ 'Cancel' | tutorText }}
                   </a>
@@ -524,14 +480,7 @@
                 class="portal-panel"
                 aria-describedby="personal-information-status"
                 (submit)="
-                  continuePersonal(
-                    $event,
-                    fullName.value,
-                    address.value,
-                    districtInput.value,
-                    nicFront,
-                    nicBack
-                  )
+                  continuePersonal($event, fullName.value, address.value, districtInput.value)
                 "
               >
                 <p class="portal-status" id="personal-information-status">
@@ -574,35 +523,19 @@
                     />
                   </div>
                   <div class="portal-field">
-                    <label for="nic-front">{{ 'NIC Front' | tutorText }}</label>
-                    <input
-                      class="nic-file-picker"
-                      #nicFront
-                      id="nic-front"
-                      [required]="!draft.documentAssets()['NIC Front']"
-                      (change)="validateDocument($event)"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      aria-describedby="nic-front-hint"
-                    />
+                    <label>{{ 'NIC Front' | tutorText }}</label>
+                    <ur-identity-document id="nic-front" category="NIC Front" />
                     <small id="nic-front-hint">{{
-                      'Front side as a PDF, JPG or PNG, up to 5 MB.' | tutorText
+                      'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                        | tutorText
                     }}</small>
                   </div>
                   <div class="portal-field">
-                    <label for="nic-back">{{ 'NIC Back' | tutorText }}</label>
-                    <input
-                      class="nic-file-picker"
-                      #nicBack
-                      id="nic-back"
-                      [required]="!draft.documentAssets()['NIC Back']"
-                      (change)="validateDocument($event)"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      aria-describedby="nic-back-hint"
-                    />
+                    <label>{{ 'NIC Back' | tutorText }}</label>
+                    <ur-identity-document id="nic-back" category="NIC Back" />
                     <small id="nic-back-hint">{{
-                      'Back side as a PDF, JPG or PNG, up to 5 MB.' | tutorText
+                      'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                        | tutorText
                     }}</small>
                   </div>
                   <div class="portal-field">
@@ -649,6 +582,7 @@
                     class="cancel-link"
                     routerLink="/teacher/portal"
                     [queryParams]="{ step: previousStep() }"
+                    (click)="draft.identity.clear()"
                   >
                     {{ 'Cancel' | tutorText }}
                   </a>
@@ -811,6 +745,7 @@
                   class="cancel-link"
                   routerLink="/teacher/portal"
                   [queryParams]="{ step: 'verify-contact' }"
+                  (click)="draft.identity.clear()"
                 >
                   {{ 'Cancel' | tutorText }}
                 </a>
@@ -843,6 +778,7 @@
                 class="cancel-link"
                 routerLink="/teacher/portal"
                 [queryParams]="{ step: 'register' }"
+                (click)="draft.identity.clear()"
               >
                 {{ 'Cancel' | tutorText }}
               </a>

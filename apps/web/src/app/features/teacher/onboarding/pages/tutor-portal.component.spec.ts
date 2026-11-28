@@ -141,7 +141,10 @@ describe('TutorPortalComponent', () => {
     harness.detectChanges();
     expect(TestBed.inject(Router).url).toContain('personal-information');
     expect(field('full-name').form!.checkValidity()).toBe(false);
-    expect(field('supporting-certificate').required).toBe(true);
+    // Mandatory evidence policy is unconfirmed; local preview must not invent it.
+    expect(field('supporting-certificate').querySelector<HTMLInputElement>('input')?.required).toBe(
+      false,
+    );
     enter('full-name', 'Sample Tutor');
     await harness.navigateByUrl(base + 'teaching-preferences');
     expect(field('professional-biography').form!.checkValidity()).toBe(false);
@@ -302,3 +305,40 @@ it.each([false, null, 'missing', 401, 410, 503])(
     expect(TestBed.inject(TeacherAuthService).isEmailVerified()).toBe(false);
   },
 );
+
+it('denies private document selection and preview on direct unauthenticated production routes', async () => {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
+      { provide: APP_SETTINGS, useValue: { production: true, previewEnabled: true } },
+      { provide: ApiClient, useValue: { post: vi.fn() } },
+    ],
+  });
+  const draft = TestBed.inject(TutorDraftService);
+  draft.registration.update((value) => ({ ...value, email: 'teacher@example.com' }));
+  draft.verifiedEmail.set('teacher@example.com');
+  const harness = await RouterTestingHarness.create('/teacher/portal?step=submitted-documents');
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+  expect(
+    (
+      harness.routeDebugElement!.componentInstance as unknown as {
+        documentTypes: readonly string[];
+      }
+    ).documentTypes,
+  ).toEqual(['Qualification Certificate', 'NIC Front', 'NIC Back']);
+  expect(harness.routeNativeElement!.querySelectorAll('ur-identity-document')).toHaveLength(3);
+  expect(harness.routeNativeElement!.querySelector('input[type=file]')).toBeNull();
+  expect(harness.routeNativeElement!.textContent).toContain(
+    'Verify your current registration email',
+  );
+  expect(harness.routeNativeElement!.textContent).not.toContain(
+    'Enable synthetic document preview',
+  );
+  expect(harness.routeNativeElement!.querySelector('iframe')).toBeNull();
+  await harness.navigateByUrl('/teacher/portal?step=resubmit-documents');
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+  expect(harness.routeNativeElement!.querySelector('input[type=file]')).toBeNull();
+  expect(draft.identity.uploadAvailable).toBe(false);
+});
