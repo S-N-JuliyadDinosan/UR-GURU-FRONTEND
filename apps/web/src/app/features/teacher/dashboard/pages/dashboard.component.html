@@ -72,7 +72,8 @@
       <h2 id="welcome-heading">
         {{ greeting | tutorText }}, {{ tutor.profile().name || ('Tutor' | tutorText) }}! 👋
       </h2>
-      <p>{{ 'Complete tutor verification to start teaching.' | tutorText }}</p>
+      <p role="status">{{ application.label() | tutorText }}</p>
+      <p>{{ application.guidance() | tutorText }}</p>
       <a
         class="dashboard-link"
         routerLink="/teacher/portal"
@@ -174,8 +175,7 @@
       <h2>{{ 'Earnings Summary' | tutorText }}</h2>
       <div class="earnings-total">
         <div>
-          <small>{{ 'Gross earnings' | tutorText }}</small
-          ><strong>{{
+          <small>{{ 'Gross earnings' | tutorText }}</small><strong>{{
             (previewRole() === 'teacher' ? 'LKR ' + data.gross().toLocaleString() : '—') | tutorText
           }}</strong>
         </div>

@@ -1,3 +1,4 @@
+import { TeacherApplication } from '../../teacher-application.service';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { SessionAssets, SessionAsset } from '../../session-assets.service';
 import { TutorSessionState } from '../../session-state.service';
@@ -46,6 +47,7 @@ export class ClassesPageComponent {
     'Platform-controlled (pricing unavailable until backend integration)';
   capacityError = '';
   protected readonly tutor = inject(TutorDraftService);
+  protected readonly application = inject(TeacherApplication);
   protected readonly prefs = this.tutor.preferences();
   protected draft = this.tutor.subjectDraft()
     ? { ...this.tutor.subjectDraft()! }

@@ -173,6 +173,14 @@
       <p>{{ 'Live submission is currently unavailable.' | tutorText }}</p>
     </section>
     <div class="actions">
+      <p role="status">
+        {{
+          (application.mayPublish()
+            ? 'Teacher approval does not automatically publish your profile or classes.'
+            : 'Confirmed teacher approval and class approval are required before publication.'
+          ) | tutorText
+        }}
+      </p>
       <button disabled>{{ 'Submit for Review' | tutorText }}</button>
       <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">{{
         'Edit Subject' | tutorText

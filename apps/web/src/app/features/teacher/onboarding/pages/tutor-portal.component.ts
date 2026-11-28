@@ -1,3 +1,5 @@
+import { ApplicationStatusComponent } from '../../application-status.component';
+import { TeacherApplication } from '../../teacher-application.service';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { IdentityDocumentComponent } from '../../identity-document.component';
 import { TutorDraftService } from '../../tutor-draft.service';
@@ -14,13 +16,20 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
 @Component({
   selector: 'ur-tutor-portal',
   standalone: true,
-  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet, IdentityDocumentComponent],
+  imports: [
+    TutorTextPipe,
+    RouterLink,
+    NgTemplateOutlet,
+    IdentityDocumentComponent,
+    ApplicationStatusComponent,
+  ],
   templateUrl: './tutor-portal.component.html',
   styleUrl: './tutor-portal.component.css',
 })
 export class TutorPortalComponent implements OnDestroy {
   protected readonly draft = inject(TutorDraftService);
   protected readonly authService = inject(TeacherAuthService);
+  protected readonly application = inject(TeacherApplication);
   protected get documentTypes() {
     return documentTypes;
   }

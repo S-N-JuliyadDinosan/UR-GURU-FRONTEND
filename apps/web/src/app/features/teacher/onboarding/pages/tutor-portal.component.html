@@ -52,51 +52,12 @@
         }}</small>
       </section>
     } @else if (verificationPage()?.route === 'verification-status') {
-      <section class="portal-panel" aria-labelledby="verification-heading">
-        <span class="verification-badge">{{ 'Draft' | tutorText }}</span>
-        <h1 id="verification-heading">{{ 'Application Draft' | tutorText }}</h1>
-        <p class="portal-status">
-          {{ 'Submit your tutor application to start verification.' | tutorText }}
-        </p>
-        <p class="portal-status">
-          {{ 'Application submission is currently unavailable.' | tutorText }}
-        </p>
-        <div class="form-actions">
-          <a
-            class="access-primary"
-            routerLink="/teacher/portal"
-            [queryParams]="{ step: 'review-application' }"
-          >
-            {{ 'Review Application →' | tutorText }}
-          </a>
-          <a
-            class="cancel-link"
-            routerLink="/teacher/portal"
-            [queryParams]="{ step: 'submitted-documents' }"
-          >
-            {{ 'View Submitted Documents' | tutorText }}
-          </a>
-          <a
-            class="cancel-link"
-            routerLink="/teacher/portal"
-            [queryParams]="{ step: 'verification-feedback' }"
-          >
-            {{ 'Read Feedback' | tutorText }}
-          </a>
-          <a
-            class="cancel-link"
-            routerLink="/teacher/portal"
-            [queryParams]="{ step: 'resubmit-documents' }"
-          >
-            {{ 'Resubmit Documents' | tutorText }}
-          </a>
-          @if (dashboardPreviewEnabled) {
-            <button class="cancel-link" type="button" (click)="previewDashboard()">
-              {{ 'Preview Tutor Dashboard' | tutorText }}
-            </button>
-          }
-        </div>
-      </section>
+      <ur-application-status />
+      @if (dashboardPreviewEnabled) {
+        <button class="cancel-link" type="button" (click)="previewDashboard()">
+          {{ 'Preview Tutor Dashboard' | tutorText }}
+        </button>
+      }
     } @else if (verificationPage()?.route === 'submitted-documents') {
       <section class="portal-panel" aria-labelledby="submitted-documents-heading">
         <h1 id="submitted-documents-heading">{{ 'Submitted Documents' | tutorText }}</h1>
@@ -126,21 +87,7 @@
         </div>
       </section>
     } @else if (verificationPage()?.route === 'verification-feedback') {
-      <section class="portal-panel" aria-labelledby="feedback-heading">
-        <h1 id="feedback-heading">{{ 'Verification Feedback' | tutorText }}</h1>
-        <p class="portal-status">
-          {{ 'No administrator feedback yet. Your application is still a draft.' | tutorText }}
-        </p>
-        <div class="form-actions">
-          <a
-            class="access-primary"
-            routerLink="/teacher/portal"
-            [queryParams]="{ step: 'resubmit-documents' }"
-          >
-            {{ 'Resubmit Documents →' | tutorText }}
-          </a>
-        </div>
-      </section>
+      <ur-application-status />
     } @else if (verificationPage()?.route === 'resubmit-documents') {
       <section class="portal-panel" aria-labelledby="resubmit-heading">
         <h1 id="resubmit-heading">{{ 'Resubmit Documents' | tutorText }}</h1>
@@ -148,9 +95,13 @@
           {{ 'Choose the document to replace in this preview session.' | tutorText }}
         </p>
         <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
-        @for (type of documentTypes; track type) {
-          <h2>{{ type | tutorText }}</h2>
-          <ur-identity-document [category]="type" />
+        @if (application.canEditEvidence()) {
+          @for (type of documentTypes; track type) {
+            <h2>{{ type | tutorText }}</h2>
+            <ur-identity-document [category]="type" />
+          }
+        } @else {
+          <ur-application-status />
         }
       </section>
     } @else if (registrationStep()) {
@@ -199,44 +150,7 @@
             </div>
           } @else {
             <div [hidden]="registrationStep() !== 7">
-              <div class="portal-panel">
-                <h2 class="review-title">{{ 'Review your tutor application' | tutorText }}</h2>
-                <dl class="application-summary">
-                  <dt>{{ 'Tutor' | tutorText }}</dt>
-                  <dd>{{ applicationSummary.tutor || 'Not entered' | tutorText }}</dd>
-                  <dt>{{ 'Grades' | tutorText }}</dt>
-                  <dd>{{ applicationSummary.grades || 'Not entered' | tutorText }}</dd>
-                  <dt>{{ 'Subjects' | tutorText }}</dt>
-                  <dd>{{ applicationSummary.subjects || 'Not entered' | tutorText }}</dd>
-                  <dt>{{ 'Qualification' | tutorText }}</dt>
-                  <dd>{{ applicationSummary.qualification || 'Not entered' | tutorText }}</dd>
-                </dl>
-                <p class="portal-status">
-                  {{ 'Admin approval is required before publishing paid subjects.' | tutorText }}
-                </p>
-                <p class="portal-status">
-                  {{ 'Application submission is currently unavailable.' | tutorText }}
-                </p>
-                <div class="form-actions">
-                  <button class="access-primary" type="button" disabled>
-                    {{ 'Submit Application →' | tutorText }}
-                  </button>
-                  <a
-                    class="cancel-link"
-                    routerLink="/teacher/portal"
-                    [queryParams]="{ step: 'personal-information' }"
-                  >
-                    {{ 'Edit Details' | tutorText }}
-                  </a>
-                  <a
-                    class="cancel-link"
-                    routerLink="/teacher/portal"
-                    [queryParams]="{ step: 'verification-status' }"
-                  >
-                    {{ 'View Verification Status' | tutorText }}
-                  </a>
-                </div>
-              </div>
+              <ur-application-status [summaryMode]="true" />
             </div>
             <div [hidden]="registrationStep() !== 6">
               <form
@@ -485,7 +399,7 @@
               >
                 <p class="portal-status" id="personal-information-status">
                   {{
-                    'Your details and selected documents stay in this tab until you log out.'
+                    'Profile details remain in this tab. Identity files require reselection after refresh or leaving onboarding.'
                       | tutorText
                   }}
                 </p>

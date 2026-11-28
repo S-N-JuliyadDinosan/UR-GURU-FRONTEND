@@ -1,3 +1,4 @@
+import { TeacherApplication } from '../../teacher-application.service';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { TutorActivity } from '../../tutor-activity.service';
 import { AssignmentStore } from '../../assignment-store.service';
@@ -23,6 +24,7 @@ import { SessionService } from '@ur/core/auth/session.service';
   styleUrl: './dashboard.component.css',
 })
 export class DashboardPageComponent {
+  protected readonly application = inject(TeacherApplication);
   protected readonly bell = Bell;
   protected readonly page = inject(ActivatedRoute).snapshot.data['page'];
   protected readonly previewRole = inject(SessionService).previewRole;

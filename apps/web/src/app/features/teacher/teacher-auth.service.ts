@@ -1,4 +1,4 @@
-import { Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EMPTY, Observable, catchError, defer, filter, finalize, tap, throwError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -194,6 +194,12 @@ export class TeacherAuthService {
   readonly otpError = signal<string | null>(null);
   readonly resendMessage = signal<string | null>(null);
 
+  private readonly teacherIdentity = signal<Pick<UserDto, 'id' | 'email'> | null>(null);
+  private identitySession: Session | null = null;
+  readonly verificationRevision = signal(0);
+  readonly authenticatedTeacher = computed(() =>
+    this.session.current?.() === this.identitySession ? this.teacherIdentity() : null,
+  );
   private generation = 0;
   private email = '';
   private resendAvailableAt = 0;
@@ -203,7 +209,11 @@ export class TeacherAuthService {
   constructor() {
     inject(SessionLifecycle)
       .ended.pipe(takeUntilDestroyed())
-      .subscribe(() => this.resetVerificationState());
+      .subscribe(() => {
+        this.teacherIdentity.set(null);
+        this.identitySession = null;
+        this.resetVerificationState();
+      });
   }
   setVerificationEmail(email: string): void {
     const value = email.trim().toLowerCase();
@@ -218,6 +228,8 @@ export class TeacherAuthService {
     );
   }
   login(credentials: LoginRequest): Observable<LoginResponse> {
+    this.teacherIdentity.set(null);
+    this.identitySession = null;
     this.resetVerificationState();
     this.isAuthenticating.set(true);
     this.authError.set(null);
@@ -236,6 +248,16 @@ export class TeacherAuthService {
           accessToken: response.accessToken,
         };
         this.session.acceptBackendSession(session);
+        if (
+          response.user.id?.trim() &&
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(response.user.email ?? '')
+        ) {
+          this.identitySession = session;
+          this.teacherIdentity.set({
+            id: response.user.id,
+            email: response.user.email.trim().toLowerCase(),
+          });
+        }
       }),
       catchError((error: unknown) => {
         this.isAuthenticating.set(false);
@@ -361,6 +383,7 @@ export class TeacherAuthService {
   }
   resetVerificationState(): void {
     this.generation++;
+    this.verificationRevision.update((value) => value + 1);
     this.resendAvailableAt = 0;
     this.expiresAt = 0;
     this.isEmailVerified.set(false);

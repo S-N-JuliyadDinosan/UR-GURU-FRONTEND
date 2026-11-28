@@ -6,26 +6,17 @@
 ></a>
 <h1>{{ 'Tutor Verification' | tutorText }}</h1>
 <div class="workspace-grid">
-  <section class="panel">
-    <h2>{{ 'Application status' | tutorText }}</h2>
-    <strong>{{ 'Draft' | tutorText }}</strong>
-    <p>
-      {{
-        'Identity files stay in memory only. Refreshing or leaving onboarding requires reselection. Secure upload is unavailable; document requirements await approved policy.'
-          | tutorText
-      }}
-    </p>
-    <a class="action" routerLink="/teacher/portal" [queryParams]="{ step: 'resubmit-documents' }">{{
-      'Add or replace a document' | tutorText
-    }}</a>
-  </section>
+  <ur-application-status />
   <section class="panel">
     <h2>{{ 'Verification documents' | tutorText }}</h2>
-    @for (type of types; track type) {
-      <article>
-        <strong>{{ type | tutorText }}</strong
-        ><ur-identity-document [category]="type" />
-      </article>
+    @if (application.canEditEvidence()) {
+      @for (type of types; track type) {
+        <article>
+          <strong>{{ type | tutorText }}</strong><ur-identity-document [category]="type" />
+        </article>
+      }
+    } @else {
+      <p>{{ application.guidance() | tutorText }}</p>
     }
   </section>
 </div>
