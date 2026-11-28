@@ -7,18 +7,30 @@ import { routes } from './teacher.routes';
 import { TutorDraftService } from './tutor-draft.service';
 import { TeacherWorkspace } from './workspace';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
+import { LucideAngularModule } from 'lucide-angular';
 
 it('opens the eight tutor tools and carries a subject-specific paper draft into reports', async () => {
-  TestBed.configureTestingModule({ providers: [
-    provideRouter([{ path: 'teacher', children: routes }]), TeacherWorkspace,
-    { provide: APP_SETTINGS, useValue: { production:false, previewEnabled:true, apiBaseUrl:'/api/v1' } },
-    { provide: SessionService, useValue: { previewRole: () => 'teacher' } },
-  ] });
+  TestBed.configureTestingModule({
+    imports: [LucideAngularModule],
+    providers: [
+      provideRouter([{ path: 'teacher', children: routes }]),
+      TeacherWorkspace,
+      {
+        provide: APP_SETTINGS,
+        useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' },
+      },
+      { provide: SessionService, useValue: { previewRole: () => 'teacher' } },
+    ],
+  });
   TestBed.inject(TutorDraftService).subjects.set(['Biology']);
   const harness = await RouterTestingHarness.create();
   for (const [route, title] of [
-    ['profile', 'Tutor Profile'], ['verification', 'Tutor Verification'], ['batches', 'Teaching Batches'],
-    ['demo-videos', 'Demo Videos'], ['resources', 'Learning Resources'], ['explanation-videos', 'Explanation Videos'],
+    ['profile', 'Tutor Profile'],
+    ['verification', 'Tutor Verification'],
+    ['batches', 'Teaching Batches'],
+    ['demo-videos', 'Demo Videos'],
+    ['resources', 'Learning Resources'],
+    ['explanation-videos', 'Explanation Videos'],
     ['xact', 'XACT Paper Builder'],
   ]) {
     await harness.navigateByUrl('/teacher/' + route);
@@ -29,7 +41,7 @@ it('opens the eight tutor tools and carries a subject-specific paper draft into 
   title.value = 'Revision paper';
   title.dispatchEvent(new Event('input'));
   const subject = page.querySelector('select')!;
-  expect(Array.from(subject.options, opt => opt.text)).toEqual(['Choose subject', 'Biology']);
+  expect(Array.from(subject.options, (opt) => opt.text)).toEqual(['Choose subject', 'Biology']);
   subject.selectedIndex = 1;
   subject.dispatchEvent(new Event('change'));
   harness.detectChanges();
@@ -48,22 +60,38 @@ it('opens the eight tutor tools and carries a subject-specific paper draft into 
   expect(reports.textContent).toContain('No learner submissions for this draft.');
 });
 it('reuses registration preferences and shows a noninteractive tutor overview', async () => {
-  TestBed.configureTestingModule({ providers: [
-    provideRouter([{ path: 'teacher', children: routes }]), TeacherWorkspace,
-    { provide: APP_SETTINGS, useValue: { production:false, previewEnabled:true, apiBaseUrl:'/api/v1' } },
-    { provide: SessionService, useValue: { previewRole: () => 'teacher' } },
-  ] });
+  TestBed.configureTestingModule({
+    imports: [LucideAngularModule],
+    providers: [
+      provideRouter([{ path: 'teacher', children: routes }]),
+      TeacherWorkspace,
+      {
+        provide: APP_SETTINGS,
+        useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' },
+      },
+      { provide: SessionService, useValue: { previewRole: () => 'teacher' } },
+    ],
+  });
   const tutor = TestBed.inject(TutorDraftService);
-  tutor.preferences.set({ grades:['Grade 12'], stream:'Biological Science (Bio)', medium:'Tamil', qualification:'BSc' });
+  tutor.preferences.set({
+    grades: ['Grade 12'],
+    stream: 'Biological Science (Bio)',
+    medium: 'Tamil',
+    qualification: 'BSc',
+  });
   tutor.subjects.set(['Biology']);
   const harness = await RouterTestingHarness.create('/teacher/classes?step=create');
   const summary = harness.routeNativeElement!.querySelector('.registration-summary');
   expect(summary, 'Create Subject must show the saved registration preferences').not.toBeNull();
-  expect(summary!.textContent?.trim()).toBe('Biological Science (Bio) · Tamil · Grade 12 · Biology');
+  expect(summary!.textContent?.trim()).toBe(
+    'Biological Science (Bio) · Tamil · Grade 12 · Biology',
+  );
   expect(harness.routeNativeElement!.querySelector('select[name=medium]')).toBeNull();
   await harness.navigateByUrl('/teacher/dashboard');
   const overview = harness.routeNativeElement!.querySelector('.metrics')!;
-  expect(harness.routeNativeElement!.querySelector('#overview-heading')?.textContent).toBe('Tutor Overview');
+  expect(harness.routeNativeElement!.querySelector('#overview-heading')?.textContent).toBe(
+    'Tutor Overview',
+  );
   const cards = overview.querySelectorAll('article.metric');
   expect(cards.length).toBe(4);
   expect(overview.querySelector('a, button, [tabindex]')).toBeNull();
@@ -72,6 +100,7 @@ it('reuses registration preferences and shows a noninteractive tutor overview', 
   await harness.fixture.whenStable();
   expect(TestBed.inject(Router).url).toBe('/teacher/dashboard');
   await harness.navigateByUrl('/teacher/classes?step=create');
-  expect(harness.routeNativeElement!.querySelector('.registration-summary')?.textContent)
-    .toContain('Tamil · Grade 12 · Biology');
+  expect(harness.routeNativeElement!.querySelector('.registration-summary')?.textContent).toContain(
+    'Tamil · Grade 12 · Biology',
+  );
 });

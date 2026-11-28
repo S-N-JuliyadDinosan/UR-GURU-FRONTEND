@@ -50,11 +50,12 @@
       <h2>{{ 'Private schedule drafts' | tutorText }}</h2>
       <p>{{ 'Your saved class and batch drafts.' | tutorText }}</p>
       <ul class="schedule-list">
-        @for (lesson of scheduled(); track lesson.title) {
+        @for (lesson of scheduled(); track lesson.id) {
           <li>
             <span class="tile-icon" aria-hidden="true">🕒</span>
             <div>
               <h3>{{ lesson.title }}</h3>
+              <p>{{ lesson.classTitle }}</p>
               <p>
                 {{ lesson.date | tutorText }} · {{ lesson.time | tutorText }} ·
                 {{
@@ -62,7 +63,7 @@
                     ? ('Duration unavailable' | tutorText)
                     : lesson.minutes + ' ' + ('minutes' | tutorText)
                 }}
-                · {{ 'Timezone not confirmed' | tutorText }}
+                · {{ lesson.timezone || ('Timezone not confirmed' | tutorText) }}
               </p>
             </div>
             <span class="schedule-status">{{ lesson.status | tutorText }}</span>
@@ -158,14 +159,12 @@
   <div class="dashboard-columns">
     <section class="dashboard-card">
       <h2>{{ 'My Subjects' | tutorText }}</h2>
-      @if (account.canEditLocal() && tutor.subjectDraft(); as draft) {
+      @for (draft of data.classes.offerings(); track draft.localId) {
         <p>
-          <strong>{{ draft.title }}</strong> {{ '· Draft' | tutorText }}<br />{{
-            draft.date | tutorText
-          }}
-          · {{ draft.time | tutorText }}
+          <strong>{{ draft.title }}</strong> {{ '· Draft' | tutorText }} ·
+          {{ draft.subject | tutorText }}
         </p>
-      } @else {
+      } @empty {
         <p>{{ 'Set up your A/L subjects and learning resources.' | tutorText }}</p>
       }
       <a class="dashboard-link" routerLink="/teacher/classes">{{

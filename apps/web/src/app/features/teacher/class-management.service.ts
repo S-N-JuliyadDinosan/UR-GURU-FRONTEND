@@ -1,0 +1,361 @@
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SessionLifecycle } from '@ur/core/auth/session-lifecycle';
+import { Subscription, take } from 'rxjs';
+import { TeacherAccount } from './teacher-account.service';
+import { TutorDraftService } from './tutor-draft.service';
+import { TutorSessionState } from './session-state.service';
+import {
+  BatchFields,
+  ClassDraftBundle,
+  ClassFields,
+  ConfirmedClass,
+  TEACHER_CLASS_READ_PORT,
+  classBundle,
+  confirmedClasses,
+  emptyClassBundle,
+  localId,
+  validBatchFields,
+  validClass,
+} from './class-management.model';
+
+@Injectable({ providedIn: 'root' })
+export class TeacherClasses {
+  readonly account = inject(TeacherAccount);
+  private readonly tutor = inject(TutorDraftService);
+  private readonly state = inject(TutorSessionState);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly readPort = inject(TEACHER_CLASS_READ_PORT);
+  readonly readAvailable = !!this.readPort;
+  readonly serverWritesAvailable = false;
+  readonly publicationAvailable = false;
+  private readonly saved = this.state.field<ClassDraftBundle>(
+    'class-management-v1',
+    emptyClassBundle(),
+  );
+  private readonly legacyBatches = this.state.field<unknown[]>('batches', []);
+  private readonly legacyResource = this.state.field('class-resource', '');
+  private readonly previewId =
+    typeof this.saved()?.ownerKey === 'string' && this.saved().ownerKey.startsWith('preview:')
+      ? this.saved().ownerKey
+      : 'preview:' + crypto.randomUUID();
+  readonly ownerKey = computed(() =>
+    this.account.identity()
+      ? 'account:' + this.account.identity()!.id
+      : this.account.preview()
+        ? this.previewId
+        : '',
+  );
+  private readonly bundle = computed(() => classBundle(this.saved(), this.ownerKey()));
+  readonly offerings = computed(() => this.bundle()?.offerings ?? []);
+  readonly batches = computed(() => this.bundle()?.batches ?? []);
+  readonly migrationKeys = computed(() => this.bundle()?.migrations ?? []);
+  readonly legacyHeld = computed(() => !!this.tutor.subjectDraft());
+  readonly legacyBatchCount = computed(() => this.legacyBatches().length);
+  readonly canImportLegacy = computed(() => {
+    const legacy = this.tutor.subjectDraft() as (ClassFields & { ownerKey?: string }) | null;
+    return (
+      !!legacy &&
+      validClass(legacy) &&
+      !!this.ownerKey() &&
+      (legacy.ownerKey === this.ownerKey() || this.account.preview())
+    );
+  });
+  readonly error = signal('');
+  readonly busy = signal(false);
+  private readonly serverData = signal<ConfirmedClass[] | null>(null);
+  private serverOwner: ReturnType<TeacherAccount['currentSession']> = null;
+  readonly confirmed = computed(() =>
+    this.account.identity() && this.serverOwner === this.account.currentSession()
+      ? this.serverData()
+      : null,
+  );
+  private request?: Subscription;
+  private epoch = 0;
+  constructor() {
+    inject(SessionLifecycle)
+      .ended.pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.epoch++;
+        this.request?.unsubscribe();
+        this.serverData.set(null);
+        this.busy.set(false);
+        this.error.set('');
+      });
+    let previous = this.account.currentSession();
+    effect(() => {
+      const current = this.account.currentSession();
+      if (current !== previous) {
+        previous = current;
+        untracked(() => {
+          this.epoch++;
+          this.request?.unsubscribe();
+          this.serverData.set(null);
+          this.busy.set(false);
+          this.error.set('');
+        });
+      }
+    });
+  }
+  private mutate(change: (bundle: ClassDraftBundle) => boolean): boolean {
+    if (!this.ownerKey() || !this.account.canEditLocal()) return false;
+    const existing = this.saved();
+    // Never silently overwrite malformed or differently-owned stored data.
+    const current = this.bundle();
+    const bundle = current
+      ? structuredClone(current)
+      : existing &&
+          existing.ownerKey === '' &&
+          Array.isArray(existing.offerings) &&
+          !existing.offerings.length &&
+          Array.isArray(existing.batches) &&
+          !existing.batches.length
+        ? { ...emptyClassBundle(), ownerKey: this.ownerKey() }
+        : null;
+    if (!bundle) {
+      this.error.set(
+        'Stored drafts could not be assigned safely. Existing data has been preserved.',
+      );
+      return false;
+    }
+    if (!change(bundle)) return false;
+    this.saved.set(bundle);
+    this.error.set('');
+    return true;
+  }
+  private eligible(fields: ClassFields): boolean {
+    return (
+      validClass(fields) &&
+      this.tutor.preferences().grades.includes(fields.grade) &&
+      this.tutor.preferences().stream === fields.stream &&
+      this.tutor.subjects().includes(fields.subject) &&
+      this.tutor.teachingMedia().includes(fields.medium)
+    );
+  }
+  saveOffering(fields: ClassFields, id?: string, revision?: number): string | null {
+    if (!this.eligible(fields)) {
+      this.error.set('Complete valid class details using your registered teaching preferences.');
+      return null;
+    }
+    const nextId = id ?? localId('class');
+    const result = this.mutate((bundle) => {
+      const old = id ? bundle.offerings.find((o) => o.localId === id) : undefined;
+      if (id && (!old || old.revision !== revision)) {
+        this.error.set('This draft changed or is unavailable. Reopen it before editing.');
+        return false;
+      }
+      const next = {
+        title: fields.title.trim(),
+        description: fields.description.trim(),
+        subject: fields.subject,
+        stream: fields.stream,
+        grade: fields.grade,
+        medium: fields.medium,
+        capacity: Number(fields.capacity),
+        localId: nextId,
+        ownerKey: this.ownerKey(),
+        revision: (old?.revision ?? 0) + 1,
+        provenance: 'local-draft' as const,
+        resourceId: old?.resourceId ?? '',
+      };
+      bundle.offerings = old
+        ? bundle.offerings.map((o) => (o.localId === id ? next : o))
+        : [...bundle.offerings, next];
+      return true;
+    });
+    return result ? nextId : null;
+  }
+  attachResource(id: string, revision: number, resourceId: string): boolean {
+    return this.mutate((bundle) => {
+      const row = bundle.offerings.find((o) => o.localId === id && o.revision === revision);
+      if (!row) return false;
+      row.resourceId = resourceId;
+      row.revision++;
+      return true;
+    });
+  }
+  saveBatch(parentId: string, fields: BatchFields, id?: string, revision?: number): string | null {
+    if (!validBatchFields(fields)) {
+      this.error.set('Enter a batch name, valid date and time, and a whole capacity from 1 to 20.');
+      return null;
+    }
+    const nextId = id ?? localId('batch');
+    const result = this.mutate((bundle) => {
+      if (!bundle.offerings.some((o) => o.localId === parentId)) {
+        this.error.set('Choose an existing private class draft.');
+        return false;
+      }
+      const old = id ? bundle.batches.find((b) => b.localId === id) : undefined;
+      if (id && (!old || old.parentId !== parentId || old.revision !== revision)) {
+        this.error.set('This draft changed or is unavailable. Reopen it before editing.');
+        return false;
+      }
+      const next = {
+        localId: nextId,
+        parentId,
+        ownerKey: this.ownerKey(),
+        revision: (old?.revision ?? 0) + 1,
+        provenance: 'local-draft' as const,
+        name: fields.name.trim(),
+        capacity: Number(fields.capacity),
+        schedule: {
+          localId: old?.schedule.localId ?? localId('schedule'),
+          batchId: nextId,
+          date: fields.date,
+          time: fields.time,
+          duration: fields.duration,
+          timezone: fields.timezone,
+        },
+      };
+      bundle.batches = old
+        ? bundle.batches.map((b) => (b.localId === id ? next : b))
+        : [...bundle.batches, next];
+      return true;
+    });
+    return result ? nextId : null;
+  }
+  discardOffering(id: string, revision: number, dependentIds: string[]): boolean {
+    return this.mutate((bundle) => {
+      const row = bundle.offerings.find((o) => o.localId === id && o.revision === revision);
+      const children = bundle.batches
+        .filter((b) => b.parentId === id)
+        .map((b) => b.localId)
+        .sort();
+      if (!row || JSON.stringify(children) !== JSON.stringify([...dependentIds].sort())) {
+        this.error.set('This draft changed or is unavailable. Reopen it before editing.');
+        return false;
+      }
+      bundle.offerings = bundle.offerings.filter((o) => o.localId !== id);
+      bundle.batches = bundle.batches.filter((b) => b.parentId !== id);
+      return true;
+    });
+  }
+  discardBatch(id: string, revision: number): boolean {
+    return this.mutate((bundle) => {
+      if (!bundle.batches.some((b) => b.localId === id && b.revision === revision)) return false;
+      bundle.batches = bundle.batches.filter((b) => b.localId !== id);
+      return true;
+    });
+  }
+  importLegacy(): string | null {
+    if (!this.canImportLegacy()) return null;
+    const legacy = this.tutor.subjectDraft()!;
+    const key = JSON.stringify({
+      title: legacy.title,
+      grade: legacy.grade,
+      stream: legacy.stream,
+      subject: legacy.subject,
+      medium: legacy.medium,
+      description: legacy.description,
+      capacity: legacy.capacity,
+      date: legacy.date,
+      time: legacy.time,
+      duration: legacy.duration,
+    });
+    if (this.migrationKeys().includes(key)) {
+      this.error.set('This legacy draft has already been recovered.');
+      return null;
+    }
+    if (!this.eligible(legacy)) {
+      this.error.set('Complete valid class details using your registered teaching preferences.');
+      return null;
+    }
+    // Import into a clone so class + optional batch + marker commit atomically.
+    const classId = localId('class'),
+      batchId = localId('batch');
+    const ok = this.mutate((bundle) => {
+      const offering = {
+        title: legacy.title,
+        grade: legacy.grade,
+        stream: legacy.stream,
+        subject: legacy.subject,
+        medium: legacy.medium,
+        description: legacy.description,
+        capacity: legacy.capacity,
+        localId: classId,
+        ownerKey: this.ownerKey(),
+        revision: 1,
+        provenance: 'local-draft' as const,
+        resourceId: this.account.preview() ? this.legacyResource() : '',
+      };
+      const fields = {
+        name: legacy.title,
+        capacity: legacy.capacity,
+        date: legacy.date,
+        time: legacy.time,
+        duration: Number.isFinite(legacy.duration) && legacy.duration > 0 ? legacy.duration : null,
+        timezone: null,
+      };
+      if ((legacy.date || legacy.time) && !validBatchFields(fields)) {
+        this.error.set('Legacy schedule is invalid. Original data has been preserved.');
+        return false;
+      }
+      bundle.offerings.push(offering);
+      if (legacy.date && legacy.time)
+        bundle.batches.push({
+          localId: batchId,
+          parentId: classId,
+          ownerKey: this.ownerKey(),
+          revision: 1,
+          provenance: 'local-draft',
+          name: fields.name,
+          capacity: fields.capacity,
+          schedule: {
+            localId: localId('schedule'),
+            batchId,
+            date: fields.date,
+            time: fields.time,
+            duration: fields.duration,
+            timezone: null,
+          },
+        });
+      bundle.migrations.push(key);
+      return true;
+    });
+    return ok ? classId : null;
+  }
+  refresh(): void {
+    if (!this.readPort || !this.account.identity() || this.busy()) return;
+    const owner = this.account.currentSession()!,
+      epoch = this.epoch;
+    const current = () =>
+      !this.destroyRef.destroyed && epoch === this.epoch && owner === this.account.currentSession();
+    this.busy.set(true);
+    this.error.set('');
+    this.serverData.set(null);
+    let responded = false;
+    const fail = () => {
+      this.error.set('Confirmed class data could not be retrieved. Retry when available.');
+      this.busy.set(false);
+    };
+    try {
+      this.request = this.readPort
+        .readCurrent()
+        .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (value) => {
+            if (!current()) return;
+            responded = true;
+            const rows = confirmedClasses(value, owner.identity!.id);
+            if (!rows) {
+              fail();
+              return;
+            }
+            this.serverOwner = owner;
+            this.serverData.set(rows);
+          },
+          error: () => {
+            if (current()) fail();
+          },
+          complete: () => {
+            if (current()) {
+              this.busy.set(false);
+              if (!responded) fail();
+            }
+          },
+        });
+    } catch {
+      if (current()) fail();
+    }
+  }
+}

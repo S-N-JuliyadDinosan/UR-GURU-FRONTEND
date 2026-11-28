@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { TutorSessionState } from './session-state.service';
 import { SessionAssets } from './session-assets.service';
 import { TutorDraftService } from './tutor-draft.service';
+import { TeacherClasses } from './class-management.service';
 
 export interface Batch {
   name: string;
@@ -53,18 +54,17 @@ export const questions: Record<string, string[]> = {
 
 @Injectable()
 export class TeacherWorkspace {
+  private readonly classes = inject(TeacherClasses);
   private readonly draft = inject(TutorDraftService);
   private readonly state = inject(TutorSessionState);
   private readonly assets = inject(SessionAssets);
   get subjects() {
     return this.draft.subjects();
   }
-  readonly batches = this.state.field<Batch[]>('batches', []);
+  readonly batches = this.classes.batches;
   readonly papers = this.state.field<Paper[]>('papers', []);
   readonly materials = this.state.field<Material[]>('materials', []);
-  readonly visibleBatches = computed(() =>
-    this.batches().filter((item) => this.subjects.includes(item.subject)),
-  );
+  readonly visibleBatches = computed(() => this.batches());
   readonly visiblePapers = computed(() =>
     this.papers().filter((item) => this.subjects.includes(item.subject)),
   );

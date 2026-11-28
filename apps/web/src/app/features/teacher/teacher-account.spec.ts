@@ -26,6 +26,7 @@ import { ProfilePhotoPreview, localProfilePhotoLimit } from './profile-photo-pre
 import { TeacherWorkspace } from './workspace';
 import { routes } from './teacher.routes';
 import { tutorTranslations } from './tutor-translations';
+import { TeacherClasses } from './class-management.service';
 import { LucideAngularModule } from 'lucide-angular';
 
 const profile = (overrides: Partial<TeacherProfileSnapshot> = {}): TeacherProfileSnapshot => ({
@@ -356,6 +357,32 @@ describe('T08 scheduling', () => {
       { name: 'Bad', subject: 'Biology', date: '2027-02-30', time: '09:00', capacity: 20 },
     ]);
     const activity = TestBed.inject(TutorActivity);
+    const classes = TestBed.inject(TeacherClasses);
+    expect(activity.schedule()).toEqual([]);
+    expect(classes.legacyBatchCount()).toBe(2);
+    draft.preferences.set({
+      grades: ['Grade 12'],
+      stream: 'Biological Science (Bio)',
+      medium: 'Tamil',
+      qualification: 'BSc',
+    });
+    const parent = classes.saveOffering({
+      title: 'Private Biology',
+      subject: 'Biology',
+      stream: 'Biological Science (Bio)',
+      grade: 'Grade 12',
+      medium: 'Tamil',
+      description: 'Cells',
+      capacity: 20,
+    })!;
+    classes.saveBatch(parent, {
+      name: 'Valid private batch',
+      capacity: 20,
+      date: '2027-01-02',
+      time: '09:00',
+      duration: null,
+      timezone: null,
+    });
     expect(activity.schedule()).toHaveLength(1);
     expect(activity.schedule()[0].minutes).toBeNull();
     dashboardPort.readCurrent.mockReturnValue(of(dashboard({ sessions: [] })));

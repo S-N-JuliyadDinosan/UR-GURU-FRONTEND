@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { TutorSessionState } from './session-state.service';
 import { TutorDraftService } from './tutor-draft.service';
-import type { Batch } from './workspace';
+import { TeacherClasses } from './class-management.service';
 import { TeacherClock } from './teacher-clock.service';
 import { validLocalDate } from './teacher-account.model';
 
@@ -26,7 +26,7 @@ export class TutorActivity {
   private readonly clock = inject(TeacherClock);
   private readonly state = inject(TutorSessionState);
   private readonly tutor = inject(TutorDraftService);
-  private readonly batches = this.state.field<Batch[]>('batches', []);
+  readonly classes = inject(TeacherClasses);
   readonly students = this.state.field<TutorStudent[]>('students', []);
   readonly transactions = this.state.field<TutorTransaction[]>('transactions', []);
   readonly enrolled = computed(() =>
@@ -52,45 +52,37 @@ export class TutorActivity {
       .filter((row) => row.status === 'Pending')
       .reduce((total, row) => total + row.gross * 0.85, 0),
   );
-  readonly schedule = computed(() => {
-    const draft = this.tutor.subjectDraft();
-    const classes =
-      draft &&
-      this.tutor.subjects().includes(draft.subject) &&
-      this.tutor.preferences().grades.includes(draft.grade)
-        ? [
-            {
-              title: draft.title,
-              subject: draft.subject,
-              date: draft.date,
-              time: draft.time,
-              minutes: draft.duration,
-              students: null,
-              status: 'Draft',
-            },
-          ]
-        : [];
-    return [
-      ...classes,
-      ...this.batches()
-        .filter((row) => this.tutor.subjects().includes(row.subject))
-        .map((row) => ({
-          title: row.name,
-          subject: row.subject,
-          date: row.date,
-          time: row.time,
-          minutes: null,
-          students: null,
-          status: 'Draft',
-        })),
-    ]
-      .filter(
-        (row) =>
-          validLocalDate(row.date, row.time) &&
-          (row.minutes === null || (Number.isFinite(row.minutes) && row.minutes > 0)),
-      )
-      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  });
+  readonly schedule = computed(() =>
+    this.classes
+      .batches()
+      .flatMap((batch) => {
+        const parent = this.classes.offerings().find((row) => row.localId === batch.parentId);
+        if (
+          !parent ||
+          !this.tutor.subjects().includes(parent.subject) ||
+          !this.tutor.preferences().grades.includes(parent.grade)
+        )
+          return [];
+        return [
+          {
+            id: batch.schedule.localId,
+            batchId: batch.localId,
+            classId: parent.localId,
+            classTitle: parent.title,
+            title: batch.name,
+            subject: parent.subject,
+            date: batch.schedule.date,
+            time: batch.schedule.time,
+            minutes: batch.schedule.duration,
+            timezone: batch.schedule.timezone,
+            students: null,
+            status: 'Draft',
+          },
+        ];
+      })
+      .filter((row) => validLocalDate(row.date, row.time))
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
+  );
   readonly today = computed(() => {
     // Private-draft calendar only. Drafts have no authoritative timezone or publication status.
     const parts = new Intl.DateTimeFormat('en', {

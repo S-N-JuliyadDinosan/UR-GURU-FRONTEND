@@ -7,8 +7,20 @@ import { TutorDraftService } from './tutor-draft.service';
 import { TutorActivity } from './tutor-activity.service';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 import { TutorTextPipe } from './tutor-text.pipe';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
+import { SessionService } from '@ur/core/auth/session.service';
+import { TeacherClasses } from './class-management.service';
 
 const prepare = () => {
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: APP_SETTINGS,
+        useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' },
+      },
+    ],
+  });
+  TestBed.inject(SessionService).enterPreview('teacher');
   const tutor = TestBed.inject(TutorDraftService);
   tutor.subjects.set(['Biology']);
   tutor.preferences.set({
@@ -114,6 +126,8 @@ it('uses the same scoped records for dashboard, schedules, students and earnings
     time: '09:00',
     duration: 45,
   });
+  expect(activity.schedule()).toEqual([]);
+  expect(TestBed.inject(TeacherClasses).importLegacy()).toBeTruthy();
   expect(activity.schedule().map((row) => row.title)).toEqual(['Biology lesson']);
   activity.transactions.set([
     {

@@ -1,0 +1,26 @@
+dialog {
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 40px));
+  border: 1px solid #c8dbf6;
+  border-radius: 18px;
+  padding: 24px;
+  color: #12264b;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #10234a80;
+}
+button {
+  font: inherit;
+  padding: 10px 14px;
+  min-height: 44px;
+  border: 1px solid #bad0f1;
+  border-radius: 10px;
+  margin: 6px;
+  background: #edf5ff;
+  color: #123b91;
+}
+button:focus-visible {
+  outline: 3px solid #75baff;
+  outline-offset: 2px;
+}

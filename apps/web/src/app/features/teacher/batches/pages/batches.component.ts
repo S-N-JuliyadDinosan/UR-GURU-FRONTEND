@@ -1,61 +1,159 @@
 import { TutorTextPipe } from '../../tutor-text.pipe';
-import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { Batch, TeacherWorkspace } from '../../workspace';
+import { Component, HostListener, computed, effect, inject, untracked } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule, NgModel } from '@angular/forms';
+import { TeacherClasses } from '../../class-management.service';
+import { BatchFields, LocalBatch, validCapacity } from '../../class-management.model';
+import { DraftConfirmation, DraftConfirmationComponent } from '../../draft-confirmation.component';
 @Component({
   selector: 'ur-teacher-batches',
-  imports: [TutorTextPipe, RouterLink, FormsModule],
+  providers: [DraftConfirmation],
+  imports: [TutorTextPipe, RouterLink, FormsModule, DraftConfirmationComponent],
   templateUrl: './batches.component.html',
-  styleUrl: '../../workspace.css',
+  styleUrls: ['../../workspace.css', './batches.component.css'],
 })
 export class BatchesPageComponent {
-  protected readonly workspace = inject(TeacherWorkspace);
-  protected editing?: Batch;
+  protected readonly classes = inject(TeacherClasses);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
+  private readonly confirmation = inject(DraftConfirmation);
+  protected readonly parent = computed(() =>
+    this.classes.offerings().find((o) => o.localId === this.params().get('classId')),
+  );
+  protected readonly selected = computed(() =>
+    this.classes
+      .batches()
+      .find((b) => b.localId === this.params().get('id') && b.parentId === this.parent()?.localId),
+  );
+  protected readonly rows = computed(() =>
+    this.classes.batches().filter((b) => b.parentId === this.parent()?.localId),
+  );
+  protected readonly step = computed(() => this.params().get('step'));
+  protected draft: BatchFields = this.empty();
+  private baseline = '';
+  private editOwner = '';
+  private revision?: number;
+  protected saving = false;
   capacityError = '';
-  protected empty(): Batch {
-    return { name: '', subject: '', date: '', time: '', capacity: 20 };
-  }
-  protected draft = this.empty();
-
-  validateCapacity(value: unknown = this.draft.capacity): boolean {
-    const num = Number(value);
-    if (!Number.isInteger(num) || num < 1 || num > 20) {
-      this.capacityError = 'Batch capacity must be a whole number between 1 and 20 students.';
-      return false;
-    }
-    this.capacityError = '';
-    return true;
-  }
-
-  protected edit(batch: Batch): void {
-    this.editing = batch;
-    this.draft = { ...batch };
-    this.capacityError = '';
-  }
-
-  protected reset(): void {
-    this.editing = undefined;
-    this.draft = this.empty();
-    this.capacityError = '';
-  }
-
-  protected save(): void {
-    if (!this.workspace.subjects.includes(this.draft.subject)) {
-      this.capacityError = 'Choose a registered teaching subject.';
-      return;
-    }
-    if (!this.validateCapacity(this.draft.capacity)) {
-      return;
-    }
-    const next = {
-      ...this.draft,
-      name: this.draft.name.trim(),
-      capacity: Number(this.draft.capacity),
+  private empty(): BatchFields {
+    return {
+      name: '',
+      capacity: this.parent?.()?.capacity ?? 20,
+      date: '',
+      time: '',
+      duration: null,
+      timezone: null,
     };
-    this.workspace.batches.update((rows) =>
-      this.editing ? rows.map((row) => (row === this.editing ? next : row)) : [...rows, next],
+  }
+  constructor() {
+    effect(() => {
+      const classId = this.params().get('classId'),
+        id = this.params().get('id'),
+        step = this.step(),
+        owner = this.classes.ownerKey();
+      untracked(() => {
+        const row =
+          step === 'edit'
+            ? this.classes.batches().find((b) => b.localId === id && b.parentId === classId)
+            : undefined;
+        this.draft = row
+          ? {
+              name: row.name,
+              capacity: row.capacity,
+              date: row.schedule.date,
+              time: row.schedule.time,
+              duration: row.schedule.duration,
+              timezone: row.schedule.timezone,
+            }
+          : this.empty();
+        this.revision = row?.revision;
+        this.editOwner = owner;
+        this.baseline = JSON.stringify(this.draft);
+        this.capacityError = '';
+      });
+    });
+  }
+  protected dirty(): boolean {
+    return (
+      this.step() !== 'details' &&
+      this.editOwner === this.classes.ownerKey() &&
+      JSON.stringify(this.draft) !== this.baseline
     );
-    this.reset();
+  }
+  validateCapacity(value: unknown = this.draft.capacity): boolean {
+    const valid = validCapacity(value);
+    this.capacityError = valid
+      ? ''
+      : 'Batch capacity must be a whole number between 1 and 20 students.';
+    return valid;
+  }
+  protected async selectClass(id: string, picker: NgModel): Promise<void> {
+    const moved = await this.router.navigate(['/teacher/batches'], {
+      queryParams: id ? { classId: id } : {},
+    });
+    if (!moved)
+      picker.control.setValue(this.parent()?.localId ?? '', {
+        emitEvent: false,
+        emitViewToModelChange: false,
+      });
+  }
+  protected async save(): Promise<void> {
+    const parent = this.parent();
+    if (
+      (this.step() && !['create', 'edit'].includes(this.step()!)) ||
+      this.saving ||
+      !parent ||
+      this.editOwner !== this.classes.ownerKey() ||
+      (this.step() === 'edit' && !this.selected()) ||
+      !this.validateCapacity()
+    )
+      return;
+    this.saving = true;
+    const id = this.classes.saveBatch(
+      parent.localId,
+      this.draft,
+      this.step() === 'edit' ? (this.params().get('id') ?? undefined) : undefined,
+      this.revision,
+    );
+    if (!id) {
+      this.saving = false;
+      return;
+    }
+    this.baseline = JSON.stringify(this.draft);
+    try {
+      await this.router.navigate(['/teacher/batches'], {
+        queryParams: { classId: parent.localId, step: 'details', id },
+      });
+    } finally {
+      this.saving = false;
+    }
+  }
+  protected async reset(): Promise<void> {
+    if (this.dirty() && !(await this.confirmation.ask('unsaved'))) return;
+    this.baseline = JSON.stringify(this.draft);
+    await this.router.navigate(['/teacher/batches'], {
+      queryParams: this.parent() ? { classId: this.parent()!.localId } : {},
+    });
+    this.draft = this.empty();
+    this.baseline = JSON.stringify(this.draft);
+  }
+  confirmLeave(): boolean | Promise<boolean> {
+    return (
+      !this.dirty() || !this.classes.account.canEditLocal() || this.confirmation.ask('unsaved')
+    );
+  }
+  protected async discard(row: LocalBatch): Promise<void> {
+    const owner = this.classes.ownerKey();
+    if (!(await this.confirmation.ask('batch', 0, 1)) || owner !== this.classes.ownerKey()) return;
+    if (this.classes.discardBatch(row.localId, row.revision))
+      await this.router.navigate(['/teacher/batches'], { queryParams: { classId: row.parentId } });
+  }
+  @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent): void {
+    if (this.dirty()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
   }
 }

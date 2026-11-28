@@ -3,11 +3,18 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { expect, it, describe } from 'vitest';
 import { ClassesPageComponent } from './classes.component';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
 
 describe('ClassesPageComponent', () => {
   it('enforces capacity limits (1-20), rejects out-of-range/decimal values, and displays platform pricing as readonly', async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'teacher/classes', component: ClassesPageComponent }])],
+      providers: [
+        provideRouter([{ path: 'teacher/classes', component: ClassesPageComponent }]),
+        {
+          provide: APP_SETTINGS,
+          useValue: { production: true, previewEnabled: false, apiBaseUrl: '/api/v1' },
+        },
+      ],
     });
 
     const harness = await RouterTestingHarness.create('/teacher/classes?step=create');
@@ -36,13 +43,15 @@ describe('ClassesPageComponent', () => {
 
     // Verify UI slider attributes
     harness.detectChanges();
-    const capacityInput = harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name=capacity]')!;
+    const capacityInput =
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name=capacity]')!;
     expect(capacityInput).toBeTruthy();
     expect(capacityInput.getAttribute('min')).toBe('1');
     expect(capacityInput.getAttribute('max')).toBe('20');
 
     // Verify platform pricing input is readonly and contains platform notice
-    const pricingInput = harness.routeNativeElement!.querySelector<HTMLInputElement>('input[readonly]')!;
+    const pricingInput =
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('input[readonly]')!;
     expect(pricingInput).toBeTruthy();
     expect(pricingInput.readOnly).toBe(true);
     expect(pricingInput.value).toContain('Platform-controlled');

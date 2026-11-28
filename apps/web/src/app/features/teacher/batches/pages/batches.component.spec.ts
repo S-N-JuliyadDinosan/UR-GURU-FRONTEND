@@ -5,6 +5,7 @@ import { expect, it, describe } from 'vitest';
 import { BatchesPageComponent } from './batches.component';
 import { TeacherWorkspace } from '../../workspace';
 import { TutorDraftService } from '../../tutor-draft.service';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
 
 describe('BatchesPageComponent', () => {
   it('validates batch capacity: accepts 1 and 20, rejects 0, 21, 30 and decimals', async () => {
@@ -13,6 +14,10 @@ describe('BatchesPageComponent', () => {
         provideRouter([{ path: 'teacher/batches', component: BatchesPageComponent }]),
         TeacherWorkspace,
         TutorDraftService,
+        {
+          provide: APP_SETTINGS,
+          useValue: { production: true, previewEnabled: false, apiBaseUrl: '/api/v1' },
+        },
       ],
     });
 
@@ -42,7 +47,8 @@ describe('BatchesPageComponent', () => {
 
     // Verify UI number input constraints
     harness.detectChanges();
-    const capacityInput = harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name=capacity]')!;
+    const capacityInput =
+      harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name=capacity]')!;
     expect(capacityInput).toBeTruthy();
     expect(capacityInput.getAttribute('min')).toBe('1');
     expect(capacityInput.getAttribute('max')).toBe('20');
