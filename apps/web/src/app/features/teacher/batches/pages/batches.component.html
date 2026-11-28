@@ -47,15 +47,15 @@
       <dt>{{ 'Student capacity (Max 20)' | tutorText }}</dt>
       <dd>{{ row.capacity }}</dd>
       <dt>{{ 'Private schedules' | tutorText }}</dt>
-      <dd>
-        {{ row.schedule.date }} · {{ row.schedule.time }} ·
-        {{
-          row.schedule.duration === null
-            ? ('Duration unavailable' | tutorText)
-            : row.schedule.duration + ' ' + ('minutes' | tutorText)
-        }}
-        · {{ row.schedule.timezone || ('Timezone not confirmed' | tutorText) }}
-      </dd>
+      @for (schedule of batchSchedules(row); track schedule.localId) {
+        <dd>
+          {{ schedule.date }} · {{ schedule.time }} ·
+          {{ schedule.duration ?? ('Duration unavailable' | tutorText) }} ·
+          {{ schedule.timezone ?? ('Timezone not confirmed' | tutorText) }}
+        </dd>
+      } @empty {
+        <dd>{{ 'No private schedules match these filters.' | tutorText }}</dd>
+      }
       <dt>{{ 'Availability' | tutorText }}</dt>
       <dd>{{ 'Availability unavailable; no seats are confirmed.' | tutorText }}</dd>
       <dt>{{ 'Hourly Pricing' | tutorText }}</dt>
@@ -151,7 +151,10 @@
     <article>
       <span class="draft-badge">{{ 'Private local draft' | tutorText }}</span>
       <h3>{{ row.name }}</h3>
-      <p>{{ parent()?.title }} · {{ row.schedule.date }} · {{ row.schedule.time }}</p>
+      <p>
+        {{ parent()?.title }} · {{ 'Private schedules' | tutorText }}:
+        {{ batchSchedules(row).length }}
+      </p>
       <p>
         {{ 'Student capacity (Max 20)' | tutorText }}: {{ row.capacity }} ·
         {{ 'Availability unavailable; no seats are confirmed.' | tutorText }}
@@ -183,3 +186,18 @@
   }
 </section>
 <ur-draft-confirmation />
+
+@if (parent()) {
+  <div class="actions">
+    <a
+      class="button secondary"
+      routerLink="/teacher/schedule"
+      [queryParams]="{ classId: parent()!.localId, batchId: selected()?.localId }"
+      >{{ 'Manage private schedules' | tutorText }}</a><a
+      class="button secondary"
+      routerLink="/teacher/students"
+      [queryParams]="{ classId: parent()!.localId, batchId: selected()?.localId }"
+      >{{ 'View batch roster' | tutorText }}</a
+    >
+  </div>
+}

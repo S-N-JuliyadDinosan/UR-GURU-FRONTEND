@@ -14,7 +14,7 @@ import { TutorTextPipe } from './tutor-text.pipe';
 @Injectable()
 export class DraftConfirmation implements OnDestroy {
   readonly request = signal<{
-    kind: 'unsaved' | 'class' | 'batch';
+    kind: 'unsaved' | 'class' | 'batch' | 'schedule';
     batches: number;
     schedules: number;
   } | null>(null);
@@ -25,7 +25,11 @@ export class DraftConfirmation implements OnDestroy {
       .ended.pipe(takeUntilDestroyed())
       .subscribe(() => this.answer(false));
   }
-  ask(kind: 'unsaved' | 'class' | 'batch', batches = 0, schedules = 0): Promise<boolean> {
+  ask(
+    kind: 'unsaved' | 'class' | 'batch' | 'schedule',
+    batches = 0,
+    schedules = 0,
+  ): Promise<boolean> {
     if (this.pending) return this.pending;
     this.pending = new Promise((resolve) => (this.resolve = resolve));
     this.request.set({ kind, batches, schedules });

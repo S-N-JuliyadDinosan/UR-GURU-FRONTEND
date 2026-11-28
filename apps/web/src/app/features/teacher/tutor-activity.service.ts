@@ -3,6 +3,8 @@ import { TutorSessionState } from './session-state.service';
 import { TutorDraftService } from './tutor-draft.service';
 import { TeacherClasses } from './class-management.service';
 import { TeacherClock } from './teacher-clock.service';
+import { batchSchedules } from './class-management.model';
+import { scheduleInstant } from './schedule-time';
 import { validLocalDate } from './teacher-account.model';
 
 export interface TutorStudent {
@@ -63,25 +65,28 @@ export class TutorActivity {
           !this.tutor.preferences().grades.includes(parent.grade)
         )
           return [];
-        return [
-          {
-            id: batch.schedule.localId,
-            batchId: batch.localId,
-            classId: parent.localId,
-            classTitle: parent.title,
-            title: batch.name,
-            subject: parent.subject,
-            date: batch.schedule.date,
-            time: batch.schedule.time,
-            minutes: batch.schedule.duration,
-            timezone: batch.schedule.timezone,
-            students: null,
-            status: 'Draft',
-          },
-        ];
+        return batchSchedules(batch).map((schedule) => ({
+          id: schedule.localId,
+          batchId: batch.localId,
+          classId: parent.localId,
+          classTitle: parent.title,
+          title: batch.name,
+          subject: parent.subject,
+          date: schedule.date,
+          time: schedule.time,
+          minutes: schedule.duration,
+          timezone: schedule.timezone,
+          students: null,
+          status: 'Draft',
+        }));
       })
       .filter((row) => validLocalDate(row.date, row.time))
-      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
+      .sort(
+        (a, b) =>
+          (scheduleInstant(a.date, a.time, a.timezone) ?? Infinity) -
+            (scheduleInstant(b.date, b.time, b.timezone) ?? Infinity) ||
+          (a.date + a.time).localeCompare(b.date + b.time),
+      ),
   );
   readonly today = computed(() => {
     // Private-draft calendar only. Drafts have no authoritative timezone or publication status.
@@ -93,6 +98,18 @@ export class TutorActivity {
     }).formatToParts(this.clock.now());
     const part = (type: string) => parts.find((p) => p.type === type)?.value;
     const day = `${part('year')}-${part('month')}-${part('day')}`;
-    return this.schedule().filter((row) => row.date === day);
+    return this.schedule().filter((row) => {
+      const instant = scheduleInstant(row.date, row.time, row.timezone);
+      if (instant === null) return false;
+      const format = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Colombo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      });
+      const parts = format.formatToParts(instant);
+      const value = (type: string) => parts.find((p) => p.type === type)?.value;
+      return value('year') + '-' + value('month') + '-' + value('day') === day;
+    });
   });
 }

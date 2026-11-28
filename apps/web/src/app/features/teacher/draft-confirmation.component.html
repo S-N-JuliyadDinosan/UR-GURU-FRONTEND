@@ -14,7 +14,7 @@
     <p id="draft-confirm-description">
       {{
         (request.kind === 'unsaved'
-          ? 'Unsaved class or batch changes will be discarded.'
+          ? 'Unsaved class, batch or schedule changes will be discarded.'
           : 'This removes local draft records only. It does not cancel a server class or notify students.'
         ) | tutorText
       }}

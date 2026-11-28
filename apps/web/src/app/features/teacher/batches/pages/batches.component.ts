@@ -4,7 +4,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, NgModel } from '@angular/forms';
 import { TeacherClasses } from '../../class-management.service';
-import { BatchFields, LocalBatch, validCapacity } from '../../class-management.model';
+import {
+  BatchFields,
+  LocalBatch,
+  validCapacity,
+  batchSchedules,
+} from '../../class-management.model';
 import { DraftConfirmation, DraftConfirmationComponent } from '../../draft-confirmation.component';
 @Component({
   selector: 'ur-teacher-batches',
@@ -14,6 +19,7 @@ import { DraftConfirmation, DraftConfirmationComponent } from '../../draft-confi
   styleUrls: ['../../workspace.css', './batches.component.css'],
 })
 export class BatchesPageComponent {
+  readonly batchSchedules = batchSchedules;
   protected readonly classes = inject(TeacherClasses);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -146,7 +152,11 @@ export class BatchesPageComponent {
   }
   protected async discard(row: LocalBatch): Promise<void> {
     const owner = this.classes.ownerKey();
-    if (!(await this.confirmation.ask('batch', 0, 1)) || owner !== this.classes.ownerKey()) return;
+    if (
+      !(await this.confirmation.ask('batch', 0, batchSchedules(row).length)) ||
+      owner !== this.classes.ownerKey()
+    )
+      return;
     if (this.classes.discardBatch(row.localId, row.revision))
       await this.router.navigate(['/teacher/batches'], { queryParams: { classId: row.parentId } });
   }

@@ -119,8 +119,9 @@
           (step() === 'edit' && !selected())
         "
       >
-        {{ 'Save & Continue' | tutorText }}</button
-      ><button type="button" (click)="cancel()">{{ 'Cancel' | tutorText }}</button>
+        {{ 'Save & Continue' | tutorText }}</button><button type="button" (click)="cancel()">
+        {{ 'Cancel' | tutorText }}
+      </button>
     </div>
   </form>
 } @else if (step() === 'resources' && selected(); as row) {
@@ -157,10 +158,11 @@
         class="primary"
         routerLink="/teacher/classes"
         [queryParams]="{ step: 'review', id: row.localId }"
-        >{{ 'Review Subject' | tutorText }}</a
-      ><a routerLink="/teacher/classes" [queryParams]="{ step: 'edit', id: row.localId }">{{
-        'Edit Subject' | tutorText
-      }}</a>
+        >{{ 'Review Subject' | tutorText }}</a><a
+        routerLink="/teacher/classes"
+        [queryParams]="{ step: 'edit', id: row.localId }"
+        >{{ 'Edit Subject' | tutorText }}</a
+      >
     </div>
   </section>
 } @else if ((step() === 'review' || step() === 'details') && selected(); as row) {
@@ -206,8 +208,8 @@
       <p role="status">{{ application.label() | tutorText }}</p>
     </section>
     <div class="actions">
-      <button disabled>{{ 'Submit for Review' | tutorText }}</button
-      ><button disabled>{{ 'Publish class' | tutorText }}</button
+      <button disabled>{{ 'Submit for Review' | tutorText }}</button><button disabled>
+        {{ 'Publish class' | tutorText }}</button
       ><a routerLink="/teacher/classes" [queryParams]="{ step: 'edit', id: row.localId }">{{
         'Edit Subject' | tutorText
       }}</a
@@ -278,10 +280,10 @@
         <div class="actions">
           <a routerLink="/teacher/classes" [queryParams]="{ step: 'details', id: row.localId }">{{
             'Details' | tutorText
-          }}</a
-          ><a routerLink="/teacher/classes" [queryParams]="{ step: 'edit', id: row.localId }">{{
-            'Edit Subject' | tutorText
-          }}</a
+          }}</a><a
+            routerLink="/teacher/classes"
+            [queryParams]="{ step: 'edit', id: row.localId }"
+            >{{ 'Edit Subject' | tutorText }}</a
           ><a routerLink="/teacher/batches" [queryParams]="{ classId: row.localId }">{{
             'Manage batches' | tutorText
           }}</a
@@ -324,3 +326,7 @@
   </section>
 }
 <ur-draft-confirmation />
+
+<a class="button secondary" routerLink="/teacher/schedule">{{
+  'Manage private schedules' | tutorText
+}}</a>

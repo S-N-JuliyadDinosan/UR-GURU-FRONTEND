@@ -1,107 +1,139 @@
-@if (previewRole() === 'teacher' && selected(); as student) {
-  <a
-    class="tutor-back-icon"
-    routerLink="/teacher/students"
-    [aria-label]="'Back to My Students' | tutorText"
-    [title]="'Back to My Students' | tutorText"
-  ></a>
-  <h1>{{ 'Student Profile' | tutorText }}</h1>
-  <section class="card">
-    <small>{{ 'Enrolled student' | tutorText }}</small>
-    <h2>{{ student.name }}</h2>
-    <p>
-      {{ 'Grade' | tutorText }} {{ student.grade | tutorText }} · {{ student.subject | tutorText }}
-    </p>
-  </section>
-  <section class="card">
-    <h2>{{ 'Learning Progress' | tutorText }}</h2>
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [attr.aria-label]="'Back to Dashboard' | tutorText"
+></a>
+<h1>{{ 'My Students' | tutorText }}</h1>
+<p>{{ 'Only authorized students for the selected batch are shown.' | tutorText }}</p>
+<section class="card">
+  <div class="filters">
     <label
-      >{{ 'Subject progress ·' | tutorText }} {{ student.progress | tutorText }}%<progress
-        [value]="student.progress"
-        max="100"
-      ></progress
-    ></label>
+      >{{ 'Class' | tutorText
+      }}<select [ngModel]="roster.classId()" (ngModelChange)="select($event)">
+        <option value="">{{ 'Select a class' | tutorText }}</option>
+        @for (row of classes.confirmed() ?? []; track row.serverReference) {
+          <option [value]="row.serverReference">{{ row.title }}</option>
+        }
+        @for (row of classes.offerings(); track row.localId) {
+          <option [value]="row.localId">
+            {{ row.title }} · {{ 'Private local draft' | tutorText }}
+          </option>
+        }
+      </select></label
+    >
     <label
-      >{{ 'Attendance ·' | tutorText }} {{ student.attendance | tutorText }}%<progress
-        [value]="student.attendance"
-        max="100"
-      ></progress
-    ></label>
-  </section>
-} @else {
-  <a
-    class="tutor-back-icon"
-    routerLink="/teacher/dashboard"
-    [aria-label]="'Back to Dashboard' | tutorText"
-    [title]="'Back to Dashboard' | tutorText"
-  ></a>
-  <h1>{{ 'My Students' | tutorText }}</h1>
-  @if (previewRole() === 'teacher') {
-    <section class="card">
-      <p>{{ 'Students enrolled in your registered teaching subjects.' | tutorText }}</p>
-      <div class="filters">
-        <label
-          >{{ 'Search students' | tutorText
-          }}<input #query type="search" [value]="search()" (input)="search.set(query.value)"
-        /></label>
-        <label
-          >{{ 'Subject' | tutorText
-          }}<select #course [disabled]="subjects().length < 2" (change)="subject.set(course.value)">
-            @if (subjects().length !== 1) {
-              <option value="">
-                {{
-                  (subjects().length ? 'All registered subjects' : 'No registered subjects')
-                    | tutorText
-                }}
-              </option>
-            }
-            @for (option of subjects(); track option) {
-              <option [value]="option" [selected]="subjects().length === 1 || subject() === option">
-                {{ option | tutorText }}
-              </option>
-            }
-          </select></label
-        >
-      </div>
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>{{ 'Student' | tutorText }}</th>
-              <th>{{ 'Grade' | tutorText }}</th>
-              <th>{{ 'Subject' | tutorText }}</th>
-              <th>{{ 'Attendance' | tutorText }}</th>
-              <th>{{ 'Progress' | tutorText }}</th>
-              <th>{{ 'Action' | tutorText }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of filtered(); track row.id) {
-              <tr>
-                <td>{{ row.name }}</td>
-                <td>{{ 'Grade' | tutorText }} {{ row.grade | tutorText }}</td>
-                <td>{{ row.subject | tutorText }}</td>
-                <td>{{ row.attendance | tutorText }}%</td>
-                <td>{{ row.progress | tutorText }}%</td>
-                <td>
-                  <a
-                    routerLink="/teacher/students"
-                    [queryParams]="{ student: row.id }"
-                    [attr.aria-label]="'View ' + row.name | tutorText"
-                    >{{ 'View' | tutorText }}</a
-                  >
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="6">{{ 'No enrolled students match these filters.' | tutorText }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
-  } @else {
-    <p class="card">{{ 'Enrollment data is currently unavailable.' | tutorText }}</p>
+      >{{ 'Batch' | tutorText
+      }}<select [ngModel]="roster.batchId()" (ngModelChange)="select(roster.classId(), $event)">
+        <option value="">{{ 'Select a batch' | tutorText }}</option>
+        @for (row of roster.parent()?.batches ?? []; track row.serverReference) {
+          <option [value]="row.serverReference">{{ row.name }}</option>
+        }
+        @for (row of localBatches(); track row.localId) {
+          <option [value]="row.localId">{{ row.name }}</option>
+        }
+      </select></label
+    >
+  </div>
+  @if (classes.readAvailable) {
+    <button class="secondary" type="button" [disabled]="classes.busy()" (click)="classes.refresh()">
+      {{ 'Refresh confirmed classes' | tutorText }}
+    </button>
   }
-}
+  @if (classes.busy()) {
+    <p role="status">{{ 'Loading' | tutorText }}</p>
+  }
+  @if (classes.error()) {
+    <p role="alert">{{ classes.error() | tutorText }}</p>
+  }
+  @if (localBatch() || roster.batch()) {
+    <div class="summary">
+      <p>
+        {{ 'Configured capacity' | tutorText
+        }}<strong>{{ localBatch()?.capacity ?? roster.batch()?.capacity }}</strong>
+      </p>
+      <p>
+        {{ 'Confirmed enrollment' | tutorText
+        }}<strong>{{ roster.snapshot()?.enrolledCount ?? ('Unavailable' | tutorText) }}</strong>
+      </p>
+      <p>
+        {{ 'Seat reservations' | tutorText
+        }}<strong>{{ roster.snapshot()?.reservedCount ?? ('Unavailable' | tutorText) }}</strong>
+      </p>
+      <p>
+        {{ 'Available seats' | tutorText
+        }}<strong>{{ roster.snapshot()?.availableSeats ?? ('Unavailable' | tutorText) }}</strong>
+      </p>
+    </div>
+  }
+  @if (roster.available && roster.batch()) {
+    <button type="button" [disabled]="roster.busy()" (click)="roster.load()">
+      {{ 'Load authorized roster' | tutorText }}
+    </button>
+  }
+  @if (roster.busy()) {
+    <p role="status">{{ 'Loading authorized roster' | tutorText }}</p>
+  }
+  @if (roster.error()) {
+    <p role="alert">{{ roster.error() | tutorText }}</p>
+  }
+  @if (roster.snapshot(); as data) {
+    <div class="filters">
+      <label>{{ 'Search students' | tutorText }}<input type="search" [(ngModel)]="search" /></label
+      ><label
+        >{{ 'Enrollment status' | tutorText
+        }}<select [(ngModel)]="status">
+          <option value="">{{ 'All statuses' | tutorText }}</option>
+          @for (option of statuses(); track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select></label
+      >
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'Student' | tutorText }}</th>
+            <th>{{ 'Enrollment status' | tutorText }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of filtered(); track row.reference) {
+            <tr>
+              <td>{{ row.displayName }}</td>
+              <td>{{ row.enrollmentLabel }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="2">
+                {{
+                  (data.students.length
+                    ? 'No students match this page filter.'
+                    : data.nextCursor
+                      ? 'No students on this page.'
+                      : 'No students returned for this roster page.'
+                  ) | tutorText
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (data.nextCursor) {
+      <p>{{ 'Search applies to the current authorized page only.' | tutorText }}</p>
+      <button type="button" [disabled]="roster.busy()" (click)="roster.load(data.nextCursor)">
+        {{ 'Next page' | tutorText }}
+      </button>
+    }
+  } @else if (!roster.busy()) {
+    <p role="status">
+      {{
+        (localBatch()
+          ? 'Private batch drafts have no enrolled student roster.'
+          : 'Authorized roster data is unavailable. A batch identifier alone does not grant access.'
+        ) | tutorText
+      }}
+    </p>
+  }
+</section>

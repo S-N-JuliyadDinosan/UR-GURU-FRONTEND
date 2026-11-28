@@ -4,7 +4,12 @@ import { SessionAssets, SessionAsset } from '../../session-assets.service';
 import { DocumentPreviewComponent } from '../../document-preview.component';
 import { TutorDraftService } from '../../tutor-draft.service';
 import { TeacherClasses } from '../../class-management.service';
-import { ClassFields, LocalOffering, validCapacity } from '../../class-management.model';
+import {
+  ClassFields,
+  batchSchedules,
+  LocalOffering,
+  validCapacity,
+} from '../../class-management.model';
 import { DraftConfirmation, DraftConfirmationComponent } from '../../draft-confirmation.component';
 import {
   Component,
@@ -179,7 +184,11 @@ export class ClassesPageComponent implements OnDestroy {
     const owner = this.classes.ownerKey(),
       children = this.classes.batches().filter((b) => b.parentId === row.localId);
     if (
-      !(await this.confirmation.ask('class', children.length, children.length)) ||
+      !(await this.confirmation.ask(
+        'class',
+        children.length,
+        children.reduce((total, b) => total + batchSchedules(b).length, 0),
+      )) ||
       owner !== this.classes.ownerKey()
     )
       return;

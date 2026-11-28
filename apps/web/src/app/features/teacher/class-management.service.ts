@@ -2,11 +2,14 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionLifecycle } from '@ur/core/auth/session-lifecycle';
 import { Subscription, take } from 'rxjs';
+import { sameDayDuration, scheduleInstant } from './schedule-time';
 import { TeacherAccount } from './teacher-account.service';
 import { TutorDraftService } from './tutor-draft.service';
 import { TutorSessionState } from './session-state.service';
 import {
   BatchFields,
+  LocalSchedule,
+  batchSchedules,
   ClassDraftBundle,
   ClassFields,
   ConfirmedClass,
@@ -64,9 +67,9 @@ export class TeacherClasses {
   readonly error = signal('');
   readonly busy = signal(false);
   private readonly serverData = signal<ConfirmedClass[] | null>(null);
-  private serverOwner: ReturnType<TeacherAccount['currentSession']> = null;
+  private readonly serverOwner = signal<ReturnType<TeacherAccount['currentSession']>>(null);
   readonly confirmed = computed(() =>
-    this.account.identity() && this.serverOwner === this.account.currentSession()
+    this.account.identity() && this.serverOwner() === this.account.currentSession()
       ? this.serverData()
       : null,
   );
@@ -175,7 +178,12 @@ export class TeacherClasses {
     });
   }
   saveBatch(parentId: string, fields: BatchFields, id?: string, revision?: number): string | null {
-    if (!validBatchFields(fields)) {
+    if (
+      !validBatchFields(fields) ||
+      !sameDayDuration(fields.time, fields.duration) ||
+      (fields.timezone !== null &&
+        scheduleInstant(fields.date, fields.time, fields.timezone) === null)
+    ) {
       this.error.set('Enter a batch name, valid date and time, and a whole capacity from 1 to 20.');
       return null;
     }
@@ -198,6 +206,8 @@ export class TeacherClasses {
         provenance: 'local-draft' as const,
         name: fields.name.trim(),
         capacity: Number(fields.capacity),
+        schedules: old?.schedules ?? [],
+        scheduleDiscarded: old?.scheduleDiscarded ?? false,
         schedule: {
           localId: old?.schedule.localId ?? localId('schedule'),
           batchId: nextId,
@@ -234,6 +244,54 @@ export class TeacherClasses {
     return this.mutate((bundle) => {
       if (!bundle.batches.some((b) => b.localId === id && b.revision === revision)) return false;
       bundle.batches = bundle.batches.filter((b) => b.localId !== id);
+      return true;
+    });
+  }
+  saveSchedule(
+    batchId: string,
+    fields: Omit<LocalSchedule, 'localId' | 'batchId'>,
+    revision: number,
+    id?: string,
+  ): string | null {
+    const nextId = id ?? localId('schedule');
+    const ok = this.mutate((bundle) => {
+      const batch = bundle.batches.find((b) => b.localId === batchId && b.revision === revision);
+      if (
+        !batch ||
+        !validBatchFields({ ...fields, name: batch.name, capacity: batch.capacity }) ||
+        !sameDayDuration(fields.time, fields.duration) ||
+        (fields.timezone !== null &&
+          scheduleInstant(fields.date, fields.time, fields.timezone) === null)
+      )
+        return false;
+      if (id && !batchSchedules(batch).some((s) => s.localId === id)) return false;
+      const next = {
+        localId: nextId,
+        batchId,
+        date: fields.date,
+        time: fields.time,
+        duration: fields.duration,
+        timezone: fields.timezone,
+      };
+      if (id === batch.schedule.localId) batch.schedule = next;
+      else
+        batch.schedules = id
+          ? (batch.schedules ?? []).map((s) => (s.localId === id ? next : s))
+          : [...(batch.schedules ?? []), next];
+      batch.revision++;
+      return true;
+    });
+    if (!ok)
+      this.error.set('Schedule could not be saved. Reopen the current batch and check its fields.');
+    return ok ? nextId : null;
+  }
+  discardSchedule(batchId: string, id: string, revision: number): boolean {
+    return this.mutate((bundle) => {
+      const batch = bundle.batches.find((b) => b.localId === batchId && b.revision === revision);
+      if (!batch || !batchSchedules(batch).some((s) => s.localId === id)) return false;
+      if (batch.schedule.localId === id) batch.scheduleDiscarded = true;
+      else batch.schedules = (batch.schedules ?? []).filter((s) => s.localId !== id);
+      batch.revision++;
       return true;
     });
   }
@@ -341,7 +399,7 @@ export class TeacherClasses {
               fail();
               return;
             }
-            this.serverOwner = owner;
+            this.serverOwner.set(owner);
             this.serverData.set(rows);
           },
           error: () => {

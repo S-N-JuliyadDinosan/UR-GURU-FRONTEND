@@ -44,6 +44,8 @@ export interface LocalBatch {
   name: string;
   capacity: number;
   schedule: LocalSchedule;
+  scheduleDiscarded?: boolean;
+  schedules?: LocalSchedule[];
 }
 export interface ClassDraftBundle {
   ownerKey: string;
@@ -158,6 +160,23 @@ export function classBundle(value: unknown, ownerKey: string): ClassDraftBundle 
     new Set(v.batches.map((b) => b.schedule.localId)).size !== v.batches.length
   )
     return null;
+  if (v.batches.some((b) => b.schedules !== undefined && !Array.isArray(b.schedules))) return null;
+  const allSchedules = v.batches.flatMap((b) => [b.schedule, ...(b.schedules ?? [])]);
+  if (
+    v.batches.some(
+      (b) =>
+        (b.scheduleDiscarded !== undefined && typeof b.scheduleDiscarded !== 'boolean') ||
+        !(b.schedules ?? []).every(
+          (row) =>
+            row &&
+            isId(row.localId, 'schedule') &&
+            row.batchId === b.localId &&
+            validBatchFields({ ...row, name: b.name, capacity: b.capacity }),
+        ),
+    ) ||
+    new Set(allSchedules.map((row) => row.localId)).size !== allSchedules.length
+  )
+    return null;
   return {
     ownerKey,
     offerings: v.offerings.map((o) => ({
@@ -182,6 +201,15 @@ export function classBundle(value: unknown, ownerKey: string): ClassDraftBundle 
       provenance: 'local-draft',
       name: b.name,
       capacity: Number(b.capacity),
+      scheduleDiscarded: b.scheduleDiscarded ?? false,
+      schedules: (b.schedules ?? []).map((row) => ({
+        localId: row.localId,
+        batchId: b.localId,
+        date: row.date,
+        time: row.time,
+        duration: row.duration,
+        timezone: row.timezone,
+      })),
       schedule: {
         localId: b.schedule.localId,
         batchId: b.localId,
@@ -284,3 +312,8 @@ export function confirmedClasses(value: unknown, owner: string): ConfirmedClass[
   }
   return new Set(rows.map((r) => r.serverReference)).size === rows.length ? rows : null;
 }
+
+export const batchSchedules = (batch: LocalBatch): LocalSchedule[] => [
+  ...(batch.scheduleDiscarded ? [] : [batch.schedule]),
+  ...(batch.schedules ?? []),
+];

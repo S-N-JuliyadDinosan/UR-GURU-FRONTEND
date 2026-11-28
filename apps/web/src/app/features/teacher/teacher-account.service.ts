@@ -41,13 +41,15 @@ export class TeacherAccount {
   readonly canEditLocal = computed(() => !!this.identity() || this.preview());
   private readonly profileData = signal<TeacherProfileSnapshot | null>(null);
   private readonly dashboardData = signal<TeacherDashboardSnapshot | null>(null);
-  private profileOwner: ReturnType<SessionService['current']> = null;
-  private dashboardOwner: ReturnType<SessionService['current']> = null;
+  private readonly profileOwner = signal<ReturnType<SessionService['current']>>(null);
+  private readonly dashboardOwner = signal<ReturnType<SessionService['current']>>(null);
   readonly profile = computed(() =>
-    this.identity() && this.profileOwner === this.currentSession() ? this.profileData() : null,
+    this.identity() && this.profileOwner() === this.currentSession() ? this.profileData() : null,
   );
   readonly dashboard = computed(() =>
-    this.identity() && this.dashboardOwner === this.currentSession() ? this.dashboardData() : null,
+    this.identity() && this.dashboardOwner() === this.currentSession()
+      ? this.dashboardData()
+      : null,
   );
   readonly profileBusy = signal(false);
   readonly dashboardBusy = signal(false);
@@ -168,7 +170,7 @@ export class TeacherAccount {
                 fail();
                 return;
               }
-              this.profileOwner = owner;
+              this.profileOwner.set(owner);
               this.profileData.set(profile);
               if (changes) this.savedMessage.set('Profile changes confirmed by the server.');
             } else {
@@ -177,7 +179,7 @@ export class TeacherAccount {
                 fail();
                 return;
               }
-              this.dashboardOwner = owner;
+              this.dashboardOwner.set(owner);
               this.dashboardData.set(dashboard);
             }
           },

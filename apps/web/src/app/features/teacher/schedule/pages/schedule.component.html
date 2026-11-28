@@ -1,0 +1,218 @@
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [attr.aria-label]="'Back to Dashboard' | tutorText"
+></a>
+<h1>{{ 'Class Schedule' | tutorText }}</h1>
+<p>{{ 'Private drafts are separate from confirmed sessions.' | tutorText }}</p>
+<nav class="choices" [attr.aria-label]="'Class' | tutorText">
+  <a class="button secondary" routerLink="/teacher/schedule">{{
+    'All permitted classes' | tutorText
+  }}</a>
+  @for (row of classes.offerings(); track row.localId) {
+    <a
+      class="button secondary"
+      routerLink="/teacher/schedule"
+      [queryParams]="{ classId: row.localId }"
+      [attr.aria-current]="parent()?.localId === row.localId ? 'page' : null"
+      >{{ row.title }}</a
+    >
+  }
+</nav>
+@if (parent()) {
+  <nav class="choices" [attr.aria-label]="'Batch' | tutorText">
+    <a
+      class="button secondary"
+      routerLink="/teacher/schedule"
+      [queryParams]="{ classId: parent()!.localId }"
+      >{{ 'All batches' | tutorText }}</a
+    >
+    @for (row of batches(); track row.localId) {
+      <a
+        class="button secondary"
+        routerLink="/teacher/schedule"
+        [queryParams]="{ classId: parent()!.localId, batchId: row.localId }"
+        [attr.aria-current]="batch()?.localId === row.localId ? 'page' : null"
+        >{{ row.name }}</a
+      >
+    }
+  </nav>
+}
+@if (error()) {
+  <p role="alert">{{ error() | tutorText }}</p>
+}
+@if (step() === 'create' || step() === 'edit') {
+  @if (batch() && (step() !== 'edit' || selected())) {
+    <section class="card">
+      <h2>
+        {{ (step() === 'edit' ? 'Edit private schedule' : 'Create private schedule') | tutorText }}
+      </h2>
+      <p>{{ parent()!.title }} · {{ batch()!.name }}</p>
+      <form (ngSubmit)="save()" #form="ngForm">
+        <div class="schedule-grid">
+          <label
+            >{{ 'Session date' | tutorText
+            }}<input name="date" type="date" required [(ngModel)]="draft.date"
+          /></label>
+          <label
+            >{{ 'Start Time' | tutorText
+            }}<input name="time" type="time" required [(ngModel)]="draft.time"
+          /></label>
+          <label
+            >{{ 'Duration (Minutes)' | tutorText
+            }}<input
+              name="duration"
+              type="number"
+              step="any"
+              [(ngModel)]="draft.duration"
+            /><small>{{ 'Unknown duration stays unavailable.' | tutorText }}</small></label
+          >
+          <label
+            >{{ 'Timezone' | tutorText
+            }}<select name="timezone" [(ngModel)]="draft.timezone">
+              <option [ngValue]="null">{{ 'Unavailable' | tutorText }}</option>
+              <option value="Asia/Colombo">Asia/Colombo</option>
+              <option value="UTC">UTC</option>
+              @if (
+                draft.timezone && draft.timezone !== 'UTC' && draft.timezone !== 'Asia/Colombo'
+              ) {
+                <option [value]="draft.timezone">{{ draft.timezone }}</option>
+              }
+            </select></label
+          >
+        </div>
+        <p>
+          {{ 'End time' | tutorText }}:
+          {{ endTime(draft.time, draft.duration) ?? ('Unavailable' | tutorText) }}
+        </p>
+        <div class="notice" role="status">
+          <strong>{{ 'Potential overlaps' | tutorText }}: {{ conflicts().count }}</strong>
+          <p>
+            {{
+              'Overlap warnings do not block private drafts. Server checks remain authoritative.'
+                | tutorText
+            }}
+          </p>
+          @if (conflicts().incomplete) {
+            <p>
+              {{
+                'Conflict checks are incomplete because timing or confirmed schedules are unavailable.'
+                  | tutorText
+              }}
+            </p>
+          }
+        </div>
+        <div class="actions">
+          <button type="submit" [disabled]="saving || !classes.account.canEditLocal()">
+            {{ 'Save private schedule' | tutorText }}</button><button
+            type="button"
+            class="secondary"
+            (click)="cancel()"
+          >
+            {{ 'Cancel' | tutorText }}
+          </button>
+        </div>
+      </form>
+    </section>
+  } @else {
+    <p role="status">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
+  }
+} @else {
+  @if (batch()) {
+    <div class="actions">
+      <a
+        class="button"
+        routerLink="/teacher/schedule"
+        [queryParams]="{ classId: parent()!.localId, batchId: batch()!.localId, step: 'create' }"
+        >{{ 'Create private schedule' | tutorText }}</a><a
+        class="button secondary"
+        routerLink="/teacher/students"
+        [queryParams]="{ classId: parent()!.localId, batchId: batch()!.localId }"
+        >{{ 'View batch roster' | tutorText }}</a
+      >
+    </div>
+  }
+  <section class="card">
+    <h2>{{ 'Private schedule drafts' | tutorText }}</h2>
+    <label
+      >{{ 'Show sessions' | tutorText
+      }}<select [ngModel]="period()" (ngModelChange)="period.set($event)">
+        <option value="all">{{ 'All private drafts' | tutorText }}</option>
+        <option value="upcoming">{{ 'Upcoming sessions' | tutorText }}</option>
+        <option value="past">{{ 'Past sessions' | tutorText }}</option>
+        <option value="unknown">{{ 'Timing unavailable' | tutorText }}</option>
+      </select></label
+    >
+    <div class="schedule-grid">
+      @for (row of rows(); track row.id) {
+        <article class="session">
+          <small>{{ 'Private local draft' | tutorText }}</small>
+          <h3>{{ row.classTitle }}</h3>
+          <p>{{ row.title }}</p>
+          <p>
+            {{ row.date }} · {{ row.time }} –
+            {{ endTime(row.time, row.minutes) ?? ('Unavailable' | tutorText) }}
+          </p>
+          <p>
+            {{ 'Duration (Minutes)' | tutorText }}:
+            {{ row.minutes ?? ('Unavailable' | tutorText) }} ·
+            {{ row.timezone ?? ('Timezone unavailable' | tutorText) }}
+          </p>
+          <div class="actions">
+            <a
+              class="button secondary"
+              routerLink="/teacher/schedule"
+              [queryParams]="{
+                classId: row.classId,
+                batchId: row.batchId,
+                id: row.id,
+                step: 'edit',
+              }"
+              >{{ 'Edit private schedule' | tutorText }}</a><button
+              class="secondary"
+              type="button"
+              (click)="discard(row.id, row.batchId)"
+            >
+              {{ 'Discard private draft' | tutorText }}
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p>{{ 'No private schedules match these filters.' | tutorText }}</p>
+      }
+    </div>
+  </section>
+  <section class="card">
+    <h2>{{ 'Confirmed account sessions' | tutorText }}</h2>
+    <p>
+      {{
+        'Confirmed sessions are account-wide; class and batch links await the approved contract.'
+          | tutorText
+      }}
+    </p>
+    <label
+      >{{ 'Show confirmed sessions' | tutorText
+      }}<select [ngModel]="confirmedPeriod()" (ngModelChange)="confirmedPeriod.set($event)">
+        <option value="upcoming">{{ 'Upcoming sessions' | tutorText }}</option>
+        <option value="past">{{ 'Past sessions' | tutorText }}</option>
+      </select></label
+    >
+    @if (classes.account.dashboard()?.sessions) {
+      @for (row of confirmedRows(); track row.reference) {
+        <article class="session">
+          <h3>{{ row.title }}</h3>
+          <p>
+            {{ row.startsAt }} · {{ row.timezone }} · {{ row.durationMinutes }}
+            {{ 'minutes' | tutorText }}
+          </p>
+        </article>
+      } @empty {
+        <p>{{ 'No confirmed sessions match this filter.' | tutorText }}</p>
+      }
+    } @else {
+      <p>{{ 'Class schedule data is currently unavailable.' | tutorText }}</p>
+    }
+    <p>{{ 'Confirmed schedule changes are unavailable.' | tutorText }}</p>
+  </section>
+}
+<ur-draft-confirmation />
