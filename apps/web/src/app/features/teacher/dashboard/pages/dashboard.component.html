@@ -69,8 +69,8 @@
             <span class="schedule-status">{{ lesson.status | tutorText }}</span>
             <a
               class="dashboard-link"
-              routerLink="/teacher/live-sessions"
-              [queryParams]="{ lesson: lesson.title }"
+              routerLink="/teacher/schedule"
+              [queryParams]="{ classId: lesson.classId, batchId: lesson.batchId }"
               >{{ 'Details' | tutorText }}</a
             >
           </li>

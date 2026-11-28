@@ -210,6 +210,12 @@
             ) | tutorText
           }}</small>
           <h3>{{ row.title }}</h3>
+          <a
+            class="button secondary"
+            routerLink="/teacher/live-sessions"
+            [queryParams]="{ lesson: row.reference }"
+            >{{ 'Review classroom access' | tutorText }}</a
+          >
           <p>
             {{ row.startsAt }} · {{ row.timezone }} · {{ row.durationMinutes }}
             {{ 'minutes' | tutorText }}
