@@ -1,0 +1,335 @@
+<a class="back" routerLink="/teacher/dashboard" [attr.aria-label]="'Dashboard' | tutorText">‹</a>
+<header>
+  <div>
+    <h1>{{ 'Learning Resources' | tutorText }}</h1>
+    <p>{{ 'Prepare private class materials and manage authorized versions.' | tutorText }}</p>
+  </div>
+  <button
+    type="button"
+    (click)="materials.refresh()"
+    [disabled]="!materials.available || materials.busy() || materials.working()"
+  >
+    {{ 'Refresh resources' | tutorText }}
+  </button>
+</header>
+<p class="notice" role="status">
+  {{
+    (!materials.available
+      ? 'Private resource integration is unavailable. Local PDF preview only; nothing is uploaded or published.'
+      : materials.message()
+    ) | tutorText
+  }}
+</p>
+@if (!materials.available && materials.message()) {
+  <p role="alert">{{ materials.message() | tutorText }}</p>
+}
+<div class="layout">
+  <section class="panel" aria-labelledby="prepare-title">
+    <h2 id="prepare-title">
+      {{
+        (materials.replacement() ? 'Replace resource version' : 'Prepare a PDF resource')
+          | tutorText
+      }}
+    </h2>
+    <p>
+      {{
+        'PDF is supported for local preview. Notes and slides require an approved format policy.'
+          | tutorText
+      }}
+    </p>
+    <fieldset [disabled]="materials.working()">
+      <div class="fields">
+        <label
+          >{{ 'Class' | tutorText
+          }}<select
+            [ngModel]="materials.classId()"
+            (ngModelChange)="materials.chooseClass($event)"
+            [disabled]="!!materials.replacement()"
+          >
+            <option value="">{{ 'Select a class' | tutorText }}</option>
+            @for (c of materials.classes.confirmed() ?? []; track c.serverReference) {
+              <option [value]="c.serverReference">{{ c.title }}</option>
+            }
+            @for (c of materials.classes.offerings(); track c.localId) {
+              <option [value]="c.localId">
+                {{ c.title }} · {{ 'Local draft only' | tutorText }}
+              </option>
+            }
+          </select></label
+        >
+        <label
+          >{{ 'Resource title' | tutorText
+          }}<input
+            [ngModel]="materials.title()"
+            (ngModelChange)="materials.title.set($event)"
+            [readOnly]="!!materials.replacement()"
+        /></label>
+        <label>{{ 'Material type' | tutorText }}<input value="PDF" readonly /></label>
+        <label
+          >{{ 'Teaching Medium' | tutorText
+          }}<select
+            [ngModel]="materials.medium()"
+            (ngModelChange)="materials.medium.set($event)"
+            [disabled]="!!materials.replacement()"
+          >
+            <option value="">{{ 'Select medium' | tutorText }}</option>
+            @for (m of materials.media(); track m) {
+              <option [value]="m">{{ m | tutorText }}</option>
+            }
+          </select></label
+        >
+        <label
+          >{{ 'Visibility' | tutorText
+          }}<select
+            [ngModel]="materials.visibility()"
+            (ngModelChange)="materials.visibility.set($event)"
+            [disabled]="!!materials.replacement()"
+          >
+            <option value="">{{ 'Approved policy required' | tutorText }}</option>
+            @for (v of materials.metadata()?.visibility ?? []; track v.key) {
+              <option [value]="v.key">{{ v.label }}</option>
+            }
+          </select></label
+        >
+      </div>
+      @if (materials.metadata(); as metadata) {
+        <p>{{ 'Subject' | tutorText }}: {{ metadata.subject | tutorText }}</p>
+      }
+      <label class="picker"
+        >{{ 'Choose or replace a PDF' | tutorText
+        }}<input
+          #file
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="choose(file)"
+          [disabled]="!materials.account.canEditLocal()"
+      /></label>
+    </fieldset>
+    <p class="muted">{{ materials.policyMessage() | tutorText }}</p>
+    <p role="status">{{ materials.phase() | tutorText }}</p>
+    @if (materials.bytes(); as bytes) {
+      <div class="file-heading">
+        <strong>{{ materials.filename() }}</strong
+        ><span>{{ materials.fileSize() }} {{ 'bytes' | tutorText }}</span
+        ><button type="button" (click)="materials.remove()" [disabled]="materials.working()">
+          {{ 'Remove PDF' | tutorText }}
+        </button>
+      </div>
+      <ur-learning-pdf
+        [bytes]="bytes"
+        (ready)="materials.previewReady(bytes)"
+        (failed)="materials.previewFailed(bytes)"
+      />
+    }
+    @if (materials.working()) {
+      <p>
+        {{ materials.loaded() }} / {{ materials.total() ?? '—' }}
+        {{ 'bytes transferred' | tutorText }}
+      </p>
+      @if (materials.total(); as total) {
+        <progress [value]="materials.loaded()" [max]="total"></progress>
+      } @else {
+        <progress></progress>
+      }
+      <button type="button" (click)="materials.cancel()">
+        {{ 'Cancel operation' | tutorText }}
+      </button>
+    }
+    <div class="actions">
+      <button
+        class="primary"
+        type="button"
+        (click)="materials.upload()"
+        [disabled]="!materials.canUpload()"
+      >
+        {{ 'Upload privately' | tutorText }}
+      </button>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="library-title">
+    <h2 id="library-title">{{ 'Your resource library' | tutorText }}</h2>
+    <div class="fields">
+      <label
+        >{{ 'Search resources' | tutorText
+        }}<input
+          type="search"
+          [ngModel]="materials.search()"
+          (ngModelChange)="materials.search.set($event)" /></label
+      ><label
+        >{{ 'Publication status' | tutorText
+        }}<select [ngModel]="materials.filter()" (ngModelChange)="materials.filter.set($event)">
+          <option value="">{{ 'All statuses' | tutorText }}</option>
+          @for (
+            s of ['draft', 'published', 'archived', 'withdrawn', 'quarantined', 'revoked'];
+            track s
+          ) {
+            <option [value]="s">{{ materials.label(s) | tutorText }}</option>
+          }
+        </select></label
+      >
+    </div>
+    @if (materials.busy()) {
+      <p role="status">{{ 'Loading resources' | tutorText }}</p>
+    }
+    @if (materials.records() === null && !materials.busy()) {
+      <p>{{ 'Authoritative resource records are unavailable.' | tutorText }}</p>
+    }
+    @if (materials.records()?.length === 0) {
+      <p>{{ 'No confirmed resources yet.' | tutorText }}</p>
+    }
+    @if (materials.records()?.length && !materials.filtered().length) {
+      <p>{{ 'No resources match these filters.' | tutorText }}</p>
+    }
+    @for (r of materials.filtered(); track r.reference) {
+      <article class="resource">
+        <h3>{{ r.title }}</h3>
+        <p>
+          {{ materials.classTitle(r.classReference) }} · {{ r.subject | tutorText }} ·
+          {{ r.medium | tutorText }}
+        </p>
+        <p>
+          <strong>{{ materials.label(r.status) | tutorText }}</strong> · {{ r.visibilityLabel }} ·
+          {{ 'Revision' | tutorText }} {{ r.revision }}
+        </p>
+        <h4>{{ 'Version history' | tutorText }}</h4>
+        @for (v of r.versions; track v.reference) {
+          <div class="version">
+            <strong>{{ v.label }}</strong>
+            <p>{{ v.fileName }} · PDF · {{ v.size }} {{ 'bytes' | tutorText }}</p>
+            <p>{{ v.createdAt }} · {{ v.creatorLabel }}</p>
+            <p>{{ materials.label(v.scan) | tutorText }}</p>
+            @if (r.currentVersion === v.reference) {
+              <span class="badge">{{ 'Current version' | tutorText }}</span>
+            }
+            @if (r.publishedVersion === v.reference) {
+              <span class="badge">{{ 'Published version' | tutorText }}</span>
+            }
+            <div class="actions">
+              <button
+                type="button"
+                (click)="materials.access(r, v.reference, 'preview')"
+                [disabled]="!materials.canAccess(r, v.reference)"
+              >
+                {{ 'Protected preview' | tutorText }}</button
+              ><button
+                type="button"
+                (click)="materials.access(r, v.reference, 'download')"
+                [disabled]="!materials.canAccess(r, v.reference)"
+              >
+                {{ 'Request download' | tutorText }}</button
+              ><button
+                type="button"
+                (click)="open(r, 'publish', v.reference)"
+                [disabled]="!materials.canPublish(r, v.reference)"
+              >
+                {{ 'Publish version' | tutorText }}
+              </button>
+            </div>
+          </div>
+        }
+        <div class="actions">
+          <button
+            type="button"
+            (click)="materials.replace(r)"
+            [disabled]="
+              !r.permissions.replace ||
+              materials.working() ||
+              ['archived', 'withdrawn', 'quarantined', 'revoked'].includes(r.status)
+            "
+          >
+            {{ 'Replace resource version' | tutorText }}</button
+          ><button type="button" (click)="open(r, 'archive')" [disabled]="!materials.canArchive(r)">
+            {{ 'Archive resource' | tutorText }}
+          </button>
+        </div>
+      </article>
+    }
+    @if (materials.cursor()) {
+      <button
+        type="button"
+        (click)="materials.refresh(materials.cursor())"
+        [disabled]="materials.working() || materials.busy()"
+      >
+        {{ 'Next resource page' | tutorText }}
+      </button>
+    }
+  </section>
+</div>
+@if (materials.accessBytes(); as bytes) {
+  <section class="panel">
+    <div class="file-heading">
+      <h2>{{ materials.accessName() }}</h2>
+      <button type="button" (click)="materials.closeAccess()">
+        {{ 'Close protected preview' | tutorText }}
+      </button>
+    </div>
+    <ur-learning-pdf [bytes]="bytes" />
+    @if (materials.accessPurpose() === 'download') {
+      <button type="button" (click)="materials.download()">
+        {{ 'Save authorized PDF' | tutorText }}
+      </button>
+    }
+  </section>
+}
+<dialog #confirmation (cancel)="$event.preventDefault(); close()" aria-labelledby="confirm-title">
+  @if (materials.confirmation(); as c) {
+    <h2 id="confirm-title">
+      {{ (c.action === 'publish' ? 'Publish version' : 'Archive resource') | tutorText }}
+    </h2>
+    <p>
+      <strong>{{ c.record.title }}</strong>
+    </p>
+    <p>{{ materials.classTitle(c.record.classReference) }}</p>
+    <p>
+      {{ 'Version' | tutorText }}:
+      {{ c.action === 'publish' ? c.version : (c.record.publishedVersion ?? '—') }}
+    </p>
+    @if (c.action === 'publish') {
+      <label
+        >{{ 'Visibility' | tutorText
+        }}<select
+          [ngModel]="materials.publishVisibility()"
+          (ngModelChange)="materials.publishVisibility.set($event)"
+          [disabled]="materials.working()"
+        >
+          @for (p of materials.context()?.classes ?? []; track p.reference) {
+            @if (p.reference === c.record.classReference) {
+              @for (v of p.visibility; track v.key) {
+                <option [value]="v.key">{{ v.label }}</option>
+              }
+            }
+          }
+        </select></label
+      >
+    } @else {
+      <p>
+        {{
+          'Archiving stops new distribution and retains version history. Previously downloaded copies cannot be recalled.'
+            | tutorText
+        }}
+      </p>
+      <label
+        >{{ 'Archive reason' | tutorText
+        }}<textarea
+          [ngModel]="materials.reason()"
+          (ngModelChange)="materials.reason.set($event)"
+          [required]="c.record.archivePolicy?.reasonRequired ?? false"
+          [attr.maxlength]="c.record.archivePolicy?.max"
+          [disabled]="materials.working()"
+        ></textarea>
+      </label>
+    }
+    <div class="actions">
+      <button autofocus type="button" (click)="close()" [disabled]="materials.working()">
+        {{ 'Cancel' | tutorText }}</button
+      ><button
+        class="primary"
+        type="button"
+        (click)="materials.confirm()"
+        [disabled]="!materials.validConfirmation()"
+      >
+        {{ 'Confirm' | tutorText }}
+      </button>
+    </div>
+  }
+</dialog>

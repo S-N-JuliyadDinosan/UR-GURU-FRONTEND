@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": "^22.12.0 || ^24.0.0"
+    "node": "^22.13.0 || ^24.0.0"
   },
   "scripts": {
     "ng": "ng",
@@ -14,7 +14,7 @@
     "build:web": "ng build web",
     "build:admin": "ng build admin",
     "test": "npm run test:web && npm run test:admin",
-    "test:web": "ng test web --watch=false",
+     "test:web": "ng test web --watch=false",
     "test:admin": "ng test admin --watch=false",
     "format": "prettier --write .",
     "check:structure": "node scripts/check-workspace.mjs"
@@ -36,7 +36,8 @@
     "chart.js": "^4.5.0",
     "katex": "^0.16.22",
     "@jsverse/transloco": "^7.6.1",
-    "lucide-angular": "0.543.0"
+    "lucide-angular": "0.543.0",
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@angular/build": "~20.3.0",

@@ -93,7 +93,9 @@ export class TeacherDemoVideos {
   readonly reviewConfirmed = signal(false);
   readonly playbackUrl = signal('');
   readonly playbackRecord = signal<DemoRecord | null>(null);
-  readonly visible = demoVisible;
+  visible(record: DemoRecord): boolean {
+    return demoVisible(record);
+  }
   statusLabel(value: string): string {
     return (
       (
