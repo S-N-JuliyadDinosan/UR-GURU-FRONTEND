@@ -1,6 +1,8 @@
 // English keys keep UI copy reviewable; user-entered content is not translated.
 import { materialTranslations } from './learning-material-translations';
 export const tutorTranslations: Record<string, readonly [string, string]> = {
+  'Teach. Inspire.': ['கற்பியுங்கள். ஊக்குவியுங்கள்.', 'උගන්වන්න. දිරිගන්වන්න.'],
+  'Shape the future.': ['எதிர்காலத்தை உருவாக்குங்கள்.', 'අනාගතය හැඩගස්වන්න.'],
   ...materialTranslations,
   'Queued for processing': ['செயலாக்க வரிசையில்', 'සැකසුම් පෝලිමේ'],
   'Processing failed': ['செயலாக்கம் தோல்வியடைந்தது', 'සැකසීම අසාර්ථකයි'],

@@ -5,12 +5,12 @@
   [title]="'Back to dashboard' | tutorText"
 ></a>
 <h1>{{ 'XACT Paper Builder' | tutorText }}</h1>
+@if (!workspace.subjects.length) {
+  <p class="xact-guidance" role="status">
+    {{ 'Choose your teaching subjects during registration first.' | tutorText }}
+  </p>
+}
 <div class="workspace-grid">
-  @if (!workspace.subjects.length) {
-    <p role="status">
-      {{ 'Choose your teaching subjects during registration first.' | tutorText }}
-    </p>
-  }
   <form class="panel" ngNativeValidate (ngSubmit)="save()">
     <h2>{{ (editing ? 'Revise paper' : 'Compose a paper') | tutorText }}</h2>
     <label
@@ -58,8 +58,7 @@
     <h2>{{ 'Paper drafts' | tutorText }}</h2>
     @for (p of workspace.visiblePapers(); track p) {
       <article>
-        <strong>{{ p.title }}</strong
-        ><small
+        <strong>{{ p.title }}</strong><small
           >{{ p.subject | tutorText }} {{ '· Version' | tutorText }}
           {{ p.version | tutorText }}</small
         >

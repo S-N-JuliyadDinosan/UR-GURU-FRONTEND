@@ -17,120 +17,716 @@
     </header>
   }
 
-  <main class="portal-content" [class.intro-content]="showingWelcome()">
-    @if (registrationStep() >= 4 || verificationPage()) {
-      <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
-    }
-    @if (draft.documentError()) {
-      <p role="alert">{{ draft.documentError() | tutorText }}</p>
-    }
-    @if (showingWelcome()) {
-      <section class="portal-intro" aria-labelledby="intro-heading">
-        <img
-          class="portal-logo"
-          src="branding/ur-guru-logo-clean.png"
-          alt="UR GURU"
-          width="112"
-          height="112"
-        />
-        <h1 id="intro-heading">{{ 'Let’s get teaching' | tutorText }}</h1>
-        <p>{{ 'Join UR GURU to teach and inspire learners.' | tutorText }}</p>
-        <div class="intro-actions">
-          <a
-            class="access-primary"
-            routerLink="/teacher/portal"
-            [queryParams]="{ step: 'register' }"
-            (click)="startApplication()"
-          >
-            {{ 'Create tutor account →' | tutorText }}
-          </a>
-          <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'sign-in' }">{{
-            'I already have an account' | tutorText
-          }}</a>
+  <div class="teacher-auth-layout">
+    <aside
+      class="teacher-auth-visual"
+      [class.auth-illustration]="!!registrationStep() || !!verificationPage()"
+      aria-hidden="true"
+    >
+      <img
+        [src]="
+          registrationStep() === 3
+            ? 'teacher-premium/otp-envelope.png'
+            : registrationStep() || verificationPage()
+              ? 'teacher-premium/learning-tools.png'
+              : 'teacher-premium/teacher-hero.png'
+        "
+        alt=""
+        width="1536"
+        height="1024"
+        fetchpriority="high"
+        decoding="async"
+      />
+      <div class="teacher-auth-copy">
+        <div class="visual-brand">
+          <img src="branding/ur-guru-logo-clean.png" alt="" width="44" height="44" />
+          <div>UR GURU<small>A/L Learning Marketplace</small></div>
         </div>
-        <small>{{
-          'By continuing you can review our terms and privacy information.' | tutorText
-        }}</small>
-      </section>
-    } @else if (verificationPage()?.route === 'verification-status') {
-      <ur-application-status />
-      @if (dashboardPreviewEnabled) {
-        <button class="cancel-link" type="button" (click)="previewDashboard()">
-          {{ 'Preview Tutor Dashboard' | tutorText }}
-        </button>
-      }
-    } @else if (verificationPage()?.route === 'submitted-documents') {
-      <section class="portal-panel" aria-labelledby="submitted-documents-heading">
-        <h1 id="submitted-documents-heading">{{ 'Submitted Documents' | tutorText }}</h1>
-        <p class="portal-status">
-          {{ 'Document status applies to this preview session.' | tutorText }}
-        </p>
-        <dl class="application-summary document-list">
-          @for (type of documentTypes; track type) {
-            <dt>
-              <span class="document-icon" aria-hidden="true">{{
-                (type === 'Qualification Certificate' ? '🎓' : '🪪') | tutorText
-              }}</span>{{ type | tutorText }}
-            </dt>
-            <dd>
-              <ur-identity-document [category]="type" />
-            </dd>
-          }
-        </dl>
-        <div class="form-actions">
-          <a
-            class="cancel-link"
-            routerLink="/teacher/portal"
-            [queryParams]="{ step: 'resubmit-documents' }"
-          >
-            {{ 'Resubmit Documents' | tutorText }}
-          </a>
-        </div>
-      </section>
-    } @else if (verificationPage()?.route === 'verification-feedback') {
-      <ur-application-status />
-    } @else if (verificationPage()?.route === 'resubmit-documents') {
-      <section class="portal-panel" aria-labelledby="resubmit-heading">
-        <h1 id="resubmit-heading">{{ 'Resubmit Documents' | tutorText }}</h1>
-        <p class="portal-status" id="resubmit-status">
-          {{ 'Choose the document to replace in this preview session.' | tutorText }}
-        </p>
-        <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
-        @if (application.canEditEvidence()) {
-          @for (type of documentTypes; track type) {
-            <h2>{{ type | tutorText }}</h2>
-            <ur-identity-document [category]="type" />
-          }
+        @if (registrationStep() || verificationPage()) {
+          <h2>
+            {{
+              (registrationStep() === 3 ? 'Verify your email' : 'Tutor Registration') | tutorText
+            }}
+          </h2>
         } @else {
-          <ur-application-status />
+          <h2>
+            {{ 'Teach. Inspire.' | tutorText }}<br /><span>{{
+              'Shape the future.' | tutorText
+            }}</span>
+          </h2>
         }
-      </section>
-    } @else if (registrationStep()) {
-      <section aria-labelledby="registration-heading">
-        <h1 id="registration-heading">
-          {{ registrationHeading() | tutorText }}
-        </h1>
-        <ol class="registration-steps" [aria-label]="'Registration steps' | tutorText">
-          @for (step of registrationSteps; track step) {
-            <li [attr.aria-current]="step === registrationStep() ? 'step' : null">
-              {{ step | tutorText }}
-            </li>
+        <p>{{ 'Join UR GURU to teach and inspire learners.' | tutorText }}</p>
+      </div>
+      <div class="teacher-visual-caption">{{ 'Your personal teaching workspace' | tutorText }}</div>
+    </aside>
+    <main class="portal-content" [class.intro-content]="showingWelcome()">
+      @if (registrationStep() >= 4 || verificationPage()) {
+        <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
+      }
+      @if (draft.documentError()) {
+        <p role="alert">{{ draft.documentError() | tutorText }}</p>
+      }
+      @if (showingWelcome()) {
+        <section class="portal-intro" aria-labelledby="intro-heading">
+          <img
+            class="portal-logo"
+            src="branding/ur-guru-logo-clean.png"
+            alt="UR GURU"
+            width="112"
+            height="112"
+          />
+          <h1 id="intro-heading">{{ 'Let’s get teaching' | tutorText }}</h1>
+          <p>{{ 'Join UR GURU to teach and inspire learners.' | tutorText }}</p>
+          <div class="intro-actions">
+            <a
+              class="access-primary"
+              routerLink="/teacher/portal"
+              [queryParams]="{ step: 'register' }"
+              (click)="startApplication()"
+            >
+              {{ 'Create tutor account →' | tutorText }}
+            </a>
+            <a
+              class="cancel-link"
+              routerLink="/teacher/portal"
+              [queryParams]="{ step: 'sign-in' }"
+              >{{ 'I already have an account' | tutorText }}</a
+            >
+          </div>
+          <small>{{
+            'By continuing you can review our terms and privacy information.' | tutorText
+          }}</small>
+        </section>
+      } @else if (verificationPage()?.route === 'verification-status') {
+        <ur-application-status />
+        @if (dashboardPreviewEnabled) {
+          <button class="cancel-link" type="button" (click)="previewDashboard()">
+            {{ 'Preview Tutor Dashboard' | tutorText }}
+          </button>
+        }
+      } @else if (verificationPage()?.route === 'submitted-documents') {
+        <section class="portal-panel" aria-labelledby="submitted-documents-heading">
+          <h1 id="submitted-documents-heading">{{ 'Submitted Documents' | tutorText }}</h1>
+          <p class="portal-status">
+            {{ 'Document status applies to this preview session.' | tutorText }}
+          </p>
+          <dl class="application-summary document-list">
+            @for (type of documentTypes; track type) {
+              <dt>
+                <span class="document-icon" aria-hidden="true">{{
+                  (type === 'Qualification Certificate' ? '🎓' : '🪪') | tutorText
+                }}</span>{{ type | tutorText }}
+              </dt>
+              <dd>
+                <ur-identity-document [category]="type" />
+              </dd>
+            }
+          </dl>
+          <div class="form-actions">
+            <a
+              class="cancel-link"
+              routerLink="/teacher/portal"
+              [queryParams]="{ step: 'resubmit-documents' }"
+            >
+              {{ 'Resubmit Documents' | tutorText }}
+            </a>
+          </div>
+        </section>
+      } @else if (verificationPage()?.route === 'verification-feedback') {
+        <ur-application-status />
+      } @else if (verificationPage()?.route === 'resubmit-documents') {
+        <section class="portal-panel" aria-labelledby="resubmit-heading">
+          <h1 id="resubmit-heading">{{ 'Resubmit Documents' | tutorText }}</h1>
+          <p class="portal-status" id="resubmit-status">
+            {{ 'Choose the document to replace in this preview session.' | tutorText }}
+          </p>
+          <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
+          @if (application.canEditEvidence()) {
+            @for (type of documentTypes; track type) {
+              <h2>{{ type | tutorText }}</h2>
+              <ur-identity-document [category]="type" />
+            }
+          } @else {
+            <ur-application-status />
           }
-        </ol>
+        </section>
+      } @else if (registrationStep()) {
+        <section aria-labelledby="registration-heading">
+          <h1 id="registration-heading">
+            {{ registrationHeading() | tutorText }}
+          </h1>
+          <ol class="registration-steps" [aria-label]="'Registration steps' | tutorText">
+            @for (step of registrationSteps; track step) {
+              <li [attr.aria-current]="step === registrationStep() ? 'step' : null">
+                {{ step | tutorText }}
+              </li>
+            }
+          </ol>
 
-        @if (registrationStep() >= 4) {
-          @if (!isStepAllowed()) {
-            <div class="portal-panel" role="alert">
-              <div class="auth-alert">
-                <p>
-                  {{
-                    'Email verification is required before continuing your tutor application.'
-                      | tutorText
-                  }}
+          @if (registrationStep() >= 4) {
+            @if (!isStepAllowed()) {
+              <div class="portal-panel" role="alert">
+                <div class="auth-alert">
+                  <p>
+                    {{
+                      'Email verification is required before continuing your tutor application.'
+                        | tutorText
+                    }}
+                  </p>
+                </div>
+                <p class="portal-status">
+                  {{ 'Please complete OTP verification to proceed.' | tutorText }}
                 </p>
+                <div class="form-actions">
+                  <a
+                    class="access-primary"
+                    routerLink="/teacher/portal"
+                    [queryParams]="{ step: 'verify-otp' }"
+                  >
+                    {{ 'Go to OTP Verification →' | tutorText }}
+                  </a>
+                  <a
+                    class="cancel-link"
+                    routerLink="/teacher/portal"
+                    [queryParams]="{ step: 'register' }"
+                  >
+                    {{ 'Return to Registration' | tutorText }}
+                  </a>
+                </div>
               </div>
+            } @else {
+              <div [hidden]="registrationStep() !== 7">
+                <ur-application-status [summaryMode]="true" />
+              </div>
+              <div [hidden]="registrationStep() !== 6">
+                <form
+                  class="portal-panel"
+                  aria-describedby="qualifications-status"
+                  (submit)="reviewApplication($event, qualificationTitle.value)"
+                >
+                  <p class="portal-status" id="qualifications-status">
+                    {{ 'Add your qualification and supporting certificate.' | tutorText }}
+                  </p>
+                  <div class="form-grid">
+                    <div class="portal-field">
+                      <label for="qualification-title">{{
+                        'Qualification Title' | tutorText
+                      }}</label>
+                      <input
+                        #qualificationTitle
+                        id="qualification-title"
+                        [value]="applicationSummary.qualification"
+                        [placeholder]="'BSc, Diploma, Undergraduate etc.' | tutorText"
+                        required
+                      />
+                    </div>
+                    <div class="portal-field">
+                      <label for="institution">{{ 'University / Institution' | tutorText }}</label>
+                      <input
+                        id="institution"
+                        [value]="draft.onboardingDetails()['institution'] || ''"
+                        (input)="rememberDetail('institution', $event)"
+                        [placeholder]="'Institution name' | tutorText"
+                        required
+                      />
+                    </div>
+                    <div class="portal-field">
+                      <label for="qualification-status">{{
+                        'Qualification Status' | tutorText
+                      }}</label>
+                      <select
+                        id="qualification-status"
+                        [value]="draft.onboardingDetails()['qualification-status'] || ''"
+                        (change)="rememberDetail('qualification-status', $event)"
+                        required
+                      >
+                        <option value="">{{ 'Select a status' | tutorText }}</option>
+                        <option value="Completed">{{ 'Completed' | tutorText }}</option>
+                        <option value="In Progress">{{ 'In Progress' | tutorText }}</option>
+                      </select>
+                    </div>
+                    <div class="portal-field">
+                      <label>{{ 'Supporting Certificate' | tutorText }}</label>
+                      <ur-identity-document
+                        id="supporting-certificate"
+                        category="Qualification Certificate"
+                      />
+                      <small id="certificate-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
+                    </div>
+                    <div class="portal-field">
+                      <label for="teaching-experience">{{
+                        'Years of Teaching Experience' | tutorText
+                      }}</label>
+                      <input
+                        id="teaching-experience"
+                        [value]="draft.onboardingDetails()['teaching-experience'] || ''"
+                        (input)="rememberDetail('teaching-experience', $event)"
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="0"
+                        aria-describedby="experience-hint"
+                        required
+                      />
+                      <small id="experience-hint">{{
+                        '0 is valid for eligible new tutors.' | tutorText
+                      }}</small>
+                    </div>
+                    <div class="portal-field">
+                      <label for="experience-summary">{{ 'Experience Summary' | tutorText }}</label>
+                      <textarea
+                        id="experience-summary"
+                        [value]="draft.onboardingDetails()['experience-summary'] || ''"
+                        (input)="rememberDetail('experience-summary', $event)"
+                        rows="3"
+                        [placeholder]="'Describe your teaching experience' | tutorText"
+                        required
+                      ></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="access-primary" type="submit">
+                      {{ 'Review Application →' | tutorText }}
+                    </button>
+                    <a
+                      class="cancel-link"
+                      routerLink="/teacher/portal"
+                      [queryParams]="{ step: previousStep() }"
+                      (click)="draft.identity.clear()"
+                    >
+                      {{ 'Cancel' | tutorText }}
+                    </a>
+                  </div>
+                </form>
+              </div>
+              <div [hidden]="registrationStep() !== 5">
+                <form
+                  #teachingPreferences
+                  class="portal-panel"
+                  (submit)="saveTeachingPreferences($event, teachingPreferences)"
+                >
+                  <div class="form-grid">
+                    <fieldset class="teaching-options">
+                      <legend>{{ 'Teaching Grades' | tutorText }}</legend>
+                      <p>{{ 'Select every grade you are qualified to teach.' | tutorText }}</p>
+                      <label class="terms-field">
+                        <input
+                          [required]="!grade13.checked"
+                          #grade12
+                          [checked]="draft.preferences().grades.includes('Grade 12')"
+                          type="checkbox"
+                          name="grade"
+                          value="Grade 12"
+                          (change)="gradesChanged(grade12.checked || grade13.checked)"
+                        />
+                        {{ 'Grade 12' | tutorText }}
+                      </label>
+                      <label class="terms-field">
+                        <input
+                          #grade13
+                          [checked]="draft.preferences().grades.includes('Grade 13')"
+                          type="checkbox"
+                          name="grade"
+                          value="Grade 13"
+                          (change)="gradesChanged(grade12.checked || grade13.checked)"
+                        />
+                        {{ 'Grade 13' | tutorText }}
+                      </label>
+                    </fieldset>
+                    @if (grade12.checked || grade13.checked) {
+                      <div class="portal-field">
+                        <label for="teaching-stream">{{ 'A/L Teaching Stream' | tutorText }}</label>
+                        <select
+                          #stream
+                          id="teaching-stream"
+                          [value]="draft.preferences().stream"
+                          required
+                          (change)="selectTeachingStream(stream.value)"
+                        >
+                          <option value="">{{ 'Select an A/L stream' | tutorText }}</option>
+                          @for (option of streamOptions; track option.name) {
+                            <option
+                              [value]="option.name"
+                              [selected]="draft.preferences().stream === option.name"
+                            >
+                              {{ option.name | tutorText }}
+                            </option>
+                          }
+                        </select>
+                      </div>
+                    }
+                    <fieldset class="teaching-options">
+                      <legend>{{ 'Teaching Subjects' | tutorText }}</legend>
+                      @if (selectedTeachingStream()) {
+                        <p>
+                          {{
+                            'Select all subjects you can teach for the selected grades.' | tutorText
+                          }}
+                        </p>
+                        <div class="subject-options">
+                          @for (subject of teachingSubjects(); track subject.key) {
+                            <label class="terms-field">
+                              <input
+                                type="checkbox"
+                                name="subject"
+                                [value]="subject.name"
+                                [checked]="draft.subjects().includes(subject.name)"
+                              />
+                              {{ subject.name | tutorText }}
+                            </label>
+                          }
+                        </div>
+                      } @else {
+                        <p>
+                          {{
+                            (grade12.checked || grade13.checked
+                              ? 'Select an A/L stream to see its subjects.'
+                              : 'Select a teaching grade first.'
+                            ) | tutorText
+                          }}
+                        </p>
+                      }
+                    </fieldset>
+                    <fieldset class="teaching-options">
+                      <legend>{{ 'Teaching Medium' | tutorText }}</legend>
+                      <div class="subject-options">
+                        @for (language of languages; track language; let first = $first) {
+                          <label class="terms-field">
+                            <input
+                              type="checkbox"
+                              name="medium"
+                              [value]="language"
+                              [checked]="selectedMedia().includes(language)"
+                              [required]="first && !selectedMedia().length"
+                              (change)="toggleMedium(language, $event)"
+                            />
+                            {{ language | tutorText }}
+                          </label>
+                        }
+                      </div>
+                    </fieldset>
+                    <div class="portal-field">
+                      <label for="professional-biography">{{
+                        'Professional Biography' | tutorText
+                      }}</label>
+                      <textarea
+                        required
+                        name="bio"
+                        id="professional-biography"
+                        [value]="draft.profile().bio"
+                        rows="3"
+                        [placeholder]="'Introduce your teaching approach' | tutorText"
+                      ></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="access-primary" type="submit">
+                      {{ 'Continue →' | tutorText }}
+                    </button>
+                    <a
+                      class="cancel-link"
+                      routerLink="/teacher/portal"
+                      [queryParams]="{ step: previousStep() }"
+                      (click)="draft.identity.clear()"
+                    >
+                      {{ 'Cancel' | tutorText }}
+                    </a>
+                  </div>
+                </form>
+              </div>
+              <div [hidden]="registrationStep() !== 4">
+                <form
+                  class="portal-panel"
+                  aria-describedby="personal-information-status"
+                  (submit)="
+                    continuePersonal($event, fullName.value, address.value, districtInput.value)
+                  "
+                >
+                  <p class="portal-status" id="personal-information-status">
+                    {{
+                      'Profile details remain in this tab. Identity files require reselection after refresh or leaving onboarding.'
+                        | tutorText
+                    }}
+                  </p>
+                  <div class="form-grid">
+                    <div class="portal-field">
+                      <label for="full-name">{{ 'Full Name' | tutorText }}</label>
+                      <input
+                        #fullName
+                        id="full-name"
+                        autocomplete="name"
+                        [placeholder]="'Your legal name' | tutorText"
+                        [value]="applicationSummary.tutor"
+                        required
+                      />
+                    </div>
+                    <div class="portal-field">
+                      <label for="date-of-birth">{{ 'Date of Birth' | tutorText }}</label>
+                      <input
+                        id="date-of-birth"
+                        [value]="draft.onboardingDetails()['date-of-birth'] || ''"
+                        (input)="rememberDetail('date-of-birth', $event)"
+                        type="date"
+                        autocomplete="bday"
+                        required
+                      />
+                    </div>
+                    <div class="portal-field">
+                      <label for="nic-number">{{ 'NIC Number' | tutorText }}</label>
+                      <input
+                        id="nic-number"
+                        [value]="draft.onboardingDetails()['nic-number'] || ''"
+                        (input)="rememberDetail('nic-number', $event)"
+                        [placeholder]="'Enter your NIC number' | tutorText"
+                        required
+                      />
+                    </div>
+                    <div class="portal-field">
+                      <label>{{ 'NIC Front' | tutorText }}</label>
+                      <ur-identity-document id="nic-front" category="NIC Front" />
+                      <small id="nic-front-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
+                    </div>
+                    <div class="portal-field">
+                      <label>{{ 'NIC Back' | tutorText }}</label>
+                      <ur-identity-document id="nic-back" category="NIC Back" />
+                      <small id="nic-back-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
+                    </div>
+                    <div class="portal-field">
+                      <label for="district">{{ 'District' | tutorText }}</label>
+                      <select
+                        #districtInput
+                        id="district"
+                        [value]="draft.profile().district"
+                        (change)="addressDistrict = districtInput.value"
+                        required
+                      >
+                        <option value="">{{ 'Select your district' | tutorText }}</option>
+                        @for (district of districts; track district) {
+                          <option [value]="district">{{ district | tutorText }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="portal-field">
+                      <label for="address">{{ 'Address' | tutorText }}</label>
+                      <textarea
+                        #address
+                        id="address"
+                        [value]="draft.profile().street"
+                        rows="2"
+                        autocomplete="address-line1"
+                        [placeholder]="'House number, street and town' | tutorText"
+                        aria-describedby="address-hint"
+                        required
+                      ></textarea>
+                      <small id="address-hint">
+                        @if (addressDistrict) {
+                          {{ addressDistrict | tutorText }}{{ ', Sri Lanka' | tutorText }}
+                        } @else {
+                          {{ 'Select a district to complete your address.' | tutorText }}
+                        }
+                      </small>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="access-primary" type="submit">
+                      {{ 'Continue →' | tutorText }}
+                    </button>
+                    <a
+                      class="cancel-link"
+                      routerLink="/teacher/portal"
+                      [queryParams]="{ step: previousStep() }"
+                      (click)="draft.identity.clear()"
+                    >
+                      {{ 'Cancel' | tutorText }}
+                    </a>
+                  </div>
+                </form>
+              </div>
+            }
+          } @else if (registrationStep() === 3) {
+            <div class="otp-layout">
+              <div class="otp-art" aria-hidden="true">
+                <svg viewBox="0 0 320 360" fill="none">
+                  <defs>
+                    <linearGradient
+                      id="otp-shield"
+                      x1="60"
+                      y1="40"
+                      x2="270"
+                      y2="310"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop stop-color="#7dd3fc" />
+                      <stop offset=".55" stop-color="#6366f1" />
+                      <stop offset="1" stop-color="#31366f" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="160" cy="180" r="135" stroke="#a5b4fc" stroke-opacity=".25" />
+                  <circle cx="160" cy="180" r="155" stroke="#a5b4fc" stroke-opacity=".12" />
+                  <path
+                    d="m160 62 92 38v89c0 71-92 112-92 112S68 260 68 189v-89z"
+                    fill="url(#otp-shield)"
+                    stroke="#c7d2fe"
+                    stroke-width="2"
+                  />
+                  <rect x="122" y="157" width="76" height="65" rx="14" fill="#f8fafc" />
+                  <path d="M137 157v-19a23 23 0 0 1 46 0v19" stroke="#f8fafc" stroke-width="8" />
+                  <circle cx="160" cy="183" r="6" fill="#4f46a5" />
+                  <path d="M160 189v12" stroke="#4f46a5" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </div>
+              <form
+                class="portal-panel otp-glass"
+                aria-describedby="otp-status"
+                (submit)="continueOtp($event, otpInput.value)"
+              >
+                <h2 class="otp-title">{{ 'Verify your email' | tutorText }}</h2>
+                <div class="otp-header-info">
+                  <p class="portal-status" id="otp-status">
+                    {{ 'Enter the verification code for' | tutorText }}
+                    <strong>{{ registeredEmail() || 'your registered email' | tutorText }}</strong>.
+                  </p>
+                  @if (!dashboardPreviewEnabled) {
+                    <p class="portal-status">
+                      {{ 'Check your inbox for the verification code.' | tutorText }}
+                    </p>
+                  }
+                </div>
+
+                @if (authService.otpError(); as err) {
+                  <div class="auth-alert" role="alert">
+                    <p>{{ err | tutorText }}</p>
+                  </div>
+                }
+
+                @if (authService.resendMessage(); as msg) {
+                  <div class="auth-success" role="status">
+                    <p>{{ msg | tutorText }}</p>
+                  </div>
+                }
+
+                <div class="portal-field">
+                  <label id="otp-label" for="otp-slot-0">{{
+                    '6-digit Verification Code' | tutorText
+                  }}</label>
+                  <div class="otp-control">
+                    <div class="otp-slots" role="group" aria-labelledby="otp-label">
+                      @for (slot of otpSlots; track slot; let i = $index) {
+                        <input
+                          [id]="'otp-slot-' + i"
+                          class="otp-digit-box"
+                          [class.otp-filled]="otpDigits()[i]"
+                          [class.otp-invalid]="authService.otpError()"
+                          [attr.aria-invalid]="authService.otpError() ? 'true' : null"
+                          type="text"
+                          inputmode="numeric"
+                          pattern="[0-9]*"
+                          maxlength="1"
+                          autocomplete="off"
+                          [attr.aria-label]="'Digit ' + (i + 1) + ' of 6' | tutorText"
+                          [value]="otpDigits()[i]"
+                          (input)="onDigitInput($event, i)"
+                          (keydown)="onDigitKeyDown($event, i)"
+                          (paste)="onDigitPaste($event, i)"
+                          [disabled]="authService.isVerifyingOtp()"
+                        />
+                      }
+                    </div>
+                    <!-- Synchronized input for accessibility and test harness compatibility -->
+                    <input
+                      #otpInput
+                      id="verification-code"
+                      class="sr-only-otp"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      maxlength="6"
+                      tabindex="-1"
+                      aria-hidden="true"
+                      [value]="combinedOtp()"
+                      (input)="onLegacyVerificationCodeInput(otpInput)"
+                    />
+                  </div>
+                </div>
+
+                <div class="otp-meta-actions">
+                  @if (!dashboardPreviewEnabled) {
+                    <div class="resend-wrapper">
+                      @if (resendCooldown() > 0) {
+                        <span class="cooldown-text"
+                          >{{ 'Resend code in' | tutorText }} {{ resendCooldown() | tutorText
+                          }}{{ 's' | tutorText }}</span
+                        >
+                      } @else {
+                        <button
+                          type="button"
+                          class="resend-btn"
+                          (click)="resendOtp()"
+                          [disabled]="authService.isResendingOtp()"
+                        >
+                          {{
+                            (authService.isResendingOtp() ? 'Sending code...' : 'Resend Code')
+                              | tutorText
+                          }}
+                        </button>
+                      }
+                    </div>
+                  }
+                  <button type="button" class="change-email-btn" (click)="changeEmail()">
+                    {{ 'Change Email' | tutorText }}
+                  </button>
+                </div>
+
+                <div class="form-actions">
+                  <button
+                    class="access-primary"
+                    type="submit"
+                    [disabled]="
+                      !isOtpComplete() ||
+                      !registeredEmail() ||
+                      authService.isVerifyingOtp() ||
+                      authService.isResendingOtp()
+                    "
+                  >
+                    {{
+                      (authService.isVerifyingOtp() ? 'Verifying...' : 'Verify & Continue →')
+                        | tutorText
+                    }}
+                  </button>
+                  <a
+                    class="cancel-link"
+                    routerLink="/teacher/portal"
+                    [queryParams]="{ step: 'verify-contact' }"
+                    (click)="draft.identity.clear()"
+                  >
+                    {{ 'Cancel' | tutorText }}
+                  </a>
+                </div>
+              </form>
+            </div>
+          } @else if (registrationStep() === 2) {
+            <div class="portal-panel">
               <p class="portal-status">
-                {{ 'Please complete OTP verification to proceed.' | tutorText }}
+                {{ 'Verify your registered contact details:' | tutorText }}
+                <strong>{{ registeredEmail() || 'your email' | tutorText }}</strong>
+              </p>
+              <p class="portal-status">
+                {{
+                  (dashboardPreviewEnabled
+                    ? 'Continue with a sample code for this preview.'
+                    : 'A one-time verification code will be sent to complete your registration.'
+                  ) | tutorText
+                }}
               </p>
               <div class="form-actions">
                 <a
@@ -138,823 +734,283 @@
                   routerLink="/teacher/portal"
                   [queryParams]="{ step: 'verify-otp' }"
                 >
-                  {{ 'Go to OTP Verification →' | tutorText }}
+                  {{ 'Continue to Verification →' | tutorText }}
                 </a>
                 <a
                   class="cancel-link"
                   routerLink="/teacher/portal"
                   [queryParams]="{ step: 'register' }"
-                >
-                  {{ 'Return to Registration' | tutorText }}
-                </a>
-              </div>
-            </div>
-          } @else {
-            <div [hidden]="registrationStep() !== 7">
-              <ur-application-status [summaryMode]="true" />
-            </div>
-            <div [hidden]="registrationStep() !== 6">
-              <form
-                class="portal-panel"
-                aria-describedby="qualifications-status"
-                (submit)="reviewApplication($event, qualificationTitle.value)"
-              >
-                <p class="portal-status" id="qualifications-status">
-                  {{ 'Add your qualification and supporting certificate.' | tutorText }}
-                </p>
-                <div class="form-grid">
-                  <div class="portal-field">
-                    <label for="qualification-title">{{ 'Qualification Title' | tutorText }}</label>
-                    <input
-                      #qualificationTitle
-                      id="qualification-title"
-                      [value]="applicationSummary.qualification"
-                      [placeholder]="'BSc, Diploma, Undergraduate etc.' | tutorText"
-                      required
-                    />
-                  </div>
-                  <div class="portal-field">
-                    <label for="institution">{{ 'University / Institution' | tutorText }}</label>
-                    <input
-                      id="institution"
-                      [value]="draft.onboardingDetails()['institution'] || ''"
-                      (input)="rememberDetail('institution', $event)"
-                      [placeholder]="'Institution name' | tutorText"
-                      required
-                    />
-                  </div>
-                  <div class="portal-field">
-                    <label for="qualification-status">{{
-                      'Qualification Status' | tutorText
-                    }}</label>
-                    <select
-                      id="qualification-status"
-                      [value]="draft.onboardingDetails()['qualification-status'] || ''"
-                      (change)="rememberDetail('qualification-status', $event)"
-                      required
-                    >
-                      <option value="">{{ 'Select a status' | tutorText }}</option>
-                      <option value="Completed">{{ 'Completed' | tutorText }}</option>
-                      <option value="In Progress">{{ 'In Progress' | tutorText }}</option>
-                    </select>
-                  </div>
-                  <div class="portal-field">
-                    <label>{{ 'Supporting Certificate' | tutorText }}</label>
-                    <ur-identity-document
-                      id="supporting-certificate"
-                      category="Qualification Certificate"
-                    />
-                    <small id="certificate-hint">{{
-                      'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                        | tutorText
-                    }}</small>
-                  </div>
-                  <div class="portal-field">
-                    <label for="teaching-experience">{{
-                      'Years of Teaching Experience' | tutorText
-                    }}</label>
-                    <input
-                      id="teaching-experience"
-                      [value]="draft.onboardingDetails()['teaching-experience'] || ''"
-                      (input)="rememberDetail('teaching-experience', $event)"
-                      type="number"
-                      min="0"
-                      step="1"
-                      placeholder="0"
-                      aria-describedby="experience-hint"
-                      required
-                    />
-                    <small id="experience-hint">{{
-                      '0 is valid for eligible new tutors.' | tutorText
-                    }}</small>
-                  </div>
-                  <div class="portal-field">
-                    <label for="experience-summary">{{ 'Experience Summary' | tutorText }}</label>
-                    <textarea
-                      id="experience-summary"
-                      [value]="draft.onboardingDetails()['experience-summary'] || ''"
-                      (input)="rememberDetail('experience-summary', $event)"
-                      rows="3"
-                      [placeholder]="'Describe your teaching experience' | tutorText"
-                      required
-                    ></textarea>
-                  </div>
-                </div>
-                <div class="form-actions">
-                  <button class="access-primary" type="submit">
-                    {{ 'Review Application →' | tutorText }}
-                  </button>
-                  <a
-                    class="cancel-link"
-                    routerLink="/teacher/portal"
-                    [queryParams]="{ step: previousStep() }"
-                    (click)="draft.identity.clear()"
-                  >
-                    {{ 'Cancel' | tutorText }}
-                  </a>
-                </div>
-              </form>
-            </div>
-            <div [hidden]="registrationStep() !== 5">
-              <form
-                #teachingPreferences
-                class="portal-panel"
-                (submit)="saveTeachingPreferences($event, teachingPreferences)"
-              >
-                <div class="form-grid">
-                  <fieldset class="teaching-options">
-                    <legend>{{ 'Teaching Grades' | tutorText }}</legend>
-                    <p>{{ 'Select every grade you are qualified to teach.' | tutorText }}</p>
-                    <label class="terms-field">
-                      <input
-                        [required]="!grade13.checked"
-                        #grade12
-                        [checked]="draft.preferences().grades.includes('Grade 12')"
-                        type="checkbox"
-                        name="grade"
-                        value="Grade 12"
-                        (change)="gradesChanged(grade12.checked || grade13.checked)"
-                      />
-                      {{ 'Grade 12' | tutorText }}
-                    </label>
-                    <label class="terms-field">
-                      <input
-                        #grade13
-                        [checked]="draft.preferences().grades.includes('Grade 13')"
-                        type="checkbox"
-                        name="grade"
-                        value="Grade 13"
-                        (change)="gradesChanged(grade12.checked || grade13.checked)"
-                      />
-                      {{ 'Grade 13' | tutorText }}
-                    </label>
-                  </fieldset>
-                  @if (grade12.checked || grade13.checked) {
-                    <div class="portal-field">
-                      <label for="teaching-stream">{{ 'A/L Teaching Stream' | tutorText }}</label>
-                      <select
-                        #stream
-                        id="teaching-stream"
-                        [value]="draft.preferences().stream"
-                        required
-                        (change)="selectTeachingStream(stream.value)"
-                      >
-                        <option value="">{{ 'Select an A/L stream' | tutorText }}</option>
-                        @for (option of streamOptions; track option.name) {
-                          <option
-                            [value]="option.name"
-                            [selected]="draft.preferences().stream === option.name"
-                          >
-                            {{ option.name | tutorText }}
-                          </option>
-                        }
-                      </select>
-                    </div>
-                  }
-                  <fieldset class="teaching-options">
-                    <legend>{{ 'Teaching Subjects' | tutorText }}</legend>
-                    @if (selectedTeachingStream()) {
-                      <p>
-                        {{
-                          'Select all subjects you can teach for the selected grades.' | tutorText
-                        }}
-                      </p>
-                      <div class="subject-options">
-                        @for (subject of teachingSubjects(); track subject.key) {
-                          <label class="terms-field">
-                            <input
-                              type="checkbox"
-                              name="subject"
-                              [value]="subject.name"
-                              [checked]="draft.subjects().includes(subject.name)"
-                            />
-                            {{ subject.name | tutorText }}
-                          </label>
-                        }
-                      </div>
-                    } @else {
-                      <p>
-                        {{
-                          (grade12.checked || grade13.checked
-                            ? 'Select an A/L stream to see its subjects.'
-                            : 'Select a teaching grade first.'
-                          ) | tutorText
-                        }}
-                      </p>
-                    }
-                  </fieldset>
-                  <fieldset class="teaching-options">
-                    <legend>{{ 'Teaching Medium' | tutorText }}</legend>
-                    <div class="subject-options">
-                      @for (language of languages; track language; let first = $first) {
-                        <label class="terms-field">
-                          <input
-                            type="checkbox"
-                            name="medium"
-                            [value]="language"
-                            [checked]="selectedMedia().includes(language)"
-                            [required]="first && !selectedMedia().length"
-                            (change)="toggleMedium(language, $event)"
-                          />
-                          {{ language | tutorText }}
-                        </label>
-                      }
-                    </div>
-                  </fieldset>
-                  <div class="portal-field">
-                    <label for="professional-biography">{{
-                      'Professional Biography' | tutorText
-                    }}</label>
-                    <textarea
-                      required
-                      name="bio"
-                      id="professional-biography"
-                      [value]="draft.profile().bio"
-                      rows="3"
-                      [placeholder]="'Introduce your teaching approach' | tutorText"
-                    ></textarea>
-                  </div>
-                </div>
-                <div class="form-actions">
-                  <button class="access-primary" type="submit">
-                    {{ 'Continue →' | tutorText }}
-                  </button>
-                  <a
-                    class="cancel-link"
-                    routerLink="/teacher/portal"
-                    [queryParams]="{ step: previousStep() }"
-                    (click)="draft.identity.clear()"
-                  >
-                    {{ 'Cancel' | tutorText }}
-                  </a>
-                </div>
-              </form>
-            </div>
-            <div [hidden]="registrationStep() !== 4">
-              <form
-                class="portal-panel"
-                aria-describedby="personal-information-status"
-                (submit)="
-                  continuePersonal($event, fullName.value, address.value, districtInput.value)
-                "
-              >
-                <p class="portal-status" id="personal-information-status">
-                  {{
-                    'Profile details remain in this tab. Identity files require reselection after refresh or leaving onboarding.'
-                      | tutorText
-                  }}
-                </p>
-                <div class="form-grid">
-                  <div class="portal-field">
-                    <label for="full-name">{{ 'Full Name' | tutorText }}</label>
-                    <input
-                      #fullName
-                      id="full-name"
-                      autocomplete="name"
-                      [placeholder]="'Your legal name' | tutorText"
-                      [value]="applicationSummary.tutor"
-                      required
-                    />
-                  </div>
-                  <div class="portal-field">
-                    <label for="date-of-birth">{{ 'Date of Birth' | tutorText }}</label>
-                    <input
-                      id="date-of-birth"
-                      [value]="draft.onboardingDetails()['date-of-birth'] || ''"
-                      (input)="rememberDetail('date-of-birth', $event)"
-                      type="date"
-                      autocomplete="bday"
-                      required
-                    />
-                  </div>
-                  <div class="portal-field">
-                    <label for="nic-number">{{ 'NIC Number' | tutorText }}</label>
-                    <input
-                      id="nic-number"
-                      [value]="draft.onboardingDetails()['nic-number'] || ''"
-                      (input)="rememberDetail('nic-number', $event)"
-                      [placeholder]="'Enter your NIC number' | tutorText"
-                      required
-                    />
-                  </div>
-                  <div class="portal-field">
-                    <label>{{ 'NIC Front' | tutorText }}</label>
-                    <ur-identity-document id="nic-front" category="NIC Front" />
-                    <small id="nic-front-hint">{{
-                      'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                        | tutorText
-                    }}</small>
-                  </div>
-                  <div class="portal-field">
-                    <label>{{ 'NIC Back' | tutorText }}</label>
-                    <ur-identity-document id="nic-back" category="NIC Back" />
-                    <small id="nic-back-hint">{{
-                      'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                        | tutorText
-                    }}</small>
-                  </div>
-                  <div class="portal-field">
-                    <label for="district">{{ 'District' | tutorText }}</label>
-                    <select
-                      #districtInput
-                      id="district"
-                      [value]="draft.profile().district"
-                      (change)="addressDistrict = districtInput.value"
-                      required
-                    >
-                      <option value="">{{ 'Select your district' | tutorText }}</option>
-                      @for (district of districts; track district) {
-                        <option [value]="district">{{ district | tutorText }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div class="portal-field">
-                    <label for="address">{{ 'Address' | tutorText }}</label>
-                    <textarea
-                      #address
-                      id="address"
-                      [value]="draft.profile().street"
-                      rows="2"
-                      autocomplete="address-line1"
-                      [placeholder]="'House number, street and town' | tutorText"
-                      aria-describedby="address-hint"
-                      required
-                    ></textarea>
-                    <small id="address-hint">
-                      @if (addressDistrict) {
-                        {{ addressDistrict | tutorText }}{{ ', Sri Lanka' | tutorText }}
-                      } @else {
-                        {{ 'Select a district to complete your address.' | tutorText }}
-                      }
-                    </small>
-                  </div>
-                </div>
-                <div class="form-actions">
-                  <button class="access-primary" type="submit">
-                    {{ 'Continue →' | tutorText }}
-                  </button>
-                  <a
-                    class="cancel-link"
-                    routerLink="/teacher/portal"
-                    [queryParams]="{ step: previousStep() }"
-                    (click)="draft.identity.clear()"
-                  >
-                    {{ 'Cancel' | tutorText }}
-                  </a>
-                </div>
-              </form>
-            </div>
-          }
-        } @else if (registrationStep() === 3) {
-          <div class="otp-layout">
-            <div class="otp-art" aria-hidden="true">
-              <svg viewBox="0 0 320 360" fill="none">
-                <defs>
-                  <linearGradient
-                    id="otp-shield"
-                    x1="60"
-                    y1="40"
-                    x2="270"
-                    y2="310"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop stop-color="#7dd3fc" />
-                    <stop offset=".55" stop-color="#6366f1" />
-                    <stop offset="1" stop-color="#31366f" />
-                  </linearGradient>
-                </defs>
-                <circle cx="160" cy="180" r="135" stroke="#a5b4fc" stroke-opacity=".25" />
-                <circle cx="160" cy="180" r="155" stroke="#a5b4fc" stroke-opacity=".12" />
-                <path
-                  d="m160 62 92 38v89c0 71-92 112-92 112S68 260 68 189v-89z"
-                  fill="url(#otp-shield)"
-                  stroke="#c7d2fe"
-                  stroke-width="2"
-                />
-                <rect x="122" y="157" width="76" height="65" rx="14" fill="#f8fafc" />
-                <path d="M137 157v-19a23 23 0 0 1 46 0v19" stroke="#f8fafc" stroke-width="8" />
-                <circle cx="160" cy="183" r="6" fill="#4f46a5" />
-                <path d="M160 189v12" stroke="#4f46a5" stroke-width="4" stroke-linecap="round" />
-              </svg>
-            </div>
-            <form
-              class="portal-panel otp-glass"
-              aria-describedby="otp-status"
-              (submit)="continueOtp($event, otpInput.value)"
-            >
-              <h2 class="otp-title">{{ 'Verify your email' | tutorText }}</h2>
-              <div class="otp-header-info">
-                <p class="portal-status" id="otp-status">
-                  {{ 'Enter the verification code for' | tutorText }}
-                  <strong>{{ registeredEmail() || 'your registered email' | tutorText }}</strong>.
-                </p>
-                @if (!dashboardPreviewEnabled) {
-                  <p class="portal-status">
-                    {{ 'Check your inbox for the verification code.' | tutorText }}
-                  </p>
-                }
-              </div>
-
-              @if (authService.otpError(); as err) {
-                <div class="auth-alert" role="alert">
-                  <p>{{ err | tutorText }}</p>
-                </div>
-              }
-
-              @if (authService.resendMessage(); as msg) {
-                <div class="auth-success" role="status">
-                  <p>{{ msg | tutorText }}</p>
-                </div>
-              }
-
-              <div class="portal-field">
-                <label id="otp-label" for="otp-slot-0">{{
-                  '6-digit Verification Code' | tutorText
-                }}</label>
-                <div class="otp-control">
-                  <div class="otp-slots" role="group" aria-labelledby="otp-label">
-                    @for (slot of otpSlots; track slot; let i = $index) {
-                      <input
-                        [id]="'otp-slot-' + i"
-                        class="otp-digit-box"
-                        [class.otp-filled]="otpDigits()[i]"
-                        [class.otp-invalid]="authService.otpError()"
-                        [attr.aria-invalid]="authService.otpError() ? 'true' : null"
-                        type="text"
-                        inputmode="numeric"
-                        pattern="[0-9]*"
-                        maxlength="1"
-                        autocomplete="off"
-                        [attr.aria-label]="'Digit ' + (i + 1) + ' of 6' | tutorText"
-                        [value]="otpDigits()[i]"
-                        (input)="onDigitInput($event, i)"
-                        (keydown)="onDigitKeyDown($event, i)"
-                        (paste)="onDigitPaste($event, i)"
-                        [disabled]="authService.isVerifyingOtp()"
-                      />
-                    }
-                  </div>
-                  <!-- Synchronized input for accessibility and test harness compatibility -->
-                  <input
-                    #otpInput
-                    id="verification-code"
-                    class="sr-only-otp"
-                    type="text"
-                    inputmode="numeric"
-                    autocomplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    maxlength="6"
-                    tabindex="-1"
-                    aria-hidden="true"
-                    [value]="combinedOtp()"
-                    (input)="onLegacyVerificationCodeInput(otpInput)"
-                  />
-                </div>
-              </div>
-
-              <div class="otp-meta-actions">
-                @if (!dashboardPreviewEnabled) {
-                  <div class="resend-wrapper">
-                    @if (resendCooldown() > 0) {
-                      <span class="cooldown-text"
-                        >{{ 'Resend code in' | tutorText }} {{ resendCooldown() | tutorText
-                        }}{{ 's' | tutorText }}</span
-                      >
-                    } @else {
-                      <button
-                        type="button"
-                        class="resend-btn"
-                        (click)="resendOtp()"
-                        [disabled]="authService.isResendingOtp()"
-                      >
-                        {{
-                          (authService.isResendingOtp() ? 'Sending code...' : 'Resend Code')
-                            | tutorText
-                        }}
-                      </button>
-                    }
-                  </div>
-                }
-                <button type="button" class="change-email-btn" (click)="changeEmail()">
-                  {{ 'Change Email' | tutorText }}
-                </button>
-              </div>
-
-              <div class="form-actions">
-                <button
-                  class="access-primary"
-                  type="submit"
-                  [disabled]="
-                    !isOtpComplete() ||
-                    !registeredEmail() ||
-                    authService.isVerifyingOtp() ||
-                    authService.isResendingOtp()
-                  "
-                >
-                  {{
-                    (authService.isVerifyingOtp() ? 'Verifying...' : 'Verify & Continue →')
-                      | tutorText
-                  }}
-                </button>
-                <a
-                  class="cancel-link"
-                  routerLink="/teacher/portal"
-                  [queryParams]="{ step: 'verify-contact' }"
                   (click)="draft.identity.clear()"
                 >
                   {{ 'Cancel' | tutorText }}
                 </a>
               </div>
-            </form>
-          </div>
-        } @else if (registrationStep() === 2) {
-          <div class="portal-panel">
-            <p class="portal-status">
-              {{ 'Verify your registered contact details:' | tutorText }}
-              <strong>{{ registeredEmail() || 'your email' | tutorText }}</strong>
-            </p>
-            <p class="portal-status">
-              {{
-                (dashboardPreviewEnabled
-                  ? 'Continue with a sample code for this preview.'
-                  : 'A one-time verification code will be sent to complete your registration.'
-                ) | tutorText
-              }}
-            </p>
-            <div class="form-actions">
-              <a
-                class="access-primary"
-                routerLink="/teacher/portal"
-                [queryParams]="{ step: 'verify-otp' }"
-              >
-                {{ 'Continue to Verification →' | tutorText }}
-              </a>
-              <a
-                class="cancel-link"
-                routerLink="/teacher/portal"
-                [queryParams]="{ step: 'register' }"
-                (click)="draft.identity.clear()"
-              >
-                {{ 'Cancel' | tutorText }}
-              </a>
             </div>
-          </div>
-        } @else {
-          <form
-            class="portal-panel"
-            aria-describedby="registration-status"
-            (submit)="continueRegistration($event, registrationPassword, confirmPassword)"
-          >
-            <p class="portal-status" id="registration-status">
-              {{
-                (dashboardPreviewEnabled
-                  ? 'Try tutor registration with sample details.'
-                  : 'Create your tutor account to begin onboarding.'
-                ) | tutorText
-              }}
-            </p>
-            @if (registerErrorMessage() || authService.registerError(); as err) {
-              <div class="auth-alert" role="alert">
-                <p>{{ err | tutorText }}</p>
-              </div>
-            }
-            <div class="form-grid">
-              <div class="portal-field">
-                <label for="first-name">{{ 'First Name' | tutorText }}</label>
-                <input
-                  id="first-name"
-                  name="given-name"
-                  autocomplete="given-name"
-                  [placeholder]="'Your first name' | tutorText"
-                  required
-                  [value]="draft.registration().firstName"
-                />
-              </div>
-              <div class="portal-field">
-                <label for="last-name">{{ 'Last Name' | tutorText }}</label>
-                <input
-                  id="last-name"
-                  name="family-name"
-                  autocomplete="family-name"
-                  [placeholder]="'Your last name' | tutorText"
-                  required
-                  [value]="draft.registration().lastName"
-                />
-              </div>
-              <div class="portal-field">
-                <label for="registration-email">{{ 'Email Address' | tutorText }}</label>
-                <input
-                  id="registration-email"
-                  name="email"
-                  type="email"
-                  autocomplete="email"
-                  [placeholder]="'Enter email address' | tutorText"
-                  required
-                  [value]="draft.registration().email"
-                />
-              </div>
-              <div class="portal-field">
-                <label for="mobile">{{ 'Sri Lankan Mobile Number' | tutorText }}</label>
-                <input
-                  id="mobile"
-                  name="tel"
-                  type="tel"
-                  autocomplete="tel"
-                  placeholder="077 123 4567"
-                  pattern="(?:0|\+94\s*)7(?:\s*[0-9]){8}"
-                  [title]="'Enter a Sri Lankan mobile number starting with 07 or +94 7' | tutorText"
-                  required
-                  [value]="draft.registration().mobile"
-                />
-              </div>
-              <div class="portal-field">
-                <label for="new-password">{{ 'Create Password' | tutorText }}</label>
-                <div class="password-control">
+          } @else {
+            <form
+              class="portal-panel"
+              aria-describedby="registration-status"
+              (submit)="continueRegistration($event, registrationPassword, confirmPassword)"
+            >
+              <p class="portal-status" id="registration-status">
+                {{
+                  (dashboardPreviewEnabled
+                    ? 'Try tutor registration with sample details.'
+                    : 'Create your tutor account to begin onboarding.'
+                  ) | tutorText
+                }}
+              </p>
+              @if (registerErrorMessage() || authService.registerError(); as err) {
+                <div class="auth-alert" role="alert">
+                  <p>{{ err | tutorText }}</p>
+                </div>
+              }
+              <div class="form-grid">
+                <div class="portal-field">
+                  <label for="first-name">{{ 'First Name' | tutorText }}</label>
                   <input
-                    #registrationPassword
-                    id="new-password"
-                    name="new-password"
-                    type="password"
-                    autocomplete="new-password"
-                    [placeholder]="'At least 8 characters' | tutorText"
-                    (input)="checkPasswords(registrationPassword, confirmPassword)"
-                    aria-describedby="password-hint"
-                    pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+                    id="first-name"
+                    name="given-name"
+                    autocomplete="given-name"
+                    [placeholder]="'Your first name' | tutorText"
+                    required
+                    [value]="draft.registration().firstName"
+                  />
+                </div>
+                <div class="portal-field">
+                  <label for="last-name">{{ 'Last Name' | tutorText }}</label>
+                  <input
+                    id="last-name"
+                    name="family-name"
+                    autocomplete="family-name"
+                    [placeholder]="'Your last name' | tutorText"
+                    required
+                    [value]="draft.registration().lastName"
+                  />
+                </div>
+                <div class="portal-field">
+                  <label for="registration-email">{{ 'Email Address' | tutorText }}</label>
+                  <input
+                    id="registration-email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    [placeholder]="'Enter email address' | tutorText"
+                    required
+                    [value]="draft.registration().email"
+                  />
+                </div>
+                <div class="portal-field">
+                  <label for="mobile">{{ 'Sri Lankan Mobile Number' | tutorText }}</label>
+                  <input
+                    id="mobile"
+                    name="tel"
+                    type="tel"
+                    autocomplete="tel"
+                    placeholder="077 123 4567"
+                    pattern="(?:0|\+94\s*)7(?:\s*[0-9]){8}"
                     [title]="
-                      'Use at least 8 characters with uppercase, lowercase, a number and a symbol'
-                        | tutorText
+                      'Enter a Sri Lankan mobile number starting with 07 or +94 7' | tutorText
                     "
                     required
+                    [value]="draft.registration().mobile"
+                  />
+                </div>
+                <div class="portal-field">
+                  <label for="new-password">{{ 'Create Password' | tutorText }}</label>
+                  <div class="password-control">
+                    <input
+                      #registrationPassword
+                      id="new-password"
+                      name="new-password"
+                      type="password"
+                      autocomplete="new-password"
+                      [placeholder]="'At least 8 characters' | tutorText"
+                      (input)="checkPasswords(registrationPassword, confirmPassword)"
+                      aria-describedby="password-hint"
+                      pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+                      [title]="
+                        'Use at least 8 characters with uppercase, lowercase, a number and a symbol'
+                          | tutorText
+                      "
+                      required
+                    />
+                    <ng-container
+                      *ngTemplateOutlet="
+                        passwordToggle;
+                        context: {
+                          $implicit: registrationPassword,
+                          label: 'password',
+                        }
+                      "
+                    ></ng-container>
+                  </div>
+                  <small
+                    [class.field-error]="
+                      registrationPassword.value && !registrationPassword.validity.valid
+                    "
+                    id="password-hint"
+                    >{{
+                      '8+ characters, uppercase, lowercase, number and symbol' | tutorText
+                    }}</small
+                  >
+                </div>
+                <div class="portal-field">
+                  <label for="confirm-password">{{ 'Confirm Password' | tutorText }}</label>
+                  <div class="password-control">
+                    <input
+                      #confirmPassword
+                      id="confirm-password"
+                      name="confirm-password"
+                      type="password"
+                      autocomplete="new-password"
+                      (input)="checkPasswords(registrationPassword, confirmPassword)"
+                      aria-describedby="confirm-error"
+                      [attr.aria-invalid]="passwordMismatch() || null"
+                      [placeholder]="'Re-enter your password' | tutorText"
+                      required
+                    />
+                    <ng-container
+                      *ngTemplateOutlet="
+                        passwordToggle;
+                        context: {
+                          $implicit: confirmPassword,
+                          label: 'password confirmation',
+                        }
+                      "
+                    ></ng-container>
+                  </div>
+                  @if (passwordMismatch()) {
+                    <small id="confirm-error" class="field-error" role="alert">{{
+                      'Passwords do not match.' | tutorText
+                    }}</small>
+                  }
+                </div>
+                <label class="terms-field">
+                  <input type="checkbox" name="terms" required />
+                  <span>{{ 'I agree to the Terms and Privacy Policy.' | tutorText }}</span>
+                </label>
+              </div>
+              <div class="form-actions">
+                <button
+                  class="access-primary"
+                  type="submit"
+                  [disabled]="authService.isRegistering()"
+                >
+                  @if (authService.isRegistering()) {
+                    <span>{{ 'Creating account...' | tutorText }}</span>
+                  } @else {
+                    <span>{{ 'Continue →' | tutorText }}</span>
+                  }
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      } @else {
+        <section class="portal-panel" aria-labelledby="portal-heading">
+          <h1 id="portal-heading">{{ 'Tutor Sign In' | tutorText }}</h1>
+          @if (authService.passwordResetComplete()) {
+            <p class="auth-success" role="status">
+              {{ 'Your password has been reset. Sign in with your new password.' | tutorText }}
+            </p>
+          }
+          <p class="portal-status" id="sign-in-status">
+            {{ 'Sign in to your UR GURU tutor workspace.' | tutorText }}
+          </p>
+
+          @if (authService.authError(); as error) {
+            <div class="auth-alert" role="alert" id="login-error-alert">
+              <p>{{ error | tutorText }}</p>
+            </div>
+          }
+
+          <form
+            aria-describedby="sign-in-status"
+            (submit)="submitLogin($event, tutorEmailInput.value, tutorPasswordInput.value)"
+          >
+            <div class="form-grid">
+              <div class="portal-field">
+                <label for="tutor-email">{{ 'Email Address' | tutorText }}</label>
+                <input
+                  #tutorEmailInput
+                  id="tutor-email"
+                  name="email"
+                  type="email"
+                  [placeholder]="'Enter email address' | tutorText"
+                  autocomplete="username"
+                  required
+                  [value]="loginEmail()"
+                  (input)="onLoginEmailChange(tutorEmailInput.value)"
+                  (blur)="onLoginEmailBlur(tutorEmailInput.value)"
+                  [attr.aria-invalid]="emailTouched() && !isEmailValid() ? 'true' : null"
+                  [attr.aria-describedby]="emailTouched() && !isEmailValid() ? 'email-error' : null"
+                />
+                @if (emailTouched() && !isEmailValid()) {
+                  <small id="email-error" class="field-error" role="alert">
+                    {{
+                      (!loginEmail().trim()
+                        ? 'Email address is required.'
+                        : 'Enter a valid email address (e.g. name@example.com).'
+                      ) | tutorText
+                    }}
+                  </small>
+                }
+              </div>
+
+              <div class="portal-field">
+                <label for="tutor-password">{{ 'Password' | tutorText }}</label>
+                <div class="password-control">
+                  <input
+                    #tutorPasswordInput
+                    id="tutor-password"
+                    name="password"
+                    type="password"
+                    [placeholder]="'Enter password' | tutorText"
+                    autocomplete="current-password"
+                    required
+                    [value]="loginPassword()"
+                    (input)="onLoginPasswordChange(tutorPasswordInput.value)"
                   />
                   <ng-container
                     *ngTemplateOutlet="
                       passwordToggle;
                       context: {
-                        $implicit: registrationPassword,
+                        $implicit: tutorPasswordInput,
                         label: 'password',
                       }
                     "
                   ></ng-container>
                 </div>
-                <small
-                  [class.field-error]="
-                    registrationPassword.value && !registrationPassword.validity.valid
-                  "
-                  id="password-hint"
-                  >{{ '8+ characters, uppercase, lowercase, number and symbol' | tutorText }}</small
-                >
               </div>
-              <div class="portal-field">
-                <label for="confirm-password">{{ 'Confirm Password' | tutorText }}</label>
-                <div class="password-control">
-                  <input
-                    #confirmPassword
-                    id="confirm-password"
-                    name="confirm-password"
-                    type="password"
-                    autocomplete="new-password"
-                    (input)="checkPasswords(registrationPassword, confirmPassword)"
-                    aria-describedby="confirm-error"
-                    [attr.aria-invalid]="passwordMismatch() || null"
-                    [placeholder]="'Re-enter your password' | tutorText"
-                    required
-                  />
-                  <ng-container
-                    *ngTemplateOutlet="
-                      passwordToggle;
-                      context: {
-                        $implicit: confirmPassword,
-                        label: 'password confirmation',
-                      }
-                    "
-                  ></ng-container>
-                </div>
-                @if (passwordMismatch()) {
-                  <small id="confirm-error" class="field-error" role="alert">{{
-                    'Passwords do not match.' | tutorText
-                  }}</small>
-                }
-              </div>
-              <label class="terms-field">
-                <input type="checkbox" name="terms" required />
-                <span>{{ 'I agree to the Terms and Privacy Policy.' | tutorText }}</span>
-              </label>
             </div>
+
+            <p>
+              <a routerLink="/teacher/forgot-password">{{ 'Forgot Password?' | tutorText }}</a>
+            </p>
             <div class="form-actions">
-              <button class="access-primary" type="submit" [disabled]="authService.isRegistering()">
-                @if (authService.isRegistering()) {
-                  <span>{{ 'Creating account...' | tutorText }}</span>
+              <button
+                class="access-primary"
+                type="submit"
+                [disabled]="!isLoginFormValid() || authService.isAuthenticating()"
+              >
+                @if (authService.isAuthenticating()) {
+                  <span>{{ 'Signing in...' | tutorText }}</span>
                 } @else {
-                  <span>{{ 'Continue →' | tutorText }}</span>
+                  <span>{{ 'Sign In' | tutorText }}</span>
                 }
               </button>
+              @if (dashboardPreviewEnabled) {
+                <button type="button" class="cancel-link" (click)="previewDashboard()">
+                  {{ 'Open demo workspace' | tutorText }}
+                </button>
+              }
             </div>
           </form>
-        }
-      </section>
-    } @else {
-      <section class="portal-panel" aria-labelledby="portal-heading">
-        <h1 id="portal-heading">{{ 'Tutor Sign In' | tutorText }}</h1>
-        @if (authService.passwordResetComplete()) {
-          <p class="auth-success" role="status">
-            {{ 'Your password has been reset. Sign in with your new password.' | tutorText }}
-          </p>
-        }
-        <p class="portal-status" id="sign-in-status">
-          {{ 'Sign in to your UR GURU tutor workspace.' | tutorText }}
-        </p>
-
-        @if (authService.authError(); as error) {
-          <div class="auth-alert" role="alert" id="login-error-alert">
-            <p>{{ error | tutorText }}</p>
-          </div>
-        }
-
-        <form
-          aria-describedby="sign-in-status"
-          (submit)="submitLogin($event, tutorEmailInput.value, tutorPasswordInput.value)"
-        >
-          <div class="form-grid">
-            <div class="portal-field">
-              <label for="tutor-email">{{ 'Email Address' | tutorText }}</label>
-              <input
-                #tutorEmailInput
-                id="tutor-email"
-                name="email"
-                type="email"
-                [placeholder]="'Enter email address' | tutorText"
-                autocomplete="username"
-                required
-                [value]="loginEmail()"
-                (input)="onLoginEmailChange(tutorEmailInput.value)"
-                (blur)="onLoginEmailBlur(tutorEmailInput.value)"
-                [attr.aria-invalid]="emailTouched() && !isEmailValid() ? 'true' : null"
-                [attr.aria-describedby]="emailTouched() && !isEmailValid() ? 'email-error' : null"
-              />
-              @if (emailTouched() && !isEmailValid()) {
-                <small id="email-error" class="field-error" role="alert">
-                  {{
-                    (!loginEmail().trim()
-                      ? 'Email address is required.'
-                      : 'Enter a valid email address (e.g. name@example.com).'
-                    ) | tutorText
-                  }}
-                </small>
-              }
-            </div>
-
-            <div class="portal-field">
-              <label for="tutor-password">{{ 'Password' | tutorText }}</label>
-              <div class="password-control">
-                <input
-                  #tutorPasswordInput
-                  id="tutor-password"
-                  name="password"
-                  type="password"
-                  [placeholder]="'Enter password' | tutorText"
-                  autocomplete="current-password"
-                  required
-                  [value]="loginPassword()"
-                  (input)="onLoginPasswordChange(tutorPasswordInput.value)"
-                />
-                <ng-container
-                  *ngTemplateOutlet="
-                    passwordToggle;
-                    context: {
-                      $implicit: tutorPasswordInput,
-                      label: 'password',
-                    }
-                  "
-                ></ng-container>
-              </div>
-            </div>
-          </div>
-
-          <p>
-            <a routerLink="/teacher/forgot-password">{{ 'Forgot Password?' | tutorText }}</a>
-          </p>
-          <div class="form-actions">
-            <button
-              class="access-primary"
-              type="submit"
-              [disabled]="!isLoginFormValid() || authService.isAuthenticating()"
-            >
-              @if (authService.isAuthenticating()) {
-                <span>{{ 'Signing in...' | tutorText }}</span>
-              } @else {
-                <span>{{ 'Sign In' | tutorText }}</span>
-              }
-            </button>
-            @if (dashboardPreviewEnabled) {
-              <button type="button" class="cancel-link" (click)="previewDashboard()">
-                {{ 'Open demo workspace' | tutorText }}
-              </button>
-            }
-          </div>
-        </form>
-      </section>
-    }
-  </main>
+        </section>
+      }
+    </main>
+  </div>
 </div>
 
 <ng-template #passwordToggle let-field let-label="label">
