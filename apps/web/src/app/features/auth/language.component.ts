@@ -64,35 +64,42 @@ import { InterfaceLanguageService } from '../../interface-language.service';
       display: inline-flex;
       align-items: center;
       min-height: 44px;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
       color: #173de0;
+      font-size: .875rem;
       font-weight: 700;
     }
     .a-title {
-      margin: 0 0 12px;
+      margin: 0 0 8px;
       color: #0b1940;
-      font-size: clamp(1.75rem, 4vw, 2.5rem);
-      line-height: 1.15;
-      font-weight: 850;
+      font-size: clamp(1.375rem, 2.2vw, 1.5rem);
+      line-height: 1.25;
+      letter-spacing: -.03em;
+      font-weight: 790;
     }
     .a-sub {
       margin: 0;
       color: #506687;
-      font-size: clamp(.95rem, 2vw, 1.2rem);
+      font-size: clamp(.8125rem, 1.2vw, .875rem);
+      line-height: 1.55;
     }
     .language-options .option {
-      min-height: 60px;
-      padding: 14px 18px;
-      border-radius: 16px;
+      min-height: 54px;
+      padding: 12px 16px;
+      border-radius: 14px;
     }
-    .language-options .option b { font-size: 1rem !important; }
+    .language-options .option b {
+      font-size: .9375rem !important;
+      line-height: 1.4;
+    }
     .content-wrap > .btn {
       width: auto;
-      min-height: 56px;
-      padding: 12px 24px;
-      border-radius: 16px;
+      min-height: 46px;
+      padding: 11px 22px;
+      border-radius: 12px;
       background: linear-gradient(105deg, #08b6eb, #1238dc);
-      font-size: 1rem;
+      font-size: .875rem;
+      font-weight: 750;
     }
   `]
 })

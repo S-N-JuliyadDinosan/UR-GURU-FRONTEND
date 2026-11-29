@@ -42,8 +42,8 @@ import { Router } from '@angular/router';
       justify-content: center;
       box-sizing: border-box;
       min-height: 100dvh;
-      overflow: hidden;
-      padding: clamp(36px, 6vh, 64px) 20px clamp(70px, 9vh, 102px);
+      overflow-x: hidden;
+      padding: clamp(16px, 3dvh, 36px) 20px clamp(20px, 4dvh, 48px);
       color: #0b194d;
       text-align: center;
       font-family: Inter, system-ui, sans-serif;
@@ -53,7 +53,7 @@ import { Router } from '@angular/router';
       display: flex;
       align-items: center;
       gap: clamp(8px, 2vw, 17px);
-      font-size: clamp(.68rem, 2.5vw, 1rem);
+      font-size: clamp(.68rem, min(2.5vw, 1.9dvh), 1rem);
       font-weight: 900;
       letter-spacing: .09em;
       color: #1537d9;
@@ -66,10 +66,10 @@ import { Router } from '@angular/router';
     }
     .welcome-logo {
       display: block;
-      width: clamp(112px, 18vw, 192px);
+      width: clamp(84px, min(18vw, 15dvh), 148px);
       aspect-ratio: 1;
       object-fit: contain;
-      margin: clamp(14px, 2.5vh, 22px) auto;
+      margin: clamp(8px, 1.6dvh, 18px) auto;
       padding: 5px;
       border-radius: 23%;
       background: #fff;
@@ -77,7 +77,7 @@ import { Router } from '@angular/router';
     }
     .welcome-title {
       margin: 0;
-      font-size: clamp(1.85rem, 4vw, 2.6rem);
+      font-size: clamp(1.5rem, min(4vw, 4.2dvh), 2.5rem);
       font-weight: 900;
       letter-spacing: -.045em;
       line-height: 1.12;
@@ -87,43 +87,52 @@ import { Router } from '@angular/router';
       content: '';
       display: block;
       width: 52%;
-      height: 8px;
-      margin: 7px auto 0;
+      height: clamp(5px, .8dvh, 8px);
+      margin: clamp(4px, .8dvh, 7px) auto 0;
       border-radius: 50%;
       transform: rotate(-3deg);
       background: #ffba18;
     }
     .welcome-description {
       max-width: 520px;
-      margin: 14px 0 0;
+      margin: clamp(8px, 1.4dvh, 14px) 0 0;
       color: #1b3464;
-      font-size: clamp(.9rem, 2vw, 1.1rem);
-      line-height: 1.55;
+      font-size: clamp(.875rem, min(2vw, 2dvh), 1.05rem);
+      line-height: 1.45;
       font-weight: 550;
     }
     .welcome-art {
-      height: clamp(105px, 17vh, 156px);
-      width: min(74vw, 285px);
-      margin-top: 14px;
-      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      max-width: min(78vw, 320px);
+      margin-top: clamp(10px, 1.8dvh, 18px);
     }
-    .welcome-art img { display: block; width: 100%; height: auto; }
+    .welcome-art img {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: clamp(110px, 21dvh, 195px);
+      object-fit: contain;
+    }
     .welcome-actions {
       width: min(100%, 690px);
-      margin-top: 16px;
+      margin-top: clamp(14px, 2.4dvh, 24px);
     }
     .welcome-button {
       display: block;
       width: 100%;
-      min-height: clamp(52px, 7vh, 66px);
-      padding: 12px 22px;
+      min-height: clamp(48px, 6.5dvh, 62px);
+      padding: clamp(10px, 1.5dvh, 14px) 22px;
       border: 0;
       border-radius: 999px;
       background: linear-gradient(100deg, #05bde8, #0c58df 60%, #1226b5);
       box-shadow: 0 10px 24px #0756b638;
       color: #fff;
       font: inherit;
-      font-size: clamp(1rem, 3vw, 1.5rem);
+      font-size: clamp(1rem, min(3vw, 2.6dvh), 1.4rem);
       font-weight: 900;
       cursor: pointer;
     }
@@ -133,12 +142,12 @@ import { Router } from '@angular/router';
       align-items: center;
       justify-content: center;
       gap: 12px;
-      margin-top: 15px;
-      font-size: clamp(.75rem, 2.6vw, 1rem);
+      margin-top: clamp(10px, 1.8dvh, 16px);
+      font-size: clamp(.78rem, min(2.6vw, 2dvh), 1rem);
       font-weight: 750;
     }
-    .welcome-curriculum svg { display: block; width: clamp(26px, 7vw, 42px); flex: none; }
-    .welcome-curriculum span { border-inline-start: 1px solid #81baff; padding: 8px 0 8px 12px; }
+    .welcome-curriculum svg { display: block; width: clamp(24px, min(6vw, 4dvh), 38px); flex: none; }
+    .welcome-curriculum span { border-inline-start: 1px solid #81baff; padding: 6px 0 6px 12px; }
   `]
 })
 export class SplashComponent {
