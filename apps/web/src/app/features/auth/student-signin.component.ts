@@ -1,8 +1,8 @@
-import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '@ur/core/auth/auth.service';
 
 @Component({
@@ -10,271 +10,287 @@ import { AuthService } from '@ur/core/auth/auth.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, TranslocoPipe],
   template: `
-    <main class="page-container dev3-auth-page dev3-wave-background">
-      <div class="card-box">
-        <div class="header-area">
-          <img src="assets/ur-guru-logo-clean.png" alt="UR GURU logo" class="brand-logo">
-          <h1 class="title">{{ 'signInTitle' | transloco }}</h1>
-          <p class="subtitle">{{ 'signInHint' | transloco }}</p>
-        </div>
+    <main class="signin-page">
+      <div class="signin-card">
+        <!-- Left Deep-Blue Panel -->
+        <section class="left-panel" aria-hidden="true">
+          <svg class="left-stars" viewBox="0 0 200 120" fill="none">
+            <path d="M120 20l4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10Z" fill="#FACC15"/>
+            <path d="M155 48l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5 2.5-6Z" fill="#FDE047"/>
+            <path d="M95 85l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" fill="#FACC15"/>
+          </svg>
 
-        <div *ngIf="justVerified" class="alert-box alert-success" style="margin-bottom: 16px;">
-          {{ 'emailVerified' | transloco }}
-        </div>
+          <img src="assets/signin/student-signin-design.png.jpeg" alt="Student Sign In Illustration" class="left-illustration">
 
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="form-grid">
-          <!-- Email Field -->
-          <div class="field-group">
-            <label for="email">{{ 'email' | transloco }} <span class="req">*</span></label>
-            <input 
-              id="email" 
-              type="email" 
-              formControlName="email" 
-              [placeholder]="'emailPlaceholder' | transloco"
-              [class.invalid]="isInvalid('email')">
-            <div *ngIf="isInvalid('email')" class="error-msg">
-              {{ 'registeredEmailRequired' | transloco }}
+          <svg class="curved-divider" viewBox="0 0 80 560" preserveAspectRatio="none">
+            <path d="M80 0H36C-4 140 62 280 28 420C10 490 20 530 32 560H80V0Z" fill="#FFFFFF"/>
+          </svg>
+        </section>
+
+        <!-- Right White Form Panel -->
+        <section class="right-panel">
+          <div class="form-shell">
+            <div class="header-area">
+              <img src="assets/ur-guru-logo-clean.png" alt="UR GURU logo" class="brand-logo">
+              <h1 class="title">{{ 'signInTitle' | transloco }}</h1>
+              <p class="subtitle">Access your classes, schedules, and learning materials</p>
             </div>
-          </div>
 
-          <!-- Password Field -->
-          <div class="field-group">
-            <div class="label-row">
-              <label for="password">{{ 'password' | transloco }} <span class="req">*</span></label>
-              <button type="button" class="forgot-link" (click)="goToForgotPassword()">{{ 'forgot' | transloco }}</button>
-            </div>
-            <div class="password-wrapper">
-              <input 
-                id="password" 
-                [type]="showPassword ? 'text' : 'password'" 
-                formControlName="password" 
-                [placeholder]="'enterPassword' | transloco"
-                [class.invalid]="isInvalid('password')">
-              <button type="button" class="toggle-pwd" (click)="showPassword = !showPassword">
-                {{ (showPassword ? 'hide' : 'show') | transloco }}
+            <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="form-grid">
+              <div class="field-group">
+                <label for="email">Email Address <span class="req">*</span></label>
+                <div class="input-box" [class.invalid]="isInvalid('email')">
+                  <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2"/>
+                    <path d="m3 7 9 6 9-6"/>
+                  </svg>
+                  <input
+                    id="email"
+                    type="email"
+                    formControlName="email"
+                    placeholder="student@example.com">
+                </div>
+                <div *ngIf="isInvalid('email')" class="error-msg">
+                  Please enter a valid email address.
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="password">Password <span class="req">*</span></label>
+                  <button type="button" class="forgot-link" (click)="goToRecovery()">Forgot password?</button>
+                </div>
+                <div class="input-box" [class.invalid]="isInvalid('password')">
+                  <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="10" rx="2"/>
+                    <path d="M8 11V7a4 4 0 1 1 8 0v4"/>
+                  </svg>
+                  <input
+                    id="password"
+                    [type]="showPassword ? 'text' : 'password'"
+                    formControlName="password"
+                    placeholder="••••••••••••">
+                  <button type="button" class="toggle-pwd" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                </div>
+                <div *ngIf="isInvalid('password')" class="error-msg">
+                  Password is required.
+                </div>
+              </div>
+
+              <div *ngIf="serverError" class="alert-box alert-error" role="alert">
+                {{ serverError }}
+              </div>
+
+              <button
+                type="submit"
+                class="btn-submit"
+                [disabled]="loginForm.invalid || isSubmitting">
+                <span *ngIf="!isSubmitting">{{ 'signInContinue' | transloco }}</span>
+                <span *ngIf="isSubmitting">Signing In...</span>
               </button>
-            </div>
-            <div *ngIf="isInvalid('password')" class="error-msg">
-              {{ 'passwordRequired' | transloco }}
-            </div>
-          </div>
 
-          <!-- Server Error Alert -->
-          <div *ngIf="serverError" class="alert-box alert-error">
-            {{ serverError }}
+              <div class="footer-note">
+                <span>Don't have an account?</span>
+                <button type="button" class="link-btn" (click)="goToRegister()">Register here</button>
+              </div>
+            </form>
           </div>
-
-          <!-- Submit Button -->
-          <div class="submit-action">
-            <button 
-              type="submit" 
-              class="btn-submit" 
-              [disabled]="loginForm.invalid || isSubmitting">
-              <span *ngIf="!isSubmitting">{{ 'signInContinue' | transloco }}</span>
-              <span *ngIf="isSubmitting">{{ 'signingIn' | transloco }}</span>
-            </button>
-          </div>
-
-          <div class="footer-note">
-            <span>{{ 'noAccount' | transloco }}</span>
-            <button type="button" class="link-btn" (click)="goToRegister()">{{ 'registerHere' | transloco }}</button>
-          </div>
-        </form>
+        </section>
       </div>
     </main>
   `,
   styles: [`
-    .page-container {
-      min-height: 100vh;
+    :host { display: block; min-height: 100vh; }
+    :host {
+      display: block;
+      width: 100%;
+      min-height: 100dvh;
+    }
+    .signin-page {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      padding: 0;
+      margin: 0;
+      background: #FFFFFF;
+      box-sizing: border-box;
+    }
+    .signin-card {
+      width: 100%;
+      min-height: 100dvh;
+      background: #FFFFFF;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      display: grid;
+      grid-template-columns: 50% 50%;
+      overflow: hidden;
+    }
+    .left-panel {
+      position: relative;
+      background: linear-gradient(155deg, #0D47FF 0%, #0733D8 58%, #04229E 100%);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .left-logo-box {
+      width: 68px;
+      height: 68px;
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 32px 16px;
-      box-sizing: border-box;
-      font-family: inherit;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      z-index: 2;
     }
-    .card-box {
-      max-width: 440px;
+    .left-logo-box img { width: 100%; height: 100%; object-fit: contain; }
+    .left-stars {
+      position: absolute;
+      top: 90px;
+      right: 60px;
+      width: 160px;
+      height: auto;
+      z-index: 1;
+    }
+    .left-illustration {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
       width: 100%;
-      background: #ffffff;
-      border-radius: 16px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
-      padding: 36px 32px;
-      box-sizing: border-box;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
     }
-    .header-area {
-      text-align: center;
-      margin-bottom: 24px;
+    .curved-divider {
+      position: absolute;
+      top: 0;
+      right: -1px;
+      width: 64px;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
     }
-    .brand-logo {
-      width: 80px;
-      height: 80px;
-      object-fit: contain;
-      margin-bottom: 8px;
-    }
-    .title {
-      font-size: 22px;
-      font-weight: 700;
-      color: #1e293b;
-      margin: 0 0 6px;
-    }
-    .subtitle {
-      font-size: 13px;
-      color: #64748b;
-      margin: 0;
-    }
-    .form-grid {
+    .right-panel {
+      background: #FFFFFF;
       display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .label-row {
-      display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: center;
+      padding: 48px 40px;
     }
-    label {
-      font-size: 13px;
-      font-weight: 600;
-      color: #334155;
+    .form-shell { width: 100%; max-width: 440px; }
+    .header-area { text-align: center; margin-bottom: 28px; }
+    .brand-logo {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      margin: 0 auto 10px;
+      display: block;
     }
-    .req { color: #ef4444; }
+    .title { font-size: 32px; font-weight: 800; color: #0F172A; margin: 0 0 8px; }
+    .subtitle { font-size: 15.5px; color: #64748B; margin: 0; line-height: 1.5; }
+    .form-grid { display: flex; flex-direction: column; gap: 20px; }
+    .field-group { display: flex; flex-direction: column; gap: 8px; }
+    .label-row { display: flex; justify-content: space-between; align-items: center; }
+    label { font-size: 15.5px; font-weight: 600; color: #1E293B; }
+    .req { color: #EF4444; }
     .forgot-link {
       background: none;
       border: none;
-      color: #4F46E5;
-      font-size: 12px;
+      color: #0D47FF;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      padding: 0;
       text-decoration: underline;
     }
-    input[type="email"], input[type="password"], input[type="text"] {
-      width: 100%;
-      padding: 10px 14px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 14px;
-      box-sizing: border-box;
-      background: #ffffff;
-      transition: border-color 0.15s ease;
-      color: #1e293b;
-    }
-    input:focus {
-      outline: none;
-      border-color: #4F46E5;
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-    }
-    input.invalid {
-      border-color: #ef4444;
-      background: #fef2f2;
-    }
-    .password-wrapper {
-      position: relative;
+    .input-box {
       display: flex;
       align-items: center;
+      gap: 12px;
+      background: #F1F6FC;
+      border: 1.5px solid #DCE7F7;
+      border-radius: 12px;
+      padding: 0 16px;
+      min-height: 52px;
+      transition: border-color 0.15s ease;
+    }
+    .input-box:focus-within { border-color: #0D47FF; background: #FFFFFF; }
+    .input-box.invalid { border-color: #EF4444; background: #FEF2F2; }
+    .lead-icon { width: 20px; height: 20px; color: #64748B; flex-shrink: 0; }
+    .input-box input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 16px;
+      color: #0F172A;
     }
     .toggle-pwd {
-      position: absolute;
-      right: 12px;
       background: none;
       border: none;
-      color: #4F46E5;
-      font-weight: 600;
-      font-size: 12px;
+      color: #64748B;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 4px;
     }
-    .error-msg {
-      font-size: 12px;
-      color: #dc2626;
-      margin-top: 2px;
-    }
-    .alert-box {
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      text-align: center;
-    }
-    .alert-error {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #b91c1c;
-    }
-    .alert-success {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #15803d;
-    }
-    .submit-action {
-      margin-top: 8px;
-    }
+    .error-msg { font-size: 12px; color: #DC2626; }
+    .alert-box { padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+    .alert-error { background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; }
     .btn-submit {
       width: 100%;
-      padding: 12px;
-      border-radius: 8px;
-      background: #4F46E5;
-      color: #ffffff;
-      font-size: 15px;
-      font-weight: 600;
+      height: 52px;
+      border-radius: 10px;
+      background: #0D47FF;
+      color: #FFFFFF;
+      font-size: 17px;
+      font-weight: 700;
       border: none;
       cursor: pointer;
+      margin-top: 4px;
       transition: background 0.15s ease;
     }
-    .btn-submit:hover:not(:disabled) {
-      background: #4338CA;
-    }
-    .btn-submit:disabled {
-      background: #a5b4fc;
-      cursor: not-allowed;
-    }
-    .footer-note {
-      text-align: center;
-      font-size: 13px;
-      color: #64748b;
-      margin-top: 10px;
-    }
+    .btn-submit:hover:not(:disabled) { background: #0733D8; }
+    .btn-submit:disabled { background: #93C5FD; cursor: not-allowed; }
+    .footer-note { text-align: center; font-size: 14px; color: #64748B; margin-top: 6px; }
     .link-btn {
       background: none;
       border: none;
-      color: #4F46E5;
+      color: #0D47FF;
       font-weight: 600;
       cursor: pointer;
       text-decoration: underline;
       margin-left: 4px;
     }
+    @media (max-width: 767px) {
+      .signin-card { grid-template-columns: 1fr; max-width: 440px; min-height: auto; }
+      .left-panel { display: none; }
+      .right-panel { padding: 32px 20px; }
+    }
   `]
 })
-export class StudentSignInComponent implements OnInit {
+export class StudentSignInComponent {
   private readonly fb = inject(FormBuilder);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   showPassword = false;
   isSubmitting = false;
   serverError: string | null = null;
-  justVerified = false;
 
   loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]]
   });
-
-  ngOnInit(): void {
-    this.route.queryParams.subscribe((params) => {
-      if (params['email']) {
-        this.loginForm.patchValue({ email: params['email'] });
-      }
-      if (params['verified'] === 'true') {
-        this.justVerified = true;
-      }
-    });
-  }
 
   isInvalid(controlName: string): boolean {
     const control = this.loginForm.get(controlName);
@@ -301,12 +317,12 @@ export class StudentSignInComponent implements OnInit {
       },
       error: (err) => {
         this.isSubmitting = false;
-        this.serverError = err.error?.error || err.error?.message || 'Invalid credentials or unverified account.';
+        this.serverError = err.error?.error || err.error?.message || 'Invalid email or password. Please try again.';
       }
     });
   }
 
-  goToForgotPassword(): void {
+  goToRecovery(): void {
     this.router.navigate(['/auth/recovery']);
   }
 
