@@ -1,5 +1,5 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, HostListener, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -24,41 +24,55 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
   imports: [CommonModule, ReactiveFormsModule, TranslocoPipe],
   template: `
     <main class="register-page">
-      <div class="register-viewport">
-        <!-- Left Panel: White Registration Form (approx 62%) -->
-        <section class="form-panel" [style.transform]="cardTransform" [style.minHeight.px]="cardMinHeight" [style.maxHeight.px]="cardMaxHeight">
+      <div class="register-layout">
+        <!-- Left Panel: UR GURU Brand & Student Illustration (~38%) -->
+        <aside class="brand-panel">
+          <div class="brand-copy">
+            <p class="brand-kicker">LEARN WITH CONFIDENCE</p>
+            <h2 class="brand-heading">Your learning<br>journey starts here.</h2>
+            <p class="brand-subtext">Find the right teachers, build your skills, and reach your A/L goals.</p>
+          </div>
+
+          <div class="brand-visual">
+            <img
+              src="assets/student-register-hero.png"
+              alt="Sri Lankan A/L student holding books and a graduation cap"
+              class="student-cutout">
+          </div>
+
+          <p class="brand-footer">Built for the Sri Lankan curriculum</p>
+        </aside>
+
+        <!-- Right Panel: White Registration Form (~62%) -->
+        <section class="form-panel">
+          <div class="top-bar">
+            <span class="top-prompt">Already have an account?</span>
+            <button type="button" class="top-signin" (click)="goToLogin()">Sign in</button>
+          </div>
+
           <div class="form-shell">
             <div class="header-area">
-              <img src="assets/ur-guru-logo-clean.png" alt="UR GURU logo" class="brand-logo">
-              <h1 class="title">{{ 'registerTitle' | transloco }}</h1>
-              <p class="subtitle">{{ 'registerHint' | transloco }}</p>
+              <h1 class="title">Student registration</h1>
             </div>
 
             <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="form-content">
-              <!-- Section 1: Personal Details -->
+              <!-- Section 1: Your details -->
               <div class="section-bar">
-                <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
-                </svg>
-                <span>Personal Details</span>
+                <span class="section-num">01</span>
+                <span>Your details</span>
               </div>
 
               <!-- Full Name and Email Address in one row -->
               <div class="two-col-grid">
                 <!-- Full Name -->
                 <div class="field-group">
-                  <label for="fullName">{{ 'fullName' | transloco }} <span class="req">*</span></label>
+                  <label for="fullName">Full name</label>
                   <div class="input-box" [class.invalid]="isInvalid('fullName')">
-                    <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                      <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                    <input 
-                      id="fullName" 
-                      type="text" 
-                      formControlName="fullName" 
-                      [placeholder]="'fullNamePlaceholder' | transloco">
+                    <input
+                      id="fullName"
+                      type="text"
+                      formControlName="fullName"
+                      placeholder="Your full name">
                   </div>
                   <div *ngIf="isInvalid('fullName')" class="error-msg">
                     {{ 'nameRequired' | transloco }}
@@ -67,17 +81,13 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
                 <!-- Email -->
                 <div class="field-group">
-                  <label for="email">{{ 'email' | transloco }} <span class="req">*</span></label>
+                  <label for="email">Email address</label>
                   <div class="input-box" [class.invalid]="isInvalid('email')">
-                    <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                      <polyline points="22,6 12,13 2,6"></polyline>
-                    </svg>
-                    <input 
-                      id="email" 
-                      type="email" 
-                      formControlName="email" 
-                      [placeholder]="'emailPlaceholder' | transloco">
+                    <input
+                      id="email"
+                      type="email"
+                      formControlName="email"
+                      placeholder="Your email">
                   </div>
                   <div *ngIf="isInvalid('email')" class="error-msg">
                     {{ 'emailInvalid' | transloco }}
@@ -87,17 +97,13 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
               <!-- Password -->
               <div class="field-group half-width">
-                <label for="password">{{ 'password' | transloco }} <span class="req">*</span></label>
+                <label for="password">Password</label>
                 <div class="input-box" [class.invalid]="isInvalid('password')">
-                  <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                  </svg>
-                  <input 
-                    id="password" 
-                    [type]="showPassword ? 'text' : 'password'" 
-                    formControlName="password" 
-                    [placeholder]="'passwordRule' | transloco">
+                  <input
+                    id="password"
+                    [type]="showPassword ? 'text' : 'password'"
+                    formControlName="password"
+                    placeholder="Create a password">
                   <button type="button" class="toggle-pwd" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
                     <svg *ngIf="!showPassword" class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -114,27 +120,20 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                 </div>
               </div>
 
-              <!-- Section 2: Academic Details -->
+              <!-- Section 2: Learning preferences -->
               <div class="section-bar">
-                <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                  <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
-                </svg>
-                <span>Academic Details</span>
+                <span class="section-num">02</span>
+                <span>Learning preferences</span>
               </div>
 
               <!-- Grade, Medium, Stream in 3-column row -->
               <div class="three-col-grid">
                 <!-- Grade -->
                 <div class="field-group">
-                  <label for="grade">{{ 'gradeAL' | transloco }} <span class="req">*</span></label>
+                  <label for="grade">A/L grade</label>
                   <div class="input-box select-box" [class.invalid]="isInvalid('grade')">
-                    <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                      <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
-                    </svg>
                     <select id="grade" formControlName="grade">
-                      <option [ngValue]="null">Select your grade</option>
+                      <option [ngValue]="null">Grade</option>
                       <option [ngValue]="12">{{ 'grade12' | transloco }}</option>
                       <option [ngValue]="13">{{ 'grade13' | transloco }}</option>
                     </select>
@@ -146,14 +145,10 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
                 <!-- Medium -->
                 <div class="field-group">
-                  <label for="medium">{{ 'instructionMedium' | transloco }} <span class="req">*</span></label>
+                  <label for="medium">Medium</label>
                   <div class="input-box select-box" [class.invalid]="isInvalid('medium')">
-                    <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                    </svg>
                     <select id="medium" formControlName="medium">
-                      <option value="">Select your medium</option>
+                      <option value="">Medium</option>
                       <option value="Tamil">{{ 'tamil' | transloco }}</option>
                       <option value="Sinhala">{{ 'sinhala' | transloco }}</option>
                       <option value="English">{{ 'english' | transloco }}</option>
@@ -166,15 +161,10 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
                 <!-- Stream Selection -->
                 <div class="field-group">
-                  <label for="streamId">{{ 'studyStream' | transloco }} <span class="req">*</span></label>
+                  <label for="streamId">Study stream</label>
                   <div class="input-box select-box" [class.invalid]="isInvalid('streamId')">
-                    <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                      <polyline points="2 17 12 22 22 17"></polyline>
-                      <polyline points="2 12 12 17 22 12"></polyline>
-                    </svg>
                     <select id="streamId" formControlName="streamId">
-                      <option value="">Select your stream</option>
+                      <option value="">Stream</option>
                       <option [value]="bioStreamId">{{ 'biologyStream' | transloco }}</option>
                       <option [value]="mathsStreamId">{{ 'mathsStream' | transloco }}</option>
                     </select>
@@ -188,29 +178,17 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
               <!-- School (Optional) and District (Optional) -->
               <div class="two-col-grid">
                 <div class="field-group">
-                  <label for="school">{{ 'school' | transloco }} <span class="opt">(optional)</span></label>
+                  <label for="school">School <span class="opt">Optional</span></label>
                   <div class="input-box">
-                    <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M3 21h18"></path>
-                      <path d="M5 21V7l8-4v18"></path>
-                      <path d="M19 21V11l-6-4"></path>
-                      <path d="M9 9h1"></path>
-                      <path d="M9 13h1"></path>
-                      <path d="M9 17h1"></path>
-                    </svg>
-                    <input id="school" type="text" formControlName="school" [placeholder]="'schoolExample' | transloco">
+                    <input id="school" type="text" formControlName="school" placeholder="Your school">
                   </div>
                 </div>
 
                 <div class="field-group">
-                  <label for="district">{{ 'district' | transloco }} <span class="opt">(optional)</span></label>
+                  <label for="district">District <span class="opt">Optional</span></label>
                   <div class="input-box select-box">
-                    <svg class="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                      <circle cx="12" cy="10" r="3"></circle>
-                    </svg>
                     <select id="district" formControlName="district">
-                      <option value="">Select your district</option>
+                      <option value="">District</option>
                       <option *ngFor="let d of districts" [value]="d">{{ d }}</option>
                     </select>
                   </div>
@@ -229,38 +207,21 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
               </div>
 
               <!-- Submission Feedback Alert -->
-              <div *ngIf="serverError" class="alert-box alert-error">
+              <div *ngIf="serverError" class="alert-box alert-error" role="alert">
                 {{ serverError }}
               </div>
 
-              <!-- Create Account Full-Width Blue Gradient Button -->
+              <!-- Create Account Full-Width Dark Blue Button -->
               <div class="submit-action">
-                <button 
-                  type="submit" 
-                  class="btn-submit" 
-                  [disabled]="registerForm.invalid || isSubmitting">
-                  <span *ngIf="!isSubmitting">Create Account</span>
+                <button
+                  type="submit"
+                  class="btn-submit"
+                  [disabled]="isSubmitting">
+                  <span *ngIf="!isSubmitting">Create account →</span>
                   <span *ngIf="isSubmitting">{{ 'creatingAccount' | transloco }}</span>
                 </button>
               </div>
-
-              <!-- Already have an account? Sign In -->
-              <div class="footer-note">
-                <span>Already have an account?</span>
-                <button type="button" class="link-btn" (click)="goToLogin()">Sign In</button>
-              </div>
             </form>
-          </div>
-        </section>
-
-        <!-- Right Panel: Blue Illustration Panel with Curved Gold Divider -->
-        <section class="illustration-panel" aria-hidden="true">
-          <!-- Artwork Image Container (clean artwork with cap, books, pen, leaves, stars) -->
-          <div class="artwork-wrapper">
-            <img 
-              src="assets/registration/student-registration-artwork.png" 
-              alt="Student registration illustration with graduation cap and books" 
-              class="registration-artwork">
           </div>
         </section>
       </div>
@@ -273,117 +234,209 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
       min-height: 100dvh;
     }
 
-    /* Full-screen artwork background; the real form card sits centered on top */
     .register-page {
       width: 100%;
-      height: 100dvh;
+      min-height: 100dvh;
       margin: 0;
       padding: 0;
-      background: #e6f0ff;
-      box-sizing: border-box;
-      overflow: hidden;
-    }
-
-    .register-viewport {
-      position: relative;
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-    }
-
-    /* Real form card: fixed design size, scaled to match the artwork's card area on a single screen */
-    .form-panel {
-      position: absolute;
-      left: 49.8%;
-      top: 50%;
-      width: 664px;
-      min-height: 724px;
-      transform: translate(-50%, -50%);
-      transform-origin: center center;
       background: #ffffff;
-      border-radius: 28px;
-      box-shadow: 0 18px 50px rgba(30, 64, 175, 0.18);
-      padding: 16px 32px 14px;
       box-sizing: border-box;
+      overflow-x: hidden;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    .register-layout {
+      display: grid;
+      grid-template-columns: 38% 62%;
+      min-height: 100dvh;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* Left Brand & Illustration Panel (~38%) */
+    .brand-panel {
+      position: relative;
       display: flex;
       flex-direction: column;
+      padding: clamp(28px, 5dvh, 48px) clamp(24px, 3vw, 44px) 0;
+      background: linear-gradient(165deg, #0b51df 0%, #0d47c2 52%, #08329e 100%);
+      color: #ffffff;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .brand-panel::before {
+      content: '';
+      position: absolute;
+      left: 54%;
+      bottom: 6%;
+      width: 420px;
+      height: 420px;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(96, 165, 250, 0.24) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .brand-copy {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 8px;
+    }
+
+    .brand-kicker {
+      margin: 0 0 14px;
+      font-size: clamp(12px, 0.9vw, 13.5px);
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .brand-heading {
+      margin: 0 0 16px;
+      font-size: clamp(2.1rem, 3.2vw, 2.85rem);
+      font-weight: 850;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+
+    .brand-subtext {
+      margin: 0;
+      max-width: 34ch;
+      font-size: clamp(0.95rem, 1.2vw, 1.125rem);
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .brand-visual {
+      position: relative;
+      z-index: 1;
+      margin-top: auto;
+      padding-top: 8px;
+      padding-left: 0;
+      display: flex;
       justify-content: center;
-      align-items: center;
-      overflow-y: auto;
-      overflow-x: hidden;
-      scrollbar-width: thin;
+      align-items: flex-end;
+    }
+
+    .student-cutout {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: auto;
+      max-width: min(100%, 540px);
+      max-height: clamp(340px, 60dvh, 560px);
+      height: auto;
+      object-fit: contain;
+    }
+
+    .brand-footer {
+      position: absolute;
+      left: clamp(20px, 2.4vw, 36px);
+      bottom: 14px;
       z-index: 3;
+      margin: 0;
+      padding: 4px 10px 4px 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.95);
+      text-shadow: 0 1px 6px rgba(8, 34, 108, 0.85);
+    }
+
+    /* Right White Registration Form Panel (~62%) */
+    .form-panel {
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: clamp(18px, 3dvh, 28px) clamp(28px, 4.5vw, 60px) clamp(24px, 3.5dvh, 36px);
+      box-sizing: border-box;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: clamp(14px, 2.5dvh, 24px);
+      font-size: 13.5px;
+    }
+
+    .top-prompt {
+      color: #64748b;
+    }
+
+    .top-signin {
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      color: #1d4ed8;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .top-signin:hover {
+      text-decoration: underline;
     }
 
     .form-shell {
       width: 100%;
-      margin: 0 auto;
+      max-width: 900px;
+      margin: clamp(8px, 2dvh, 24px) 0 auto;
+      align-self: flex-start;
       display: flex;
       flex-direction: column;
-      align-items: center;
     }
 
     .header-area {
-      text-align: center;
-      margin-bottom: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .brand-logo {
-      height: 54px;
-      width: auto;
-      object-fit: contain;
-      margin-bottom: 3px;
-      display: block;
+      text-align: left;
+      margin-bottom: clamp(10px, 1.5dvh, 16px);
     }
 
     .title {
-      font-size: 25px;
-      font-weight: 800;
-      color: #0f172a;
-      margin: 0 0 2px;
-      letter-spacing: -0.4px;
+      font-size: clamp(1.65rem, 2.2vw, 2rem);
+      font-weight: 850;
+      color: #0b1940;
+      margin: 0 0 6px;
+      letter-spacing: -0.025em;
       line-height: 1.15;
     }
 
     .subtitle {
-      font-size: 13.5px;
+      font-size: 14px;
       color: #64748b;
       margin: 0;
+      line-height: 1.45;
     }
 
     .form-content {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 14px;
       width: 100%;
     }
 
-    /* Full-width pale-blue section bar with subtle gold accent */
+    /* Restrained numbered section header with thin blue divider */
     .section-bar {
       display: flex;
       align-items: center;
       gap: 8px;
       width: 100%;
       box-sizing: border-box;
-      padding: 6px 14px;
-      background: #eff6ff;
-      border: 1px solid #dbeafe;
-      border-left: 4px solid #f59e0b;
-      border-radius: 10px;
+      padding-bottom: 7px;
+      margin-top: 4px;
+      border-bottom: 1.5px solid #dbeafe;
       color: #1d4ed8;
-      font-size: 15px;
-      font-weight: 700;
-      margin-top: 2px;
+      font-size: 13.5px;
+      font-weight: 750;
     }
 
-    .section-icon {
-      width: 18px;
-      height: 18px;
-      stroke: #2563eb;
-      flex-shrink: 0;
+    .section-num {
+      font-weight: 800;
+      letter-spacing: 0.02em;
     }
 
     /* Multi-column grid rows */
@@ -391,12 +444,6 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 14px;
-    }
-
-    .one-col-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
     }
 
     .half-width {
@@ -412,35 +459,35 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     .field-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
+      min-width: 0;
     }
 
     label {
-      font-size: 13.5px;
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 650;
       color: #1e293b;
       line-height: 1.25;
     }
 
     .three-col-grid label {
-      font-size: 13px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .req { color: #ef4444; }
-    .opt { color: #94a3b8; font-weight: 400; font-size: 13px; }
+    .opt { color: #94a3b8; font-weight: 450; font-size: 12.5px; }
 
-    /* Pale-blue rounded inputs with leading icons */
+    /* Light blue rounded inputs */
     .input-box {
       position: relative;
       display: flex;
       align-items: center;
-      background: #f0f6ff;
-      border: 1.5px solid #dbe7f6;
+      background: #f1f6fd;
+      border: 1.5px solid #e2ecfb;
       border-radius: 10px;
-      transition: all 0.2s ease;
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       overflow: hidden;
     }
 
@@ -456,10 +503,10 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     }
 
     .lead-icon {
-      width: 19px;
-      height: 19px;
+      width: 17px;
+      height: 17px;
       color: #64748b;
-      margin-left: 14px;
+      margin-left: 12px;
       flex-shrink: 0;
       pointer-events: none;
     }
@@ -467,10 +514,11 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     .input-box input,
     .input-box select {
       flex: 1;
+      min-width: 0;
       border: none;
       background: transparent;
-      padding: 9px 10px 9px 8px;
-      font-size: 14px;
+      padding: 12px 14px;
+      font-size: 13.5px;
       color: #0f172a;
       box-sizing: border-box;
       outline: none;
@@ -480,34 +528,34 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
     .input-box input::placeholder {
       color: #94a3b8;
-      font-size: 13.5px;
+      font-size: 13px;
     }
 
     .select-box select {
       appearance: none;
       -webkit-appearance: none;
       cursor: pointer;
-      padding-right: 32px;
+      padding-right: 30px;
     }
 
     .select-box::after {
       content: '';
       position: absolute;
-      right: 14px;
+      right: 12px;
       top: 50%;
       transform: translateY(-50%);
       width: 0;
       height: 0;
-      border-left: 5px solid transparent;
-      border-right: 5px solid transparent;
-      border-top: 6px solid #64748b;
+      border-left: 4.5px solid transparent;
+      border-right: 4.5px solid transparent;
+      border-top: 5.5px solid #64748b;
       pointer-events: none;
     }
 
     .toggle-pwd {
       background: transparent;
       border: none;
-      padding: 0 14px;
+      padding: 0 12px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -520,19 +568,18 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     }
 
     .eye-icon {
-      width: 19px;
-      height: 19px;
+      width: 18px;
+      height: 18px;
     }
 
     .error-msg {
       font-size: 11.5px;
       color: #dc2626;
-      line-height: 1.2;
-      margin-top: 1px;
+      line-height: 1.25;
     }
 
     .consent-group {
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .checkbox-label {
@@ -542,7 +589,8 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
       font-size: 12.5px;
       color: #475569;
       cursor: pointer;
-      line-height: 1.35;
+      line-height: 1.4;
+      font-weight: 450;
     }
 
     .checkbox-label input {
@@ -550,10 +598,12 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
       cursor: pointer;
       width: 15px;
       height: 15px;
+      flex-shrink: 0;
+      accent-color: #1d4ed8;
     }
 
     .alert-box {
-      padding: 8px 12px;
+      padding: 10px 12px;
       border-radius: 8px;
       font-size: 13px;
     }
@@ -565,28 +615,29 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     }
 
     .submit-action {
-      margin-top: 2px;
+      margin-top: 4px;
     }
 
-    /* Full-width blue gradient Create Account button */
+    /* Full-width dark blue Create account button */
     .btn-submit {
       width: 100%;
-      padding: 11px;
+      min-height: 48px;
+      padding: 12px 18px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #1e40af 100%);
+      background: #0b4fd8;
       color: #ffffff;
-      font-size: 15.5px;
+      font-size: 14.5px;
       font-weight: 700;
       border: none;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(29, 78, 216, 0.28);
-      transition: all 0.2s ease;
-      letter-spacing: 0.2px;
+      box-shadow: 0 4px 12px rgba(11, 79, 216, 0.22);
+      transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      letter-spacing: 0.1px;
     }
 
     .btn-submit:hover:not(:disabled) {
-      background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 50%, #172554 100%);
-      box-shadow: 0 6px 20px rgba(29, 78, 216, 0.38);
+      background: #0941b5;
+      box-shadow: 0 6px 18px rgba(11, 79, 216, 0.3);
       transform: translateY(-1px);
     }
 
@@ -597,115 +648,65 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
       transform: none;
     }
 
-    .footer-note {
-      text-align: center;
-      font-size: 13.5px;
-      color: #475569;
-      margin-top: 2px;
-    }
-
-    .link-btn {
-      background: none;
-      border: none;
-      color: #1d4ed8;
-      font-weight: 700;
-      cursor: pointer;
-      text-decoration: underline;
-      margin-left: 5px;
-      font-size: 13.5px;
-    }
-
-    /* Full-screen background artwork */
-    .illustration-panel {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      background: #cfdcf2;
-      overflow: hidden;
-      z-index: 0;
-    }
-
-    .artwork-wrapper {
-      width: 100%;
-      height: 100%;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      box-sizing: border-box;
-      overflow: hidden;
-    }
-
-    .artwork-wrapper::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 35, 75, 0.08);
-      pointer-events: none;
-    }
-
-    .registration-artwork {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center center;
-      display: block;
-      filter: brightness(0.88) contrast(1.02);
-    }
-
-    /* Responsiveness */
-    @media (max-width: 860px) {
-      .register-page,
-      .register-viewport {
-        height: auto;
-        min-height: 100dvh;
-        overflow: visible;
+    /* Tablet & Stacked Layout */
+    @media (max-width: 960px) {
+      .register-layout {
+        grid-template-columns: minmax(0, 1fr);
       }
-      .illustration-panel {
+
+      .brand-panel {
+        min-width: 0;
+        max-width: 100%;
+        padding: 24px 20px 20px;
+      }
+
+      .brand-copy {
+        margin-bottom: 0;
+      }
+
+      .brand-visual,
+      .brand-footer {
         display: none;
       }
-      .register-page {
-        background: #ffffff;
-      }
+
       .form-panel {
-        position: static;
-        transform: none !important;
-        width: 100%;
-        min-height: 100dvh !important;
-        max-height: none !important;
-        border-radius: 0;
-        box-shadow: none;
-        padding: 28px 20px;
-        overflow: visible;
+        min-width: 0;
+        max-width: 100%;
+        padding: 24px 20px 36px;
+      }
+
+      .form-shell {
+        margin: 0 auto;
       }
     }
 
+    /* Mobile */
     @media (max-width: 640px) {
       .two-col-grid,
       .three-col-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 12px;
       }
+
       .half-width {
         width: 100%;
       }
-      .title {
-        font-size: 28px;
+
+      .three-col-grid label {
+        white-space: normal;
       }
-      .subtitle {
-        font-size: 15px;
+
+      .top-bar {
+        flex-wrap: wrap;
       }
-      .section-bar {
-        font-size: 17px;
-        padding: 8px 14px;
+
+      .form-panel {
+        padding: 20px 16px 32px;
       }
-      label {
-        font-size: 14.5px;
-      }
+
       .input-box input,
       .input-box select {
-        font-size: 15px;
+        font-size: 14.5px;
       }
     }
   `]
@@ -728,26 +729,6 @@ export class StudentRegisterComponent {
   showPassword = false;
   isSubmitting = false;
   serverError: string | null = null;
-
-  // Scales the fixed-size form card so it always covers the card area of the background artwork and fits in one screen.
-  cardTransform = 'translate(-50%, -50%) scale(1)';
-  cardMinHeight = 724;
-  cardMaxHeight = 760;
-
-  constructor() {
-    this.updateCardScale();
-  }
-
-  @HostListener('window:resize')
-  updateCardScale(): void {
-    if (typeof window === 'undefined') return;
-    const unit = Math.max(window.innerWidth / 100, window.innerHeight / 56.25);
-    const scale = unit / 16;
-    const availUnscaledHeight = Math.max(580, Math.floor((window.innerHeight - 20) / scale));
-    this.cardMinHeight = Math.min(724, availUnscaledHeight);
-    this.cardMaxHeight = availUnscaledHeight;
-    this.cardTransform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
-  }
 
   registerForm: FormGroup = this.fb.group({
     fullName: ['', [Validators.required, Validators.minLength(3)]],
