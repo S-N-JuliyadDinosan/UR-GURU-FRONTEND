@@ -1,5 +1,5 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -10,217 +10,449 @@ import { AuthService } from '@ur/core/auth/auth.service';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslocoPipe],
   template: `
-    <main class="page-container dev3-auth-page dev3-wave-background">
-      <div class="card-box">
-        <div class="header-area">
-          <div class="mail-icon">✉️</div>
-          <h1 class="title">{{ 'verifyEmail' | transloco }}</h1>
-          <p class="subtitle">
-            {{ 'verificationSent' | transloco }}<br>
-            <strong class="email-display">{{ email || ('yourEmail' | transloco) }}</strong>
-          </p>
+    <main class="verify-page">
+      <svg class="clip-defs" width="0" height="0" aria-hidden="true">
+        <defs>
+          <clipPath id="verifySCurve" clipPathUnits="objectBoundingBox">
+            <path d="M0 0H0.93C0.81 0.23 1 0.49 0.90 0.75C0.85 0.87 0.81 0.94 0.77 1H0V0Z"/>
+          </clipPath>
+        </defs>
+      </svg>
+
+      <!-- Left Cobalt-Blue Artwork Panel -->
+      <section class="art-panel">
+        <div class="brand-lockup">
+          <img src="assets/ur-guru-logo-clean.png" alt="UR GURU logo" class="brand-logo">
+          <span class="brand-name">UR GURU</span>
         </div>
 
-        <form (ngSubmit)="onVerify()" class="verify-form">
-          <div class="field-group">
-            <label for="otpToken">{{ 'verificationCode' | transloco }} <span class="req">*</span></label>
-            <input 
-              id="otpToken" 
-              type="text" 
-              [(ngModel)]="token" 
-              name="otpToken"
-              [placeholder]="'codeExample' | transloco" 
-              autocomplete="one-time-code"
-              inputmode="numeric"
-              maxlength="6"
-              class="token-input"
-              [class.invalid]="hasError">
+        <img
+          src="assets/verify-email-student.jpg"
+          alt="Sri Lankan student checking email on laptop"
+          class="student-art">
+      </section>
+
+      <!-- Right Pale-Blue Panel with Centered White Card -->
+      <section class="form-panel">
+        <div class="card-box">
+          <div class="header-area">
+            <div class="envelope-badge" aria-hidden="true">
+              <svg viewBox="0 0 58 46" fill="none">
+                <rect x="3" y="10" width="42" height="30" rx="5" fill="#CFE4FF"/>
+                <path d="M4 12.5C4 11.1 5.1 10 6.5 10H41.5C42.9 10 44 11.1 44 12.5L24 27.5L4 12.5Z" fill="#0B4ED6"/>
+                <path d="M40 6l4-4M47 11h7M45 17l4 3" stroke="#F5B818" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <div class="title-row">
+              <h1 class="title">{{ 'verifyEmail' | transloco }}</h1>
+            </div>
+
+            <p class="subtitle">
+              {{ 'verificationSent' | transloco }}<br>
+              <strong class="email-display">{{ email || ('yourEmail' | transloco) }}</strong>
+            </p>
           </div>
 
-          <div *ngIf="errorMessage" class="alert-box alert-error">
-            {{ errorMessage }}
-          </div>
+          <form (ngSubmit)="onVerify()" class="verify-form" novalidate>
+            <div class="otp-group" role="group" [attr.aria-label]="'verificationCode' | transloco">
+              <input
+                *ngFor="let digit of digits; let i = index; trackBy: trackByIndex"
+                #otpInput
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="1"
+                [attr.autocomplete]="i === 0 ? 'one-time-code' : 'off'"
+                [attr.aria-label]="'Verification digit ' + (i + 1) + ' of 6'"
+                [value]="digits[i]"
+                (input)="onDigitInput($event, i)"
+                (keydown)="onDigitKeyDown($event, i)"
+                (paste)="onPaste($event)"
+                (focus)="onDigitFocus($event)"
+                placeholder="–"
+                class="otp-box"
+                [class.filled]="!!digits[i]"
+                [class.invalid]="hasError">
+            </div>
 
-          <div *ngIf="successMessage" class="alert-box alert-success">
-            {{ successMessage }}
-          </div>
+            <div *ngIf="errorMessage" class="alert-box alert-error" role="alert">
+              {{ errorMessage }}
+            </div>
 
-          <button 
-            type="submit" 
-            class="btn-submit" 
-            [disabled]="!token.trim() || isSubmitting">
-            <span *ngIf="!isSubmitting">{{ 'verifyContinue' | transloco }}</span>
-            <span *ngIf="isSubmitting">{{ 'verifying' | transloco }}</span>
-          </button>
+            <div *ngIf="successMessage" class="alert-box alert-success" role="status">
+              {{ successMessage }}
+            </div>
 
-          <div class="resend-section">
-            <span *ngIf="countdown > 0" class="timer-text">
-              {{ 'countdown' | transloco: { seconds: countdown } }}
-            </span>
-            <button 
-              *ngIf="countdown === 0" 
-              type="button" 
-              class="btn-resend" 
-              [disabled]="isResending" 
-              (click)="onResend()">
-              <span *ngIf="!isResending">{{ 'resendCode' | transloco }}</span>
-              <span *ngIf="isResending">{{ 'sendingCode' | transloco }}</span>
+            <button
+              type="submit"
+              class="btn-submit"
+              [disabled]="!isCodeComplete || isSubmitting">
+              <span *ngIf="!isSubmitting">{{ 'verifyContinue' | transloco }}</span>
+              <span *ngIf="isSubmitting">{{ 'verifying' | transloco }}</span>
             </button>
-          </div>
 
-          <div class="footer-note">
-            <span>{{ 'wrongEmail' | transloco }}</span>
-            <button type="button" class="link-btn" (click)="goToRegister()">{{ 'registerAgain' | transloco }}</button>
-          </div>
-        </form>
-      </div>
+            <div class="resend-section">
+              <span *ngIf="countdown > 0" class="timer-text">
+                {{ 'countdown' | transloco: { seconds: countdown } }}
+              </span>
+              <button
+                *ngIf="countdown === 0"
+                type="button"
+                class="btn-resend"
+                [disabled]="isResending"
+                (click)="onResend()">
+                <span *ngIf="!isResending">{{ 'resendCode' | transloco }}</span>
+                <span *ngIf="isResending">{{ 'sendingCode' | transloco }}</span>
+              </button>
+            </div>
+
+            <div class="footer-note">
+              <span>{{ 'wrongEmail' | transloco }}</span>
+              <button type="button" class="link-btn" (click)="goToRegister()">{{ 'registerAgain' | transloco }}</button>
+            </div>
+          </form>
+        </div>
+      </section>
     </main>
   `,
   styles: [`
-    .page-container {
-      min-height: 100vh;
+    :host {
+      display: block;
+      width: 100%;
+      min-height: 100dvh;
+    }
+
+    .verify-page {
+      height: 100dvh;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 42% 58%;
+      background: linear-gradient(135deg, #d7ebff 0%, #c9e3ff 55%, #bfe0ff 100%);
+      box-sizing: border-box;
+      overflow: hidden;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    .clip-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    /* Left Cobalt-Blue Panel */
+    .art-panel {
+      position: relative;
+      display: flex;
+      background: #074ad4;
+      overflow: hidden;
+      clip-path: url(#verifySCurve);
+      min-width: 0;
+    }
+
+    .brand-lockup {
+      position: absolute;
+      top: clamp(22px, 3.8dvh, 40px);
+      left: clamp(22px, 3vw, 42px);
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      display: block;
+    }
+
+    .brand-name {
+      font-size: 22px;
+      font-weight: 850;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+    }
+
+    .student-art {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+    }
+
+    /* Right Pale-Blue Area + White Card */
+    .form-panel {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 32px 16px;
+      padding: clamp(20px, 3.5dvh, 44px) clamp(24px, 4vw, 56px);
       box-sizing: border-box;
-      font-family: inherit;
+      height: 100dvh;
+      overflow: hidden;
+      min-width: 0;
     }
+
     .card-box {
-      max-width: 480px;
-      width: 100%;
+      width: min(100%, 580px);
+      max-height: calc(100dvh - 40px);
+      overflow-y: auto;
       background: #ffffff;
-      border-radius: 16px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
-      padding: 36px 32px;
+      border-radius: 28px;
+      box-shadow: 0 24px 60px rgba(10, 45, 120, 0.12), 0 6px 18px rgba(10, 45, 120, 0.06);
+      padding: clamp(32px, 5dvh, 54px) clamp(26px, 3.8vw, 52px);
       box-sizing: border-box;
       text-align: center;
     }
-    .mail-icon {
-      font-size: 40px;
-      margin-bottom: 12px;
+
+    .header-area {
+      margin-bottom: 28px;
     }
+
+    .envelope-badge {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .envelope-badge svg {
+      width: 56px;
+      height: 46px;
+      display: block;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
     .title {
-      font-size: 22px;
-      font-weight: 700;
-      color: #1e293b;
-      margin: 0 0 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: clamp(1.55rem, 2.2vw, 2rem);
+      font-weight: 800;
+      color: #0b1940;
+      margin: 0;
+      letter-spacing: -0.02em;
     }
+
+    .title::before,
+    .title::after {
+      content: '';
+      width: clamp(22px, 3vw, 40px);
+      height: 2px;
+      background: #f5b818;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
     .subtitle {
-      font-size: 14px;
-      color: #64748b;
-      line-height: 1.5;
-      margin: 0 0 24px;
+      font-size: 15px;
+      color: #526480;
+      line-height: 1.55;
+      margin: 0;
     }
+
     .email-display {
-      color: #4F46E5;
+      color: #0844c8;
+      font-weight: 700;
       word-break: break-all;
     }
+
     .verify-form {
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      text-align: left;
+      gap: 20px;
     }
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    label {
-      font-size: 13px;
-      font-weight: 600;
-      color: #334155;
-    }
-    .req { color: #ef4444; }
-    .token-input {
+
+    .otp-group {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: clamp(8px, 1.2vw, 14px);
+      max-width: 460px;
       width: 100%;
-      padding: 12px 16px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 18px;
+      margin: 4px auto;
+    }
+
+    .otp-box {
+      width: 100%;
+      aspect-ratio: 1 / 1.05;
+      min-height: 52px;
+      max-height: 68px;
+      border: 1.5px solid #cbd9ec;
+      border-radius: 12px;
+      background: #ffffff;
       text-align: center;
-      letter-spacing: 4px;
+      font-size: clamp(1.25rem, 2vw, 1.5rem);
       font-weight: 700;
-      color: #1e293b;
+      color: #0b1940;
       box-sizing: border-box;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      font-family: inherit;
     }
-    .token-input:focus {
+
+    .otp-box::placeholder {
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .otp-box:focus {
       outline: none;
-      border-color: #4F46E5;
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      border-color: #0844c8;
+      background: #f8fbff;
+      box-shadow: 0 0 0 3px rgba(8, 68, 200, 0.14);
     }
-    .token-input.invalid {
+
+    .otp-box.filled {
+      border-color: #93b4eb;
+    }
+
+    .otp-box.invalid {
       border-color: #ef4444;
       background: #fef2f2;
     }
+
     .alert-box {
       padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13px;
+      border-radius: 10px;
+      font-size: 13.5px;
       text-align: center;
     }
+
     .alert-error {
       background: #fef2f2;
       border: 1px solid #fecaca;
       color: #b91c1c;
     }
+
     .alert-success {
       background: #f0fdf4;
       border: 1px solid #bbf7d0;
       color: #15803d;
     }
+
     .btn-submit {
       width: 100%;
-      padding: 12px;
-      border-radius: 8px;
-      background: #4F46E5;
+      max-width: 460px;
+      margin: 2px auto 0;
+      height: 52px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: #0844c8;
       color: #ffffff;
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 16px;
+      font-weight: 700;
       border: none;
       cursor: pointer;
-      transition: background 0.15s ease;
+      box-shadow: 0 6px 16px rgba(8, 68, 200, 0.22);
+      transition: background-color 0.15s ease, opacity 0.15s ease;
     }
+
     .btn-submit:hover:not(:disabled) {
-      background: #4338CA;
+      background: #0635a3;
     }
+
     .btn-submit:disabled {
-      background: #a5b4fc;
+      background: #7aa3f0;
+      box-shadow: none;
       cursor: not-allowed;
     }
+
     .resend-section {
       text-align: center;
-      margin-top: 8px;
+      margin-top: 2px;
     }
+
     .timer-text {
-      font-size: 13px;
-      color: #64748b;
+      font-size: 14px;
+      color: #526480;
     }
+
     .btn-resend {
       background: none;
       border: none;
-      color: #7C3AED;
-      font-size: 13px;
-      font-weight: 600;
+      color: #0844c8;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
       text-decoration: underline;
     }
+
     .footer-note {
       text-align: center;
-      font-size: 13px;
-      color: #64748b;
-      margin-top: 12px;
+      font-size: 14px;
+      color: #526480;
+      margin-top: 2px;
     }
+
     .link-btn {
       background: none;
       border: none;
-      color: #4F46E5;
-      font-weight: 600;
+      color: #0844c8;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
       text-decoration: underline;
       margin-left: 4px;
+      padding: 0;
+    }
+
+    /* Tablet */
+    @media (max-width: 1024px) {
+      .verify-page {
+        grid-template-columns: 38% 62%;
+      }
+
+      .card-box {
+        padding: 32px 28px;
+      }
+    }
+
+    /* Mobile Single-Column */
+    @media (max-width: 767px) {
+      .verify-page {
+        height: auto;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .art-panel {
+        display: none;
+      }
+
+      .form-panel {
+        height: auto;
+        overflow: visible;
+        padding: 24px 16px 36px;
+        align-items: flex-start;
+      }
+
+      .card-box {
+        max-height: none;
+        overflow-y: visible;
+        border-radius: 20px;
+        padding: 28px 18px;
+      }
+
+      .otp-group {
+        gap: 8px;
+      }
+
+      .otp-box {
+        min-height: 48px;
+        border-radius: 10px;
+      }
     }
   `]
 })
@@ -229,8 +461,11 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
 
+  @ViewChildren('otpInput') otpInputs!: QueryList<ElementRef<HTMLInputElement>>;
+
   email = '';
   token = '';
+  digits: string[] = ['', '', '', '', '', ''];
   countdown = 60;
   isSubmitting = false;
   isResending = false;
@@ -239,6 +474,14 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
   hasError = false;
 
   private timerInterval: any;
+
+  get isCodeComplete(): boolean {
+    return /^[0-9]{6}$/.test(this.token.trim());
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
@@ -251,6 +494,95 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.clearTimer();
+  }
+
+  onDigitFocus(event: FocusEvent): void {
+    const input = event.target as HTMLInputElement;
+    input.select();
+  }
+
+  onDigitInput(event: Event, index: number): void {
+    const input = event.target as HTMLInputElement;
+    const raw = input.value.replace(/\D/g, '');
+
+    if (raw.length > 1) {
+      this.fillFromString(raw, index);
+      return;
+    }
+
+    this.digits[index] = raw;
+    input.value = raw;
+    this.syncToken();
+    this.hasError = false;
+    this.errorMessage = null;
+
+    if (raw && index < 5) {
+      this.focusIndex(index + 1);
+    }
+  }
+
+  onDigitKeyDown(event: KeyboardEvent, index: number): void {
+    if (event.key === 'Backspace') {
+      if (this.digits[index]) {
+        this.digits[index] = '';
+        this.syncToken();
+      } else if (index > 0) {
+        this.digits[index - 1] = '';
+        this.syncToken();
+        this.focusIndex(index - 1);
+      }
+      event.preventDefault();
+      return;
+    }
+
+    if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault();
+      this.focusIndex(index - 1);
+      return;
+    }
+
+    if (event.key === 'ArrowRight' && index < 5) {
+      event.preventDefault();
+      this.focusIndex(index + 1);
+    }
+  }
+
+  onPaste(event: ClipboardEvent): void {
+    const pasted = event.clipboardData?.getData('text') ?? '';
+    const cleaned = pasted.replace(/\D/g, '');
+    if (!cleaned) return;
+    event.preventDefault();
+    this.fillFromString(cleaned, 0);
+  }
+
+  private fillFromString(value: string, startIndex: number): void {
+    const chars = value.slice(0, 6 - startIndex).split('');
+    chars.forEach((ch, offset) => {
+      this.digits[startIndex + offset] = ch;
+    });
+    this.syncToken();
+    this.hasError = false;
+    this.errorMessage = null;
+
+    const inputs = this.otpInputs?.toArray() ?? [];
+    inputs.forEach((ref, idx) => {
+      ref.nativeElement.value = this.digits[idx];
+    });
+
+    const nextIdx = Math.min(startIndex + chars.length, 5);
+    this.focusIndex(nextIdx);
+  }
+
+  private focusIndex(index: number): void {
+    const target = this.otpInputs?.get(index)?.nativeElement;
+    if (target) {
+      target.focus();
+      target.select();
+    }
+  }
+
+  private syncToken(): void {
+    this.token = this.digits.join('');
   }
 
   startCountdown(): void {
