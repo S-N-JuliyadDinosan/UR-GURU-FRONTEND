@@ -1,1 +1,83 @@
-:root { --portal-accent: #116b60; }
+/* UR GURU — Global styles
+ *
+ * Strategy:
+ * 1. App-primitive classes (.a-title, .btn, .card, .chip, .badge, etc.) are kept
+ *    GLOBAL because auth components and proto-screen-renderer both use them.
+ * 2. Prototype-only design tool classes (.workspace, .rail, .device, etc.) are removed.
+ * 3. :root CSS variables are global.
+ */
+@import './student-prototype.css';
+@import './assets/ur-guru-theme.css';
+
+.dev3-wave-background {
+  color: var(--dev3-ink);
+  background:
+    url('/assets/ur-guru-top-wave.svg') top right / 100% clamp(140px, 22vw, 290px) no-repeat,
+    url('/assets/ur-guru-soft-wave.svg') bottom center / 100% clamp(76px, 12vw, 155px) no-repeat,
+    radial-gradient(ellipse 90% 30% at 100% 0%, rgba(8, 184, 244, .09), transparent 75%),
+    linear-gradient(180deg, #fbfdff, #f1f8ff);
+}
+
+.dev3-wave-background :is(.a-title, h1, h2, h3) {
+  color: inherit;
+}
+
+.dev3-wave-background :is(.btn, .btn-primary, .btn-save, .btn-submit):not(.secondary):not(.ghost):not(.danger):not(:disabled) {
+  background: var(--dev3-action-gradient);
+  color: #fff;
+}
+
+.dev3-wave-background :is(.screen-tabs button.active, .filter-chip.active, .chip.selected) {
+  background: #dbefff;
+  border-color: #7bacf5;
+  color: var(--dev3-blue);
+}
+
+/* Let the student page carry the waves behind the prototype content. */
+.dev3-wave-background ur-proto-screen-renderer .app-screen:not(.welcome-active),
+.dev3-wave-background ur-proto-screen-renderer .app-screen .app-content {
+  background: transparent;
+}
+
+.proto-host .app-screen[data-screen-id='DS-04'] .tf :is(.tf-district, .tf-search) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.proto-host .app-screen[data-screen-id='DS-04'] .tf-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+
+.page-container.dev3-auth-page.dev3-wave-background {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: clamp(32px, 7vh, 72px) max(20px, calc((100% - 840px) / 2));
+}
+
+.page-container.dev3-auth-page.dev3-wave-background > .card-box,
+.dev3-wave-background .page-container > .card-box {
+  width: 100%;
+  max-width: 840px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(12px, 3vw, 36px) 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Portal accent overrides */
+:root {
+  --portal-accent: #116b60;
+  --dev3-ink: #0b1b45;
+  --dev3-blue: #064dbd;
+  --dev3-gradient: linear-gradient(110deg, #153bcc, #0765e5 66%, #007dbb);
+  --dev3-action-gradient: linear-gradient(110deg, #1643d7, #005ab8);
+}

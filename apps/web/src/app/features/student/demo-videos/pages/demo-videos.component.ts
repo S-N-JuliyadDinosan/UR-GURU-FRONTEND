@@ -1,4 +1,14 @@
-import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-student-demo-videos',imports:[FeaturePageComponent],template:`<ur-feature-page title="Demo previews" owner="DEV 3" release="R1" requirement="BR-04" description="Optional free prerecorded approved class previews; never required to enroll." />`})
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+import { ProtoScreenRendererComponent } from '../../shared/proto-screen-renderer.component';
+
+@Component({
+  selector: 'ur-student-demo-videos',
+  standalone: true,
+  imports: [CommonModule, ProtoScreenRendererComponent],
+  template: `
+    <ur-proto-screen-renderer screenId="TR-01"></ur-proto-screen-renderer>
+  `
+})
 export class DemoVideosPageComponent {}

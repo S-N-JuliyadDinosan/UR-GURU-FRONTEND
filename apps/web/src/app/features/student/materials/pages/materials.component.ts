@@ -1,4 +1,209 @@
-import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-student-materials',imports:[FeaturePageComponent],template:`<ur-feature-page title="Materials" owner="DEV 4" release="R1" requirement="BR-07" description="Access authorized learning resources." />`})
-export class MaterialsPageComponent {}
+import { Component, signal } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+type MaterialView = 'LM-01' | 'LM-02' | 'LM-03';
+type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
+
+@Component({
+  selector: 'ur-student-materials',
+  imports: [TranslocoPipe],
+  styleUrl: '../materials.styles.scss',
+  template: `
+    <div class="materials-page">
+      <div class="a-kicker">{{ 'materials.kicker' | transloco }} · {{ view() }}</div>
+
+      @switch (view()) {
+        @case ('LM-01') {
+          <div class="study-library-page">
+            <section class="sl-hero">
+              <div class="sl-hero-copy">
+                <h2>{{ 'materials.heroTitle' | transloco }}</h2>
+                <p>{{ 'materials.heroSub' | transloco }}</p>
+              </div>
+              <svg class="sl-hero-art" viewBox="0 0 140 113" aria-hidden="true">
+                <defs>
+                  <linearGradient id="slPaper" x2="1" y2="1">
+                    <stop stop-color="#fff" />
+                    <stop offset="1" stop-color="#b8dcff" />
+                  </linearGradient>
+                  <linearGradient id="slCap" x2="1" y2="1">
+                    <stop stop-color="#56b9ff" />
+                    <stop offset="1" stop-color="#0b49d8" />
+                  </linearGradient>
+                </defs>
+                <path d="M10 85h75l-6 15H4l6-15Z" fill="#fff" stroke="#58a8eb" stroke-width="2" />
+                <path d="M13 72h75l-5 14H8l5-14Z" fill="#86c7ff" stroke="#58a8eb" stroke-width="2" />
+                <path d="M48 17h67l-6 76H42l6-76Z" fill="url(#slPaper)" stroke="#eaf8ff" stroke-width="2" />
+                <path d="M59 36h42m-43 11h40m-41 11h37m-38 11h32" stroke="#65b0f0" stroke-width="3" stroke-linecap="round" />
+                <path d="m75 7 35 2 23 16-36 7L75 7Z" fill="url(#slCap)" stroke="#8ac4ff" stroke-width="2" />
+                <path d="M96 27v12c11 8 22 8 32-2V26" fill="#0a4fce" />
+                <path d="M133 25v23" stroke="#ffd043" stroke-width="2" />
+                <circle cx="133" cy="50" r="3" fill="#ffd043" />
+                <path d="m26 20 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" fill="#d4f9ff" />
+              </svg>
+            </section>
+
+            <div class="sl-filters" role="group" aria-label="Resource category">
+              <button type="button" class="sl-filter" [class.active]="filter() === 'All'" (click)="filter.set('All')">
+                {{ 'materials.filterAll' | transloco }}
+              </button>
+              <button type="button" class="sl-filter" [class.active]="filter() === 'Documents'" (click)="filter.set('Documents')">
+                {{ 'materials.filterDocuments' | transloco }}
+              </button>
+              <button type="button" class="sl-filter" [class.active]="filter() === 'Videos'" (click)="filter.set('Videos')">
+                {{ 'materials.filterVideos' | transloco }}
+              </button>
+              <button type="button" class="sl-filter" [class.active]="filter() === 'Notes'" (click)="filter.set('Notes')">
+                {{ 'materials.filterNotes' | transloco }}
+              </button>
+            </div>
+
+            @if (filter() !== 'Notes') {
+              <section class="sl-lesson-section">
+                <h3 class="sl-section-heading">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14" />
+                  </svg>
+                  {{ 'materials.lessonHeading' | transloco }}
+                </h3>
+
+                <div class="sl-resources">
+                  @if (filter() === 'All' || filter() === 'Documents') {
+                    <button type="button" class="sl-resource" (click)="view.set('LM-02')">
+                      <span class="sl-resource-icon pdf" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                          <path d="M6 2h9l4 4v16H6V2Z" />
+                          <path d="M15 2v5h4M9 11h7m-7 4h7m-7 4h5" />
+                        </svg>
+                      </span>
+                      <span class="sl-resource-copy">
+                        <strong>{{ 'materials.slidesTitle' | transloco }}</strong>
+                        <small>{{ 'materials.slidesMeta' | transloco }}</small>
+                      </span>
+                      <span class="sl-resource-arrow" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+                      </span>
+                    </button>
+
+                    <button type="button" class="sl-resource" (click)="view.set('LM-02')">
+                      <span class="sl-resource-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                          <rect x="5" y="3" width="14" height="18" rx="2" />
+                          <path d="M8 8h8M8 12h8M8 16h5" />
+                        </svg>
+                      </span>
+                      <span class="sl-resource-copy">
+                        <strong>{{ 'materials.worksheetTitle' | transloco }}</strong>
+                        <small>{{ 'materials.worksheetMeta' | transloco }}</small>
+                      </span>
+                      <span class="sl-resource-arrow" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+                      </span>
+                    </button>
+                  }
+
+                  @if (filter() === 'All' || filter() === 'Videos') {
+                    <button type="button" class="sl-resource" (click)="view.set('LM-03')">
+                      <span class="sl-resource-icon recording" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m7 4 13 8-13 8V4Z" /></svg>
+                      </span>
+                      <span class="sl-resource-copy">
+                        <strong>{{ 'materials.recordingTitle' | transloco }}</strong>
+                        <small>{{ 'materials.recordingMeta' | transloco }}</small>
+                      </span>
+                      <span class="sl-resource-arrow" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+                      </span>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (filter() === 'All' || filter() === 'Notes') {
+              <section class="sl-ai-section">
+                <h3 class="sl-section-heading">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z" />
+                  </svg>
+                  {{ 'materials.aiHeading' | transloco }}
+                </h3>
+                <div class="sl-ai-card">
+                  <div class="sl-ai-top">
+                    <span class="sl-ai-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24">
+                        <path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z" />
+                      </svg>
+                    </span>
+                    <div class="sl-ai-copy">
+                      <strong>{{ 'materials.aiTitle' | transloco }}</strong>
+                      <small>{{ 'materials.aiMeta' | transloco }}</small>
+                    </div>
+                    <span class="sl-ai-badge">{{ 'materials.aiBadge' | transloco }}</span>
+                  </div>
+                  <button type="button" class="btn" (click)="view.set('LM-02')">
+                    {{ 'materials.openAiBtn' | transloco }}
+                  </button>
+                </div>
+              </section>
+            }
+          </div>
+        }
+
+        @case ('LM-02') {
+          <div>
+            <h2 style="margin: 0 0 4px; font-size: 24px; font-weight: 820;">
+              {{ 'materials.viewerTitle' | transloco }}
+            </h2>
+            <p style="margin: 0 0 14px; font-size: 13px; color: #536784;">
+              {{ 'materials.viewerSub' | transloco }}
+            </p>
+            <div class="fake-doc">
+              <div class="report-tag">{{ 'materials.viewerTag' | transloco }}</div>
+              <h3>{{ 'materials.lessonHeading' | transloco }}</h3>
+              <p>1. A quadratic equation has the form <b>ax² + bx + c = 0</b>.</p>
+              <p>2. Identify the coefficients before substituting into the formula.</p>
+              <p>3. Review the worked example from your teacher.</p>
+              <hr style="border: 0; border-top: 1px solid #e1e9f5; margin: 14px 0;" />
+              <p style="margin: 0; font-size: 12px; color: #607490;">{{ 'materials.viewerNote' | transloco }}</p>
+            </div>
+            <button type="button" class="btn secondary" (click)="view.set('LM-01')">
+              {{ 'materials.backToLibrary' | transloco }}
+            </button>
+          </div>
+        }
+
+        @case ('LM-03') {
+          <div>
+            <h2 style="margin: 0 0 4px; font-size: 24px; font-weight: 820;">
+              {{ 'materials.recordingPageTitle' | transloco }}
+            </h2>
+            <p style="margin: 0 0 14px; font-size: 13px; color: #536784;">
+              {{ 'materials.recordingPageSub' | transloco }}
+            </p>
+            <div class="video-placeholder">
+              <div>
+                <div style="font-size: 40px; margin-bottom: 6px;">▷</div>
+                <b>{{ 'materials.recordingDemoTitle' | transloco }}</b>
+                <p style="margin: 4px 0 0; font-size: 12px; color: #c0cbec;">
+                  {{ 'materials.lessonHeading' | transloco }}
+                </p>
+              </div>
+            </div>
+            <div class="warn-card">
+              <span class="warn-badge">{{ 'materials.conditionalBadge' | transloco }}</span>
+              <p>{{ 'materials.recordingPolicyNote' | transloco }}</p>
+            </div>
+            <button type="button" class="btn secondary" (click)="view.set('LM-01')">
+              {{ 'materials.backToLibrary' | transloco }}
+            </button>
+          </div>
+        }
+      }
+    </div>
+  `,
+})
+export class MaterialsPageComponent {
+  readonly view = signal<MaterialView>('LM-01');
+  readonly filter = signal<MaterialFilter>('All');
+}
