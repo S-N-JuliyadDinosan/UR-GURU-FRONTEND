@@ -1,0 +1,184 @@
+<section class="bank" aria-labelledby="question-bank-heading">
+  <header>
+    <div>
+      <h2 id="question-bank-heading">{{ 'XACT Question Bank' | tutorText }}</h2>
+      <p>{{ 'Read-only approved questions for paper preparation' | tutorText }}</p>
+    </div>
+    <button
+      type="button"
+      (click)="bank.refresh()"
+      [disabled]="!bank.available || !bank.authorized() || bank.busy()"
+    >
+      {{ 'Refresh catalogue permissions' | tutorText }}
+    </button>
+  </header>
+  <p role="status" aria-live="polite">{{ bank.status() | tutorText }}</p>
+  <p class="note">{{ 'Interface language does not change question medium.' | tutorText }}</p>
+  <div class="filters">
+    <label
+      >{{ 'Authorized subject' | tutorText
+      }}<select
+        #subject
+        [value]="bank.filter().subject"
+        (change)="bank.change('subject', subject.value); subject.value = bank.filter().subject"
+        [disabled]="!bank.context()"
+      >
+        <option value="">{{ 'Choose subject' | tutorText }}</option>
+        @for (s of bank.context()?.subjects ?? []; track s.id) {
+          <option [value]="s.id">{{ s.label }}</option>
+        }
+      </select></label
+    >
+    @for (field of fields; track field.key) {
+      <label
+        >{{ field.label | tutorText
+        }}<select
+          #control
+          [value]="bank.filter()[field.key]"
+          (change)="bank.change(field.key, control.value); control.value = bank.filter()[field.key]"
+          [disabled]="
+            !bank.filter().subject ||
+            (field.key === 'difficulty' && !bank.context()?.difficultySupported)
+          "
+        >
+          <option value="">{{ 'Choose filter' | tutorText }}</option>
+          @for (option of options(field.key); track option.id) {
+            <option [value]="option.id">
+              {{ field.key === 'medium' ? (option.label | tutorText) : option.label }}
+            </option>
+          }
+        </select></label
+      >
+    }
+  </div>
+  @if (!bank.context()?.difficultySupported) {
+    <p>{{ 'Difficulty metadata unavailable' | tutorText }}</p>
+  }
+  <button
+    type="button"
+    (click)="bank.load()"
+    [disabled]="!bank.context() || !bank.filter().subject || !bank.filter().medium || bank.busy()"
+  >
+    {{ 'Load eligible questions' | tutorText }}
+  </button>
+  @if (bank.pendingFilter()) {
+    <section
+      class="confirmation"
+      role="alertdialog"
+      aria-modal="false"
+      aria-labelledby="discard-heading"
+    >
+      <h3 id="discard-heading">{{ 'Discard incompatible selection?' | tutorText }}</h3>
+      <p>
+        {{ 'Changing subject, medium or syllabus clears incompatible references.' | tutorText }}
+      </p>
+      <button type="button" (click)="bank.confirmFilter(true)">
+        {{ 'Discard selection' | tutorText }}</button><button
+        type="button"
+        (click)="bank.confirmFilter(false)"
+      >
+        {{ 'Keep current filters' | tutorText }}
+      </button>
+    </section>
+  }
+  <div class="results">
+    <section aria-labelledby="results-heading">
+      <h3 id="results-heading">{{ 'Eligible questions' | tutorText }}</h3>
+      @if (bank.page(); as page) {
+        <p>
+          {{ 'Questions on this page' | tutorText }}: {{ page.items.length }} ·
+          {{ 'Catalogue total' | tutorText }}: {{ page.total ?? ('Unavailable' | tutorText) }}
+        </p>
+        @for (q of page.items; track q.canonicalId) {
+          <article>
+            <h4>{{ q.canonicalId }}</h4>
+            <p>
+              {{ subjectLabel(q.subject) }} · {{ paper(q.sourcePaperId)?.label }} ·
+              {{ paper(q.sourcePaperId)?.year }}
+            </p>
+            <p>
+              {{ 'Topic' | tutorText }}: {{ topicLabel(q.topic) || ('Unavailable' | tutorText) }} ·
+              {{ 'Approved diagrams' | tutorText }}: {{ q.media.length }} ·
+              {{ 'Available options' | tutorText }}: {{ q.options.length }}
+            </p>
+            <p>{{ q.attribution }}</p>
+            <p>{{ mediumLabel[q.medium] | tutorText }} · {{ q.sourcePaperId }}</p>
+            <p class="academic" [lang]="q.medium">{{ q.text }}</p>
+            <button type="button" (click)="bank.show(q)">
+              {{ 'Preview question' | tutorText }} {{ q.canonicalId }}</button
+            ><button
+              type="button"
+              (click)="bank.select(q)"
+              [disabled]="bank.selected(q.canonicalId)"
+            >
+              {{ (bank.selected(q.canonicalId) ? 'Selected' : 'Select question') | tutorText }}
+            </button>
+          </article>
+        } @empty {
+          <p>{{ 'No eligible questions for these filters' | tutorText }}</p>
+        }
+        <button
+          type="button"
+          (click)="bank.load(true)"
+          [disabled]="!page.nextCursor || bank.busy()"
+        >
+          {{ 'Next page' | tutorText }}
+        </button>
+      } @else {
+        <p>{{ 'Choose approved catalogue filters to load questions.' | tutorText }}</p>
+      }
+    </section>
+    <section aria-labelledby="selected-heading">
+      <h3 id="selected-heading">
+        {{ 'Selected references' | tutorText }} ({{ bank.selection().length }})
+      </h3>
+      <button type="button" (click)="preparePaper.emit(bank)" [disabled]="!bank.selection().length">{{ 'Use selection in paper' | tutorText }}</button>
+      <p>
+        {{
+          'Temporary references only. Revalidation is required before paper creation.' | tutorText
+        }}
+      </p>
+      @for (q of bank.selection(); track q.canonicalId) {
+        <article>
+          <strong>{{ q.canonicalId }}</strong>
+          <p>{{ mediumLabel[q.medium] | tutorText }} · {{ q.questionVersion }}</p>
+          <button type="button" (click)="bank.remove(q.canonicalId)">
+            {{ 'Remove' | tutorText }} {{ q.canonicalId }}
+          </button>
+        </article>
+      }
+    </section>
+  </div>
+  @if (bank.preview(); as q) {
+    <section
+      class="preview"
+      role="region"
+      aria-labelledby="preview-heading"
+      (keydown.escape)="bank.close()"
+    >
+      <header>
+        <h3 id="preview-heading">{{ 'Question preview' | tutorText }} · {{ q.canonicalId }}</h3>
+        <button type="button" (click)="bank.close()">{{ 'Close preview' | tutorText }}</button>
+      </header>
+      <div [lang]="q.medium">
+        <p>
+          {{ q.questionVersion }} · {{ q.translationVersion }} · {{ paper(q.sourcePaperId)?.year }}
+        </p>
+        <p class="academic">{{ q.text }}</p>
+        @if (q.equation) {
+          <div class="equation" [innerHTML]="equation()"></div>
+        }
+        <ol>
+          @for (option of q.options; track option.id) {
+            <li>{{ option.text }}</li>
+          }
+        </ol>
+        @for (media of q.media; track media.url) {
+          <img [src]="media.url" [alt]="media.alt" referrerpolicy="no-referrer" loading="lazy" />
+        }
+      </div>
+      <p>{{ q.attribution }}</p>
+      <p>{{ 'Answer review and explanations unavailable' | tutorText }}</p>
+    </section>
+  }
+</section>

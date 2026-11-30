@@ -20,4 +20,7 @@ export interface Session {
   refreshToken?: string;
   expiresAtUtc?: string;
   user?: UserMe;
+  identity?: { id: string; email: string };
+  /** Absolute milliseconds supplied by an approved backend mapping. */
+  expiresAt?: number;
 }

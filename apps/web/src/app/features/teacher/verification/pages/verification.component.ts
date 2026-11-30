@@ -1,4 +1,24 @@
-import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-teacher-verification',imports:[FeaturePageComponent],template:`<ur-feature-page title="Verification" owner="DEV 5" release="R1" requirement="BR-02 / BR-22" description="Submit evidence and view review status." />`})
-export class VerificationPageComponent {}
+import { TeacherApplication } from '../../teacher-application.service';
+import { ApplicationStatusComponent } from '../../application-status.component';
+import { TutorTextPipe } from '../../tutor-text.pipe';
+import { IdentityDocumentComponent } from '../../identity-document.component';
+import { Component, inject, OnDestroy } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TutorDraftService } from '../../tutor-draft.service';
+import { documentTypes } from '../../identity-document.model';
+@Component({
+  selector: 'ur-teacher-verification',
+  imports: [TutorTextPipe, RouterLink, IdentityDocumentComponent, ApplicationStatusComponent],
+  templateUrl: './verification.component.html',
+  styleUrl: '../../workspace.css',
+})
+export class VerificationPageComponent implements OnDestroy {
+  ngOnDestroy(): void {
+    this.draft.identity.clear();
+  }
+  protected readonly draft = inject(TutorDraftService);
+  protected readonly application = inject(TeacherApplication);
+  protected get types() {
+    return documentTypes;
+  }
+}

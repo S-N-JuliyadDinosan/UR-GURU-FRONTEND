@@ -1,0 +1,106 @@
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [aria-label]="'Back to dashboard' | tutorText"
+  [title]="'Back to dashboard' | tutorText"
+></a>
+<h1>{{ titles[kind()] | tutorText }}</h1>
+@if (!workspace.subjects.length) {
+  <p class="panel">{{ 'Choose your teaching subjects during registration first.' | tutorText }}</p>
+}
+@if (workspace.error()) {
+  <p role="alert">{{ workspace.error() | tutorText }}</p>
+}
+<div class="workspace-grid">
+  <form class="panel" ngNativeValidate (ngSubmit)="save(picker)">
+    <h2>
+      {{
+        (editing ? 'Replace file' : kind() === 'resources' ? 'Add a resource' : 'Add a video')
+          | tutorText
+      }}
+    </h2>
+    <label
+      >{{ 'Title' | tutorText }}<input name="title" required pattern=".*\S.*" [(ngModel)]="title"
+    /></label>
+    <label
+      >{{ 'Subject' | tutorText
+      }}<select name="subject" required [(ngModel)]="subject" (ngModelChange)="question = ''">
+        <option value="">{{ 'Choose subject' | tutorText }}</option>
+        @for (s of workspace.subjects; track s) {
+          <option [value]="s">{{ s | tutorText }}</option>
+        }
+      </select></label
+    >
+    @if (kind() === 'explanation-videos') {
+      <label
+        >{{ 'Question' | tutorText
+        }}<select name="question" required [(ngModel)]="question">
+          <option value="">{{ 'Choose question' | tutorText }}</option>
+          @for (q of bank[subject] || []; track q) {
+            <option [value]="q">{{ q | tutorText }}</option>
+          }
+        </select></label
+      >
+    }
+    <label class="file-box"
+      ><strong>{{
+        (kind() === 'resources' ? 'Choose a resource file' : 'Choose a video') | tutorText
+      }}</strong>
+      <span>{{
+        filename || (kind() === 'resources' ? 'PDF, JPG or PNG' : 'MP4 or WebM') | tutorText
+      }}</span>
+      <input
+        #picker
+        type="file"
+        required
+        (change)="filename = picker.files?.[0]?.name || ''; error = ''"
+        [accept]="kind() === 'resources' ? '.pdf,.png,.jpg,.jpeg' : '.mp4,.webm'"
+      />
+    </label>
+    @if (kind() !== 'resources') {
+      <label class="file-box"
+        ><strong>{{ 'Choose a supporting PDF (optional)' | tutorText }}</strong>
+        <span>{{ pdf?.name || editing?.pdf?.name || 'Select a PDF document' | tutorText }}</span>
+        <input
+          #attachment
+          name="attachment"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="choosePdf(attachment)"
+        />
+      </label>
+    }
+    @if (error) {
+      <p role="alert">{{ error | tutorText }}</p>
+    }
+    <button type="submit" [disabled]="busy || !workspace.subjects.length">
+      {{ (busy ? 'Saving…' : 'Save draft') | tutorText }}
+    </button>
+    @if (editing) {
+      <button type="button" (click)="reset(picker)">{{ 'Cancel' | tutorText }}</button>
+    }
+  </form>
+  <section class="panel">
+    <h2>{{ 'My drafts' | tutorText }}</h2>
+    @for (item of workspace.visibleMaterials().filter(byKind); track item) {
+      <article>
+        <strong>{{ item.title }}</strong
+        ><small
+          >{{ item.subject | tutorText }} {{ '· Revision' | tutorText }}
+          {{ item.revision | tutorText }}</small
+        >
+        @if (item.question) {
+          <p>{{ item.question }}</p>
+        }
+        <small>{{ item.file.name }}</small>
+        <ur-document-preview [assetId]="item.assetId" />
+        @if (item.pdf) {
+          <ur-document-preview [assetId]="item.pdf.assetId" />
+        }
+        <button type="button" (click)="edit(item, picker)">{{ 'Replace file' | tutorText }}</button>
+      </article>
+    } @empty {
+      <p>{{ 'Saved drafts will appear here during this workspace session.' | tutorText }}</p>
+    }
+  </section>
+</div>

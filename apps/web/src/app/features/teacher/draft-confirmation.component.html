@@ -1,0 +1,36 @@
+<dialog
+  #dialog
+  aria-labelledby="draft-confirm-title"
+  aria-describedby="draft-confirm-description"
+  (cancel)="$event.preventDefault(); confirmation.answer(false)"
+>
+  @if (confirmation.request(); as request) {
+    <h2 id="draft-confirm-title">
+      {{
+        (request.kind === 'unsaved' ? 'Discard unsaved changes?' : 'Discard private draft?')
+          | tutorText
+      }}
+    </h2>
+    <p id="draft-confirm-description">
+      {{
+        (request.kind === 'unsaved'
+          ? 'Unsaved class, batch or schedule changes will be discarded.'
+          : 'This removes local draft records only. It does not cancel a server class or notify students.'
+        ) | tutorText
+      }}
+    </p>
+    @if (request.kind !== 'unsaved') {
+      <p>
+        {{ 'Dependent batches' | tutorText }}: {{ request.batches }} ·
+        {{ 'Private schedules' | tutorText }}: {{ request.schedules }}
+      </p>
+      <p>{{ 'Attached learning files are not deleted from your teaching library.' | tutorText }}</p>
+    }
+    <button type="button" autofocus (click)="confirmation.answer(false)">
+      {{ (request.kind === 'unsaved' ? 'Keep editing' : 'Cancel') | tutorText }}
+    </button>
+    <button type="button" (click)="confirmation.answer(true)">
+      {{ (request.kind === 'unsaved' ? 'Discard changes' : 'Discard private draft') | tutorText }}
+    </button>
+  }
+</dialog>

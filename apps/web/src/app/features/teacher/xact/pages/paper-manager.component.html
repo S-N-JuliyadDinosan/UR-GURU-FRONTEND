@@ -1,0 +1,380 @@
+<section class="papers" aria-labelledby="paper-manager-heading">
+  <header>
+    <div>
+      <h2 id="paper-manager-heading">{{ 'MCQ Paper Management' | tutorText }}</h2>
+      <p>{{ 'Private preparation and confirmed paper versions' | tutorText }}</p>
+    </div>
+    <div>
+      <button
+        type="button"
+        (click)="papers.refresh()"
+        [disabled]="
+          !papers.available || !papers.authorized() || papers.busy() || !!papers.unknownOperation()
+        "
+      >
+        {{ 'Refresh paper permissions' | tutorText }}</button><button
+        type="button"
+        (click)="papers.create()"
+        [disabled]="
+          !papers.authorized() ||
+          !papers.configurations().length ||
+          papers.busy() ||
+          !!papers.unknownOperation()
+        "
+      >
+        {{ 'New private paper' | tutorText }}
+      </button>
+    </div>
+  </header>
+  @if (!papers.available) {
+    <p role="status">{{ 'Paper backend contract unavailable' | tutorText }}</p>
+  }
+  @if (!papers.authorized()) {
+    <p>{{ 'Approved Teacher access required' | tutorText }}</p>
+  }
+  @if (papers.busy()) {
+    <p role="status">{{ 'Loading paper operation' | tutorText }}</p>
+  }
+  <p role="status" aria-live="polite">{{ papers.message() | tutorText }}</p>
+  @if (papers.invalidItems().length) {
+    <p role="alert">
+      {{ 'Affected question references' | tutorText }}: {{ papers.invalidItems().join(', ') }}
+    </p>
+  }
+  <div class="paper-columns">
+    <section>
+      <h3>{{ 'Private preparations' | tutorText }}</h3>
+      <p>{{ 'Private preparation is memory only' | tutorText }}</p>
+      @for (d of papers.drafts(); track d.localId) {
+        <article>
+          <h4>{{ d.title }}</h4>
+          <p>
+            {{ d.subject }} · {{ mediumLabel[d.medium] | tutorText }} ·
+            {{ 'Question count' | tutorText }}: {{ d.references.length }}
+          </p>
+          <button
+            type="button"
+            (click)="papers.edit(d)"
+            [disabled]="papers.busy() || !!papers.unknownOperation()"
+          >
+            {{ 'Edit private draft' | tutorText }}
+          </button>
+        </article>
+      } @empty {
+        <p>{{ 'No private paper preparations' | tutorText }}</p>
+      }
+    </section>
+    <section>
+      <h3>{{ 'Backend papers' | tutorText }}</h3>
+      @if (papers.records(); as records) {
+        @for (p of records; track p.id) {
+          <article>
+            <h4>{{ p.title }}</h4>
+            <p>
+              {{ p.state | tutorText }} · {{ p.subject }} · {{ mediumLabel[p.medium] | tutorText }}
+            </p>
+            <p>
+              {{ 'Confirmed version' | tutorText }}: {{ p.version ?? ('Unavailable' | tutorText) }}
+            </p>
+            <p>
+              {{ 'Question count' | tutorText }}: {{ p.references.length }} ·
+              {{ 'Approved duration in minutes' | tutorText }}:
+              {{ p.duration ?? ('Unavailable' | tutorText) }}
+            </p>
+            <button
+              type="button"
+              (click)="papers.openRemote(p)"
+              [disabled]="papers.busy() || !!papers.unknownOperation()"
+            >
+              {{ 'Open confirmed paper' | tutorText }}
+            </button>
+          </article>
+        } @empty {
+          <p>{{ 'No backend papers confirmed' | tutorText }}</p>
+        }
+      } @else {
+        <p>{{ 'Backend paper listing unavailable' | tutorText }}</p>
+      }
+    </section>
+  </div>
+  @if (papers.editor(); as d) {
+    <form class="editor" (submit)="$event.preventDefault(); papers.saveLocal()">
+      <h3>
+        {{ (papers.readonly() ? 'Immutable published paper' : 'Private paper editor') | tutorText }}
+      </h3>
+      <fieldset [disabled]="papers.readonly() || papers.busy() || !!papers.unknownOperation()">
+        <legend>{{ 'Paper configuration' | tutorText }}</legend>
+        <div class="fields">
+          <label
+            >{{ 'Paper title' | tutorText
+            }}<input
+              #title
+              [value]="d.title"
+              (input)="papers.change('title', title.value)"
+              required
+          /></label>
+          <label
+            >{{ 'Instructions' | tutorText
+            }}<textarea
+              #instructions
+              [value]="d.instructions"
+              (input)="papers.change('instructions', instructions.value)"
+            ></textarea>
+          </label>
+          <label
+            >{{ 'Authorized subject' | tutorText
+            }}<select
+              #subject
+              [value]="d.subject"
+              (change)="
+                papers.change('subject', subject.value); subject.value = papers.editor()!.subject
+              "
+            >
+              @for (s of subjects(); track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select></label
+          >
+          <label
+            >{{ 'Question medium' | tutorText
+            }}<select
+              #medium
+              [value]="d.medium"
+              (change)="
+                papers.change('medium', medium.value); medium.value = papers.editor()!.medium
+              "
+            >
+              @for (m of media(); track m) {
+                <option [value]="m">{{ mediumLabel[m] | tutorText }}</option>
+              }
+            </select></label
+          >
+          <label
+            >{{ 'Syllabus' | tutorText
+            }}<select
+              #syllabus
+              [value]="d.syllabus"
+              (change)="
+                papers.change('syllabus', syllabus.value);
+                syllabus.value = papers.editor()!.syllabus
+              "
+            >
+              @for (s of syllabuses(); track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select></label
+          >
+          <label
+            >{{ 'Approved duration in minutes' | tutorText
+            }}<input
+              #duration
+              type="number"
+              [value]="d.duration"
+              [min]="papers.policy()?.duration?.min ?? null"
+              [max]="papers.policy()?.duration?.max ?? null"
+              [step]="papers.policy()?.duration?.step ?? null"
+              [disabled]="!papers.policy()?.duration"
+              (input)="papers.change('duration', duration.value ? +duration.value : null)"
+          /></label>
+        </div>
+        <p>
+          {{ 'Scoring policy' | tutorText }}:
+          {{ papers.policy()?.scoring?.label ?? ('Scoring policy unavailable' | tutorText) }}
+        </p>
+        <p>
+          {{ 'Question count' | tutorText }}: {{ d.references.length }} ·
+          {{ 'Total marks' | tutorText }}: {{ papers.marks() ?? ('Unavailable' | tutorText) }}
+        </p>
+        <ol>
+          @for (q of d.references; track q.canonicalId; let i = $index) {
+            <li>
+              <strong>{{ q.canonicalId }}</strong> · {{ q.questionVersion }}
+              <div>
+                <button type="button" (click)="papers.move(i, -1)" [disabled]="i === 0">
+                  {{ 'Move up' | tutorText }} {{ q.canonicalId }}</button
+                ><button
+                  type="button"
+                  (click)="papers.move(i, 1)"
+                  [disabled]="i === d.references.length - 1"
+                >
+                  {{ 'Move down' | tutorText }} {{ q.canonicalId }}</button
+                ><button type="button" (click)="papers.remove(q.canonicalId)">
+                  {{ 'Remove' | tutorText }} {{ q.canonicalId }}
+                </button>
+              </div>
+            </li>
+          }
+        </ol>
+        <button type="submit">{{ 'Save private preparation' | tutorText }}</button><button
+          type="button"
+          (click)="papers.requestDiscard()"
+        >
+          {{ 'Discard private preparation' | tutorText }}
+        </button>
+      </fieldset>
+      <button
+        type="button"
+        (click)="papers.cancelEdit()"
+        [disabled]="papers.busy() || !!papers.unknownOperation()"
+      >
+        {{ 'Cancel editing' | tutorText }}
+      </button>
+      <button type="button" (click)="papers.openLocalPreview()" [disabled]="papers.readonly()">
+        {{ 'Local draft preview' | tutorText }}
+      </button>
+      <button
+        type="button"
+        (click)="papers.saveRemote()"
+        [disabled]="
+          !papers.available ||
+          !papers.policy()?.canSave ||
+          papers.readonly() ||
+          papers.busy() ||
+          !!papers.unknownOperation()
+        "
+      >
+        {{ 'Save backend draft' | tutorText }}
+      </button>
+      <button
+        type="button"
+        (click)="papers.authoritativePreview()"
+        [disabled]="
+          !papers.available ||
+          !papers.policy()?.canPreview ||
+          !papers.target() ||
+          papers.readonly() ||
+          papers.busy() ||
+          !!papers.unknownOperation()
+        "
+      >
+        {{ 'Validate authoritative preview' | tutorText }}
+      </button>
+      <button type="button" (click)="papers.reviewPublication()" [disabled]="!papers.canPublish()">
+        {{ 'Review publication' | tutorText }}
+      </button>
+      @if (papers.target(); as remote) {
+        <p>
+          {{ 'Confirmed version' | tutorText }}:
+          {{ remote.version ?? ('Unavailable' | tutorText) }} · {{ 'Draft revision' | tutorText }}:
+          {{ remote.revision }}
+        </p>
+      }
+      @if (papers.handoff(); as handoff) {
+        <p>
+          {{ 'Eligible published reference for future assignment' | tutorText }}:
+          {{ handoff.paperId }} / {{ handoff.publishedVersion }}
+        </p>
+      }
+    </form>
+    @if (papers.previewOpen()) {
+      <section class="preview" role="region" aria-labelledby="paper-preview-heading">
+        <h3 id="paper-preview-heading">
+          {{
+            (papers.evidence() ? 'Authoritative validated preview' : 'Local draft preview')
+              | tutorText
+          }}
+        </h3>
+        <h4>{{ d.title }}</h4>
+        <p>{{ d.instructions }}</p>
+        <p>{{ d.subject }} · {{ mediumLabel[d.medium] | tutorText }} · {{ d.syllabus }}</p>
+        <p>
+          {{ 'Question count' | tutorText }}: {{ d.references.length }} ·
+          {{ 'Approved duration in minutes' | tutorText }}:
+          {{ d.duration ?? ('Unavailable' | tutorText) }} · {{ 'Total marks' | tutorText }}:
+          {{ papers.marks() ?? ('Unavailable' | tutorText) }}
+        </p>
+        <ol>
+          @for (q of papers.previewQuestions(); track q.canonicalId) {
+            <li [lang]="q.medium">
+              <p>{{ q.text }}</p>
+              @if (q.equation) {
+                <div class="equation" [innerHTML]="equation(q.equation)"></div>
+              }
+              <ol>
+                @for (o of q.options; track o.id) {
+                  <li>{{ o.text }}</li>
+                }
+              </ol>
+              @for (image of q.media; track image.url) {
+                <img [src]="image.url" [alt]="image.alt" referrerpolicy="no-referrer" />
+              }
+              <p>{{ q.attribution }}</p>
+            </li>
+          }
+        </ol>
+        @if (papers.previewQuestions().length !== d.references.length) {
+          <p>
+            {{ 'Question content unavailable. Revalidate through approved preview.' | tutorText }}
+          </p>
+        }
+        <button type="button" (click)="papers.previewOpen.set(false)">
+          {{ 'Close preview' | tutorText }}
+        </button>
+      </section>
+    }
+  }
+  @if (papers.confirmation(); as action) {
+    <section
+      class="confirmation"
+      role="alertdialog"
+      aria-modal="false"
+      aria-labelledby="paper-confirm-heading"
+    >
+      <h3 id="paper-confirm-heading">
+        {{
+          (action === 'publish'
+            ? 'Confirm immutable publication'
+            : action === 'discard'
+              ? 'Discard private preparation?'
+              : 'Discard incompatible selection?'
+          ) | tutorText
+        }}
+      </h3>
+      @if (action === 'publish') {
+        <p>
+          {{ papers.editor()?.title }} · {{ papers.target()?.id }} ·
+          {{ papers.target()?.revision }} · {{ papers.editor()?.subject }} ·
+          {{ mediumLabel[papers.editor()!.medium] | tutorText }}
+        </p>
+        <p>
+          {{ 'Question count' | tutorText }}: {{ papers.editor()?.references?.length }} ·
+          {{ 'Approved duration in minutes' | tutorText }}: {{ papers.editor()?.duration }} ·
+          {{ 'Total marks' | tutorText }}: {{ papers.marks() ?? ('Unavailable' | tutorText) }}
+        </p>
+        <p>
+          {{
+            'Published versions cannot be overwritten. Publication does not assign students.'
+              | tutorText
+          }}
+        </p>
+        <button type="button" (click)="papers.publish(true)" [disabled]="!papers.canPublish()">
+          {{ 'Confirm publication' | tutorText }}</button><button
+          type="button"
+          (click)="papers.publish(false)"
+        >
+          {{ 'Cancel' | tutorText }}
+        </button>
+      } @else if (action === 'discard') {
+        <button type="button" (click)="papers.discard(true)">
+          {{ 'Discard' | tutorText }}</button><button type="button" (click)="papers.discard(false)">
+          {{ 'Cancel' | tutorText }}
+        </button>
+      } @else {
+        <button type="button" (click)="papers.confirmConfiguration(true)">
+          {{ 'Discard selection' | tutorText }}</button><button
+          type="button"
+          (click)="papers.confirmConfiguration(false)"
+        >
+          {{ 'Keep current filters' | tutorText }}
+        </button>
+      }
+    </section>
+  }
+  @if (papers.unknownOperation()) {
+    <p role="alert">{{ 'Operation outcome unknown. Reconcile before continuing.' | tutorText }}</p>
+    <button type="button" (click)="papers.reconcile()" [disabled]="papers.busy()">
+      {{ 'Reconcile operation' | tutorText }}
+    </button>
+  }
+</section>
+<ur-teacher-question-bank (preparePaper)="papers.fromBank($event)" />

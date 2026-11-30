@@ -1,0 +1,32 @@
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [aria-label]="'Back to dashboard' | tutorText"
+  [title]="'Back to dashboard' | tutorText"
+></a>
+<h1>{{ 'XACT Reports' | tutorText }}</h1>
+<div class="workspace-grid">
+  <section class="panel">
+    <h2>{{ 'Select a paper' | tutorText }}</h2>
+    <label
+      >{{ 'Performance report' | tutorText
+      }}<select #paper (change)="selection = paper.value">
+        <option value="">{{ 'Choose a paper' | tutorText }}</option>
+        @for (p of workspace.visiblePapers(); track p; let i = $index) {
+          <option [value]="i">
+            {{ p.title }} {{ '· v' | tutorText }}{{ p.version | tutorText }}
+          </option>
+        }
+      </select></label
+    >
+    <a class="action" routerLink="/teacher/xact">{{ 'Open paper builder' | tutorText }}</a>
+  </section>
+  <section class="panel">
+    <h2>{{ 'Student performance' | tutorText }}</h2>
+    @if (selection) {
+      <p>{{ 'No learner submissions for this draft.' | tutorText }}</p>
+    } @else {
+      <p>{{ 'Select a paper to see its results.' | tutorText }}</p>
+    }
+  </section>
+</div>

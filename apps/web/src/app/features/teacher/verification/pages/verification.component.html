@@ -1,0 +1,22 @@
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [aria-label]="'Back to dashboard' | tutorText"
+  [title]="'Back to dashboard' | tutorText"
+></a>
+<h1>{{ 'Tutor Verification' | tutorText }}</h1>
+<div class="workspace-grid">
+  <ur-application-status />
+  <section class="panel">
+    <h2>{{ 'Verification documents' | tutorText }}</h2>
+    @if (application.canEditEvidence()) {
+      @for (type of types; track type) {
+        <article>
+          <strong>{{ type | tutorText }}</strong><ur-identity-document [category]="type" />
+        </article>
+      }
+    } @else {
+      <p>{{ application.guidance() | tutorText }}</p>
+    }
+  </section>
+</div>

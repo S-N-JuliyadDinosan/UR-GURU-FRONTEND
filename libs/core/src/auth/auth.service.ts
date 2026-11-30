@@ -110,11 +110,7 @@ export class AuthService {
   }
 
   refresh(refreshToken: string): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>(`${this.baseUrl}/auth/refresh`, { refreshToken }).pipe(
-      tap((res) => {
-        this.sessionService.updateTokens(res.accessToken, res.refreshToken);
-      })
-    );
+    return this.http.post<TokenResponse>(`${this.baseUrl}/auth/refresh`, { refreshToken });
   }
 
   completeStudentRegistrationSession(payload: RegisterStudentPayload): Observable<unknown> {
