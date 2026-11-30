@@ -1977,6 +1977,175 @@ export class LiveAdminService {
     });
   }
 
+  // ------------------------------------------------------------------ A4: courses, batches, sessions, subject catalogue
+
+  private addCatalogueButton() {
+    const head = this.$('#content .head-actions');
+    if (!head || head.querySelector('[data-live=catalogue]')) return;
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.dataset['live'] = 'catalogue';
+    btn.textContent = 'Subject catalogue';
+    btn.addEventListener('click', e => { e.stopPropagation(); void this.openCatalogue(); });
+    head.insertBefore(btn, head.firstChild);
+  }
+
+  private async approvedTutors(): Promise<TutorRow[]> {
+    const rows = await firstValueFrom(this.api.get<Paged<TutorRow>>('/admin/tutors?pageSize=100&sort=name'));
+    return rows.items.filter(t => t.verified && t.status !== 'Suspended');
+  }
+
+  private async courseModal() {
+    let tutors: TutorRow[]; let subjects: CatalogSubject[];
+    try { [tutors, subjects] = await Promise.all([this.approvedTutors(), this.loadAllSubjects()]); }
+    catch (error) { this.toast(this.message(error), 'danger'); return; }
+    if (!tutors.length) { this.toast('No approved tutor yet. Approve a tutor in Tutor Verification first.', 'danger'); return; }
+    this.modal('Add course', 'NEW COURSE', `
+      ${this.field('live-tutor', 'Tutor (teaches the course)', this.select('live-tutor', tutors.map(t => ({ value: t.tutorId,
+        label: `${t.fullName} (${t.tutorCode}) · ${t.subjects.join(', ') || 'no subjects'}` }))))}
+      ${this.field('live-title', 'Title <span style="color:#be123c">*</span>', this.input('live-title', '', 'text', 'maxlength="200" placeholder="e.g. A/L Chemistry Paper Class"'))}
+      ${this.field('live-desc', 'Description', `<textarea class="textarea" id="live-desc" name="live-desc" maxlength="2000"></textarea>`)}
+      <div class="row" style="gap:12px">
+        ${this.field('live-grade', 'Grade', this.select('live-grade', [{ value: '12', label: 'Grade 12' }, { value: '13', label: 'Grade 13' }]))}
+        ${this.field('live-medium', 'Medium', this.select('live-medium', MEDIUMS.map(m => ({ value: m, label: m }))))}
+      </div>
+      <div class="field"><label>Subjects (1–3)</label><div class="row" style="gap:12px;flex-wrap:wrap">${LiveAdminService.subjectBoxes(subjects, new Set())}</div></div>
+      <small class="muted">Created as Draft. Price = platform hourly rate × scheduled hours. Add a batch, then publish.</small>`,
+      'Create course', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        const subjectIds = LiveAdminService.chosenSubjects(form);
+        if (!v('live-title')) return 'Title is required.';
+        if (subjectIds.length < 1 || subjectIds.length > 3) return 'Choose 1–3 subjects.';
+        const r = await firstValueFrom(this.api.post<{ id: string; message: string }>('/admin/classes', { teacherProfileId: v('live-tutor'),
+          title: v('live-title'), description: v('live-desc') || null, grade: Number(v('live-grade')), medium: v('live-medium'), subjectIds }));
+        this.toast(r.message);
+        void this.loadList('courses');
+        void this.openClass(r.id);
+        return null;
+      });
+  }
+
+  private batchModal(classId: string, title: string) {
+    const today = new Date();
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const slot = (i: number) => `<div class="row" style="gap:8px;align-items:flex-end">
+      ${this.field(`live-day${i}`, i === 0 ? 'Day' : '', this.select(`live-day${i}`, [{ value: '', label: i === 0 ? 'Choose day' : '— none —' },
+        ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(d => ({ value: d, label: d }))], i === 0 ? 'Saturday' : ''))}
+      ${this.field(`live-from${i}`, i === 0 ? 'From' : '', this.input(`live-from${i}`, i === 0 ? '09:00' : '', 'time'))}
+      ${this.field(`live-to${i}`, i === 0 ? 'To' : '', this.input(`live-to${i}`, i === 0 ? '11:00' : '', 'time'))}</div>`;
+    this.modal('Add batch', `COURSE · ${title}`, `
+      <div class="row" style="gap:12px">
+        ${this.field('live-bname', 'Batch name <span style="color:#be123c">*</span>', this.input('live-bname', 'Weekend Batch', 'text', 'maxlength="100"'))}
+        ${this.field('live-cap', 'Capacity (max 20)', this.input('live-cap', '20', 'number', 'min="1" max="20"'))}
+      </div>
+      <div class="row" style="gap:12px">
+        ${this.field('live-start', 'Starts on', this.input('live-start', iso(new Date(today.getTime() + 86_400_000)), 'date'))}
+        ${this.field('live-end', 'Ends on', this.input('live-end', iso(new Date(today.getTime() + 60 * 86_400_000)), 'date'))}
+      </div>
+      <label style="font-weight:700;margin-top:6px;display:block">Weekly schedule (Sri Lanka time)</label>${slot(0)}${slot(1)}${slot(2)}
+      <small class="muted">Created as Draft. Use “Schedule batch” to open it for enrolment.</small>`, 'Create batch', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        const schedules = [0, 1, 2].filter(i => v(`live-day${i}`)).map(i => ({ dayOfWeek: v(`live-day${i}`), startTime: v(`live-from${i}`), endTime: v(`live-to${i}`) }));
+        if (!v('live-bname')) return 'Batch name is required.';
+        if (!schedules.length) return 'Add at least one weekly time slot.';
+        if (schedules.some(s => !s.startTime || !s.endTime || s.endTime <= s.startTime)) return 'Each slot needs a start and a later end time.';
+        const r = await firstValueFrom(this.api.post<{ message: string }>(`/admin/classes/${classId}/batches`, { batchName: v('live-bname'),
+          capacity: Number(v('live-cap')), startsOn: v('live-start'), endsOn: v('live-end'), schedules }));
+        this.toast(r.message);
+        await this.openClass(classId);
+        void this.loadList('courses');
+        return null;
+      });
+  }
+
+  private sessionModal(classId: string, batchId: string, batchName: string, tutorName: string) {
+    const start = new Date(Date.now() + 86_400_000);
+    start.setMinutes(0, 0, 0);
+    this.modal('Schedule live session', `BATCH · ${batchName}`, `
+      <p>Host: <strong>${esc(tutorName)}</strong> (the batch's tutor). Enrolled students are notified.</p>
+      ${this.field('live-stitle', 'Title <span style="color:#be123c">*</span>', this.input('live-stitle', '', 'text', 'maxlength="200" placeholder="e.g. Organic reactions revision"'))}
+      <div class="row" style="gap:12px">
+        ${this.field('live-when', 'Starts (your local time)', this.input('live-when',
+          new Date(start.getTime() - start.getTimezoneOffset() * 60_000).toISOString().slice(0, 16), 'datetime-local'))}
+        ${this.field('live-dur', 'Duration', this.select('live-dur', [60, 90, 120, 180].map(m => ({ value: String(m), label: `${m} minutes` })), '120'))}
+      </div>
+      ${this.field('live-sdesc', 'Description', `<textarea class="textarea" id="live-sdesc" name="live-sdesc" maxlength="2000"></textarea>`)}`,
+      'Schedule session', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        if (!v('live-stitle') || !v('live-when')) return 'Title and start time are required.';
+        const begins = new Date(v('live-when'));
+        const ends = new Date(begins.getTime() + Number(v('live-dur')) * 60_000);
+        await firstValueFrom(this.api.post(`/admin/batches/${batchId}/sessions`, { title: v('live-stitle'),
+          description: v('live-sdesc') || null, scheduledStartAtUtc: begins.toISOString(), scheduledEndAtUtc: ends.toISOString() }));
+        this.toast(`Live session scheduled. ${tutorName} and enrolled students were notified.`);
+        await this.openClass(classId);
+        return null;
+      });
+  }
+
+  private async openCatalogue() {
+    let rows: { id: string; code: string; name: string; isActive: boolean; streamIds: string[]; streamNames: string[]; classes: number; students: number }[];
+    let streams: Option[];
+    try { [rows, streams] = await Promise.all([firstValueFrom(this.api.get<typeof rows>('/admin/catalog/subject-list')), this.loadStreams()]); }
+    catch (error) { this.toast(this.message(error), 'danger'); return; }
+    const layer = this.drawer('Subjects · catalogue', 'Subject catalogue', `${rows.length} subjects`, '', `
+      <div class="timeline">${rows.map(s => `<div class="timeline-item">
+        <strong>${esc(s.name)}</strong> <small>${esc(s.code)} · ${esc(s.streamNames.join(', ') || 'no stream')}</small>
+        <p style="margin:5px 0 0">${s.isActive ? '<span class="pill success">Active</span>' : '<span class="pill">Inactive</span>'}
+          <small>${esc(s.classes)} courses · ${esc(s.students)} students</small></p>
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn btn-sm" data-subject-edit="${esc(s.id)}">Edit</button>
+          <button class="btn btn-sm" data-subject-toggle="${esc(s.id)}">${s.isActive ? 'Deactivate' : 'Activate'}</button></div></div>`).join('')}</div>`,
+      `<button class="btn btn-primary" data-subject-add>${ICON_PLUS} Add subject</button>`);
+    if (!layer) return;
+    const streamBoxes = (chosen: string[]) => streams.map(s => `<label style="display:flex;gap:6px;align-items:center">
+      <input type="checkbox" name="live-stream" value="${esc(s.id)}" ${chosen.includes(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('');
+    const chosenStreams = (form: HTMLFormElement) => [...form.querySelectorAll<HTMLInputElement>('input[name=live-stream]:checked')].map(c => c.value);
+    const done = async (msg: string) => { this.toast(msg); this.allSubjects = null; await this.openCatalogue(); };
+    this.wire(layer, '[data-subject-add]', () => this.modal('Add subject', 'SUBJECT CATALOGUE', `
+      <div class="row" style="gap:12px">
+        ${this.field('live-code', 'Code <span style="color:#be123c">*</span>', this.input('live-code', '', 'text', 'maxlength="20" placeholder="e.g. ICT"'))}
+        ${this.field('live-sname', 'Name <span style="color:#be123c">*</span>', this.input('live-sname', '', 'text', 'maxlength="100" placeholder="e.g. Information & Communication Technology"'))}
+      </div>
+      <div class="field"><label>Streams</label><div class="row" style="gap:12px;flex-wrap:wrap">${streamBoxes([])}</div></div>
+      <small class="muted">A current syllabus version is created so tutors can use the subject right away.</small>`, 'Add subject', false, async form => {
+        const streamIds = chosenStreams(form);
+        if (!LiveAdminService.value(form, 'live-code') || !LiveAdminService.value(form, 'live-sname')) return 'Code and name are required.';
+        if (!streamIds.length) return 'Choose at least one stream.';
+        await firstValueFrom(this.api.post('/admin/catalog/subjects', { code: LiveAdminService.value(form, 'live-code'),
+          name: LiveAdminService.value(form, 'live-sname'), streamIds, isActive: true, reason: null }));
+        await done('Subject added.');
+        return null;
+      }));
+    layer.querySelectorAll<HTMLElement>('[data-subject-edit]').forEach(btn => btn.addEventListener('click', () => {
+      const s = rows.find(r => r.id === btn.dataset['subjectEdit'])!;
+      this.modal(`Edit ${s.name}`, 'SUBJECT CATALOGUE', `
+        ${this.field('live-sname', 'Name', this.input('live-sname', s.name, 'text', 'maxlength="100"'))}
+        <div class="field"><label>Streams</label><div class="row" style="gap:12px;flex-wrap:wrap">${streamBoxes(s.streamIds)}</div></div>
+        ${this.reasonField()}`, 'Save', false, async form => {
+          const reason = LiveAdminService.reason(form);
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          const streamIds = chosenStreams(form);
+          if (!streamIds.length) return 'Choose at least one stream.';
+          await firstValueFrom(this.api.patch(`/admin/catalog/subjects/${s.id}`, { name: LiveAdminService.value(form, 'live-sname'), streamIds, reason }));
+          await done('Subject updated.');
+          return null;
+        });
+    }));
+    layer.querySelectorAll<HTMLElement>('[data-subject-toggle]').forEach(btn => btn.addEventListener('click', () => {
+      const s = rows.find(r => r.id === btn.dataset['subjectToggle'])!;
+      this.modal(`${s.isActive ? 'Deactivate' : 'Activate'} ${s.name}`, 'SUBJECT CATALOGUE',
+        `<div class="notice warning">${s.isActive ? 'Inactive subjects cannot be chosen for new courses or student profiles. Existing courses and students keep it.'
+          : 'The subject becomes available for new courses and student profiles.'}</div>${this.reasonField()}`,
+        s.isActive ? 'Deactivate' : 'Activate', s.isActive, async form => {
+          const reason = LiveAdminService.reason(form);
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          await firstValueFrom(this.api.patch(`/admin/catalog/subjects/${s.id}`, { isActive: !s.isActive, reason }));
+          await done(s.isActive ? 'Subject deactivated.' : 'Subject activated.');
+          return null;
+        });
+    }));
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
