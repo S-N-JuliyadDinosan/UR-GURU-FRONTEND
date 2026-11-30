@@ -2429,6 +2429,74 @@ export class LiveAdminService {
       });
   }
 
+  // ------------------------------------------------------------------ free trials
+
+  private openTrial(id: string) {
+    const t = this.loadedRow<TrialRow>('trial-classes', id, x => x.id);
+    if (t) this.paintTrial(t);
+  }
+
+  private paintTrial(t: TrialRow) {
+    const footer = t.status === 'Booked'
+      ? '<button class="btn btn-danger" data-trial="Cancelled">Cancel</button><button class="btn btn-primary" data-trial="Confirmed">Confirm trial</button>'
+      : t.status === 'Confirmed' ? '<button class="btn btn-danger" data-trial="Cancelled">Cancel</button><button class="btn btn-primary" data-trial="Completed">Mark completed</button>'
+        : '<small class="muted">No further action.</small>';
+    const layer = this.drawer(`Free Trials · ${shortId('TR', t.id)}`, t.studentName, `${t.classTitle} · ${t.sessionTitle}`,
+      opsPill(t.status, TRIAL_STATUS), `
+        ${this.grid([['Student', `${esc(t.studentName)} <small>${esc(t.studentCode)}</small>`], ['Class', `${esc(t.classTitle)} <small>${esc(t.classCode)}</small>`],
+          ['Batch', esc(t.batchName)], ['Session', esc(t.sessionTitle)], ['Starts', esc(dateTime(t.sessionStartAtUtc))], ['Tutor', esc(t.tutorName)],
+          ['Booked', esc(dateTime(t.createdAtUtc))], ['Note', esc(t.note ?? '—')]])}
+        <div class="divider"></div><div class="notice">A confirmed trial lets the student join that one live session. Unconfirmed trials are
+          cancelled automatically when the session starts; confirmed ones complete when the session ends.</div>`, footer);
+    if (!layer) return;
+    const labels: Record<string, [string, string, boolean]> = {
+      Confirmed: ['Confirm trial', 'Trial confirmed. The student has been notified.', false],
+      Completed: ['Mark trial completed', 'Trial marked completed.', false],
+      Cancelled: ['Cancel trial', 'Trial cancelled. The student has been notified.', true] };
+    layer.querySelectorAll<HTMLElement>('[data-trial]').forEach(btn => btn.addEventListener('click', () => {
+      const status = btn.dataset['trial']!;
+      const [title, done, danger] = labels[status];
+      this.modal(title, 'FREE TRIAL', `<p><strong>${esc(t.studentName)}</strong> · ${esc(t.sessionTitle)}</p>
+        ${this.field('live-note', status === 'Cancelled' ? 'Reason <span style="color:#be123c">*</span>' : 'Note (optional)',
+          `<textarea class="textarea" id="live-note" name="live-note" maxlength="500"></textarea>`,
+          status === 'Cancelled' ? 'Sent to the student (10–500 characters).' : '')}`, title, danger, async form => {
+        const note = LiveAdminService.value(form, 'live-note');
+        if (status === 'Cancelled' && note.length < 10) return 'Enter a reason of at least 10 characters.';
+        const r = await firstValueFrom(this.api.patch<TrialRow>(`/admin/trials/${t.id}`, { status, note: note || null }));
+        this.toast(done);
+        void this.loadList('trial-classes');
+        this.paintTrial(r);
+        return null;
+      });
+    }));
+  }
+
+  private async trialModal() {
+    let students: StudentRow[]; let sessions: SessionRow[];
+    try {
+      [students, sessions] = await Promise.all([
+        firstValueFrom(this.api.get<Paged<StudentRow>>('/admin/students?pageSize=100&status=Active&sort=name')).then(p => p.items),
+        firstValueFrom(this.api.get<Paged<SessionRow>>('/admin/live-sessions?pageSize=100&status=Upcoming')).then(p => p.items)]);
+    } catch (error) { this.toast(this.message(error), 'danger'); return; }
+    if (!students.length || !sessions.length) {
+      this.toast(!students.length ? 'No active students to book for.' : 'No upcoming live sessions. Schedule one from Subjects first.', 'danger');
+      return;
+    }
+    this.modal('Book a free trial', 'FREE TRIALS', `
+      ${this.field('live-student', 'Student', this.select('live-student', students.map(s => ({ value: s.studentId, label: `${s.fullName} · ${s.studentCode}` }))))}
+      ${this.field('live-session', 'Live session', this.select('live-session', sessions.map(s => ({ value: s.id,
+        label: `${s.classTitle} · ${s.title} · ${dateTime(s.scheduledStartAtUtc)}` }))))}
+      <small class="muted">Admin bookings are confirmed immediately. The student must not already be enrolled in the batch and must have
+        trial allowance left (Settings).</small>`, 'Book trial', false, async form => {
+        const r = await firstValueFrom(this.api.post<TrialRow>('/admin/trials',
+          { studentId: LiveAdminService.value(form, 'live-student'), liveSessionId: LiveAdminService.value(form, 'live-session') }));
+        this.toast('Free trial booked and confirmed.');
+        void this.loadList('trial-classes');
+        this.paintTrial(r);
+        return null;
+      });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
