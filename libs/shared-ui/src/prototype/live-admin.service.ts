@@ -757,6 +757,227 @@ export class LiveAdminService {
     layer.querySelectorAll<HTMLElement>(selector).forEach(el => el.addEventListener('click', () => fn(el)));
   }
 
+  // ----------------------------------------------------------------------------------------------- students
+
+  private async openStudentDetail(studentId: string) {
+    this.overlay(`<section class="drawer" role="dialog" aria-modal="true"><div class="drawer-body"><p class="muted">Loading student…</p></div></section>`, 'drawer');
+    try {
+      this.openStudent = await firstValueFrom(this.api.get<StudentDetail>(`/admin/students/${studentId}`));
+      this.paintStudent();
+    } catch (error) { this.drawerError(error, 'Students'); }
+  }
+
+  private readonly refreshStudent = async () => {
+    if (!this.openStudent) return;
+    this.openStudent = await firstValueFrom(this.api.get<StudentDetail>(`/admin/students/${this.openStudent.student.studentId}`));
+    this.paintStudent();
+    void this.loadList('students');
+  };
+
+  private paintStudent() {
+    const d = this.openStudent;
+    if (!d) return;
+    const s = d.student;
+    const endpoint = `/admin/students/${s.studentId}`;
+    const guardians = d.guardians.length ? d.guardians.map(g => `<div class="timeline-item">
+        <strong>${esc(g.fullName)}</strong> <small>${esc(g.relationship)}${g.isPrimary ? ' · Primary' : ''}${g.verified ? ' · Verified' : ''}</small>
+        <p style="margin:5px 0 0">${esc(g.phone ?? '')}${g.phone && g.email ? ' · ' : ''}${esc(g.email ?? '')} <small>(prefers ${esc(g.preferredContactMethod)})</small></p>
+        <p style="margin:5px 0 0">Consent: <span class="pill ${g.consentStatus === 'Granted' ? 'success' : g.consentStatus === 'Revoked' ? 'danger' : ''}">${esc(g.consentStatus)}</span>
+        ${g.consents.filter(c => c.status === 'Granted').map(c => `<small>${esc(c.purposeCode)} v${esc(c.policyVersion)}</small>
+          <button class="btn btn-ghost btn-sm" data-live-revoke="${esc(c.id)}">Revoke</button>`).join(' ')}</p>
+        <div class="row" style="gap:8px;margin-top:8px">
+          <button class="btn btn-sm" data-live-consent="${esc(g.id)}">Record consent</button>
+          <button class="btn btn-sm" data-live-unlink="${esc(g.id)}">Unlink</button></div></div>`).join('')
+      : '<p class="muted">No guardian linked yet.</p>';
+    const passwordAction = s.status === 'InvitationPending'
+      ? '<button class="btn" data-live-action="invite">Resend invitation</button>'
+      : s.status === 'Active' ? '<button class="btn" data-live-action="reset">Send password reset</button>' : '';
+    const statusAction = s.status === 'Suspended'
+      ? '<button class="btn btn-primary" data-live-action="reactivate">Reactivate student</button>'
+      : '<button class="btn btn-danger" data-live-action="suspend">Suspend student</button>';
+    const layer = this.overlay(`<section class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head"><div class="row space"><span class="eyebrow">Students · ${esc(s.studentCode)}</span>
+        <button class="btn btn-ghost btn-icon" data-live-close aria-label="Close details">${ICON_CLOSE}</button></div>
+        <h2 id="drawer-title" style="margin-top:14px">${esc(s.fullName)}</h2><p>Grade ${esc(s.grade)} · ${esc(s.medium)} medium</p>
+        <div style="margin-top:12px">${pill(s.status)}</div></div>
+      <div class="drawer-body">
+        ${d.suspensionReason ? `<div class="notice warning"><strong>Suspended.</strong> ${esc(d.suspensionReason)}</div><div class="divider"></div>` : ''}
+        <h3>Record information</h3>
+        <dl class="detail-grid" style="margin:17px 0 0">
+          <div><dt>Reference ID</dt><dd>${esc(s.studentCode)}</dd></div>
+          <div><dt>Email</dt><dd>${esc(s.email ?? '—')}</dd></div>
+          <div><dt>Stream</dt><dd>${esc(s.streamName)}</dd></div>
+          <div><dt>Subjects</dt><dd>${esc(d.subjectDetails.map(x => x.name).join(', ') || '—')}</dd></div>
+          <div><dt>School</dt><dd>${esc(s.school || '—')}</dd></div>
+          <div><dt>District</dt><dd>${esc(s.district || '—')}</dd></div>
+          <div><dt>Guardian linked</dt><dd>${s.guardianLinked ? 'Yes' : 'No'}</dd></div>
+          <div><dt>Password</dt><dd>${d.passwordSet ? 'Set by student' : 'Invitation pending'}</dd></div>
+          <div><dt>Registered</dt><dd>${esc(date(s.createdAtUtc))}</dd></div>
+          <div><dt>Last updated</dt><dd>${esc(date(s.updatedAtUtc))}</dd></div>
+        </dl>
+        <div class="divider"></div>
+        <h3>Learning &amp; payments</h3>
+        <dl class="detail-grid" style="margin:17px 0 0">
+          <div><dt>Enrollments</dt><dd>${d.enrollments.length}</dd></div>
+          <div><dt>Orders</dt><dd>${d.payments.length}</dd></div>
+          <div><dt>Pending refunds</dt><dd>${d.pendingRefunds}</dd></div>
+          <div><dt>Open support cases</dt><dd>${d.openSupportCases}</dd></div>
+          <div><dt>XACT attempts</dt><dd>${d.xact.attempts}</dd></div>
+          <div><dt>XACT average</dt><dd>${d.xact.averageScore === null ? '—' : esc(d.xact.averageScore) + '%'}</dd></div>
+        </dl>
+        ${d.enrollments.length ? `<div class="timeline" style="margin-top:14px">${d.enrollments.map(e => `<div class="timeline-item"><strong>${esc(e.classTitle)}</strong>
+          <small>${esc(e.batchName)} · ${esc(e.status)} · ${esc(date(e.enrolledAtUtc))}</small></div>`).join('')}</div>` : ''}
+        <div class="divider"></div>
+        <div class="row space"><h3>Parents &amp; guardians</h3><button class="btn btn-sm" data-live-action="guardian">${ICON_PLUS} Add guardian</button></div>
+        <div class="timeline" style="margin-top:14px">${guardians}</div>
+        <div class="divider"></div>
+        <h3>Decision history</h3><div class="timeline" style="margin-top:18px">${timeline(d.history)}</div>
+      </div>
+      <div class="drawer-footer" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-live-action="edit">Edit details</button>${passwordAction}${statusAction}</div></section>`, 'drawer');
+    if (!layer) return;
+    this.wire(layer, '[data-live-action=edit]', () => void this.studentForm(d));
+    this.wire(layer, '[data-live-action=suspend]', () => this.statusModal(s.fullName, s.studentCode, s.userId, 'Suspended', 'student', this.refreshStudent));
+    this.wire(layer, '[data-live-action=reactivate]', () => this.statusModal(s.fullName, s.studentCode, s.userId, 'Active', 'student', this.refreshStudent));
+    this.wire(layer, '[data-live-action=reset]', () => this.resetModal(s.fullName, s.email, endpoint, 'student', this.refreshStudent));
+    this.wire(layer, '[data-live-action=invite]', () => void this.resendInvite(endpoint, this.refreshStudent));
+    this.wire(layer, '[data-live-action=guardian]', () => this.guardianModal(d));
+    this.wire(layer, '[data-live-consent]', el => this.consentModal(el.dataset['liveConsent']!));
+    this.wire(layer, '[data-live-revoke]', el => this.revokeModal(el.dataset['liveRevoke']!));
+    this.wire(layer, '[data-live-unlink]', el => this.unlinkModal(el.dataset['liveUnlink']!));
+  }
+
+  private async loadStreams(): Promise<Option[]> {
+    this.streams ??= await firstValueFrom(this.api.get<Option[]>('/curriculum/streams'));
+    return this.streams;
+  }
+
+  private async studentForm(existing: StudentDetail | null) {
+    let streams: Option[];
+    try { streams = await this.loadStreams(); } catch (error) { this.toast(this.message(error), 'danger'); return; }
+    const s = existing?.student;
+    const chosen = new Set(existing?.subjectDetails.map(x => x.id) ?? []);
+    const body = `
+      ${this.field('live-name', 'Full name <span style="color:#be123c">*</span>', this.input('live-name', s?.fullName ?? '', 'text', 'maxlength="200" required'))}
+      ${existing ? '' : this.field('live-email', 'Email <span style="color:#be123c">*</span>', this.input('live-email', '', 'email', 'maxlength="256" required autocomplete="off"'),
+        'The student receives a link to set their own password.')}
+      <div class="row" style="gap:12px">
+        ${this.field('live-grade', 'Grade', this.select('live-grade', [{ value: '12', label: 'Grade 12' }, { value: '13', label: 'Grade 13' }], String(s?.grade ?? 12)))}
+        ${this.field('live-medium', 'Medium', this.select('live-medium', MEDIUMS.map(m => ({ value: m, label: m })), s?.medium ?? 'Tamil'))}
+      </div>
+      ${this.field('live-stream', 'Stream', this.select('live-stream', streams.map(x => ({ value: x.id, label: x.name })), s?.streamId ?? streams[0]?.id))}
+      <div class="field"><label>Subjects</label><div data-live-subjects class="row" style="gap:12px;flex-wrap:wrap"><small class="muted">Loading…</small></div></div>
+      <div class="row" style="gap:12px">
+        ${this.field('live-school', 'School', this.input('live-school', s?.school ?? '', 'text', 'maxlength="200"'))}
+        ${this.field('live-district', 'District', this.input('live-district', s?.district ?? '', 'text', 'maxlength="100"'))}
+      </div>
+      ${existing ? this.reasonField() : ''}`;
+    const layer = this.modal(existing ? 'Edit student details' : 'Add student', existing ? `STUDENTS · ${s!.studentCode}` : 'NEW STUDENT', body,
+      existing ? 'Save changes' : 'Create & send invitation', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        if (!v('live-name')) return 'Full name is required.';
+        const payload = { fullName: v('live-name'), grade: Number(v('live-grade')), medium: v('live-medium'), streamId: v('live-stream'),
+          school: v('live-school'), district: v('live-district'), subjectIds: LiveAdminService.chosenSubjects(form) };
+        if (existing) {
+          const reason = LiveAdminService.reason(form);
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          this.openStudent = await firstValueFrom(this.api.patch<StudentDetail>(`/admin/students/${existing.student.studentId}`, { ...payload, reason }));
+          this.paintStudent();
+          void this.loadList('students');
+          this.toast('Student details updated.');
+        } else {
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('live-email'))) return 'Enter a valid email address.';
+          const result = await firstValueFrom(this.api.post<{ studentId: string; emailSent: boolean; message: string }>('/admin/students', { ...payload, email: v('live-email') }));
+          this.toast(result.message, result.emailSent ? 'success' : 'danger');
+          void this.loadList('students');
+          void this.openStudentDetail(result.studentId);
+        }
+        return null;
+      });
+    const refreshSubjects = async () => {
+      const box = layer?.querySelector('[data-live-subjects]');
+      const form = layer?.querySelector('form');
+      if (!box || !form) return;
+      const stream = LiveAdminService.value(form, 'live-stream');
+      try {
+        const subjects = (await this.loadAllSubjects()).filter(x => x.streamIds.includes(stream));
+        box.innerHTML = LiveAdminService.subjectBoxes(subjects, chosen);
+      } catch { box.innerHTML = '<small class="muted">Subjects could not be loaded.</small>'; }
+    };
+    layer?.querySelectorAll('#live-stream').forEach(el => el.addEventListener('change', () => {
+      layer.querySelectorAll<HTMLInputElement>('input[name=live-subject]:checked').forEach(c => chosen.add(c.value));
+      void refreshSubjects();
+    }));
+    void refreshSubjects();
+  }
+
+  private guardianModal(d: StudentDetail) {
+    this.modal('Add parent / guardian', `STUDENTS · ${d.student.studentCode}`, `
+      ${this.field('live-gname', 'Full name <span style="color:#be123c">*</span>', this.input('live-gname', '', 'text', 'maxlength="200" required'))}
+      ${this.field('live-rel', 'Relationship', this.select('live-rel', RELATIONSHIPS.map(r => ({ value: r, label: r })), 'Mother'))}
+      <div class="row" style="gap:12px">
+        ${this.field('live-phone', 'Phone', this.input('live-phone', '', 'tel', 'placeholder="+94 77 123 4567"'))}
+        ${this.field('live-gemail', 'Email', this.input('live-gemail', '', 'email'))}
+      </div>
+      ${this.field('live-method', 'Preferred contact', this.select('live-method', [{ value: 'Phone', label: 'Phone' }, { value: 'Email', label: 'Email' }]))}
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="live-primary" ${d.guardians.length ? '' : 'checked'}> Primary contact</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="live-verified"> Contact details verified</label>
+      <small class="muted">Contact details are stored encrypted.</small>`, 'Link guardian', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        if (!v('live-gname')) return 'Full name is required.';
+        if (!v('live-phone') && !v('live-gemail')) return 'Enter a phone number or email.';
+        await firstValueFrom(this.api.post(`/admin/students/${d.student.studentId}/guardians`, {
+          fullName: v('live-gname'), relationship: v('live-rel'), phone: v('live-phone') || null, email: v('live-gemail') || null,
+          preferredContactMethod: v('live-method'), isPrimary: LiveAdminService.checked(form, 'live-primary'),
+          verified: LiveAdminService.checked(form, 'live-verified'),
+        }));
+        this.toast('Guardian linked.');
+        await this.refreshStudent();
+        return null;
+      });
+  }
+
+  private consentModal(guardianId: string) {
+    this.modal('Record guardian consent', 'CONSENT', `
+      ${this.field('live-purpose', 'Purpose', this.select('live-purpose', ['PlatformUse', 'LiveClasses', 'Communications', 'DataProcessing'].map(p => ({ value: p, label: p }))))}
+      ${this.field('live-version', 'Policy version', this.input('live-version', '2026.1', 'text', 'maxlength="32"'))}
+      ${this.field('live-capture', 'Captured by', this.select('live-capture', ['Paper', 'Phone', 'Online', 'Admin'].map(p => ({ value: p, label: p }))))}
+      ${this.field('live-evidence', 'Evidence reference', this.input('live-evidence', '', 'text', 'maxlength="256" placeholder="e.g. signed form number"'))}`,
+      'Record consent', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        if (!v('live-version')) return 'Policy version is required.';
+        await firstValueFrom(this.api.post(`/admin/guardians/${guardianId}/consents`, {
+          purposeCode: v('live-purpose'), policyVersion: v('live-version'), capturedByMethod: v('live-capture'), evidenceRef: v('live-evidence') || null,
+        }));
+        this.toast('Consent recorded.');
+        await this.refreshStudent();
+        return null;
+      });
+  }
+
+  private revokeModal(consentId: string) {
+    this.modal('Revoke consent', 'CONSENT', this.reasonField(), 'Revoke consent', true, async form => {
+      const reason = LiveAdminService.reason(form);
+      if (!reason) return 'Enter a reason of 10–500 characters.';
+      await firstValueFrom(this.api.post(`/admin/consents/${consentId}/revoke`, { reason }));
+      this.toast('Consent revoked.');
+      await this.refreshStudent();
+      return null;
+    });
+  }
+
+  private unlinkModal(guardianId: string) {
+    this.modal('Unlink guardian', 'CONFIRM DECISION', `<div class="notice warning">The contact is hidden from this student. Consent evidence is kept for the audit trail.</div>${this.reasonField()}`,
+      'Unlink guardian', true, async form => {
+        const reason = LiveAdminService.reason(form);
+        if (!reason) return 'Enter a reason of 10–500 characters.';
+        await firstValueFrom(this.api.delete(`/admin/guardians/${guardianId}?reason=${encodeURIComponent(reason)}`));
+        this.toast('Guardian unlinked.');
+        await this.refreshStudent();
+        return null;
+      });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
