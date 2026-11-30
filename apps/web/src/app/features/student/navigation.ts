@@ -2,119 +2,119 @@ import { NavItem } from '@ur/ui/layouts/portal-shell.component';
 export const navigation: NavItem[] = [
   {
     "path": "dashboard",
-    "label": "Dashboard",
+    "label": "dashboard",
     "roles": [
       "student"
     ]
   },
   {
     "path": "onboarding",
-    "label": "Onboarding",
+    "label": "onboarding",
     "roles": [
       "student"
     ]
   },
   {
     "path": "profile",
-    "label": "Profile",
+    "label": "profile",
     "roles": [
       "student"
     ]
   },
   {
     "path": "subjects",
-    "label": "My subjects",
+    "label": "mySubjects",
     "roles": [
       "student"
     ]
   },
   {
     "path": "teachers",
-    "label": "Teacher discovery",
+    "label": "teacherDiscovery",
     "roles": [
       "student"
     ]
   },
   {
     "path": "demo-videos",
-    "label": "Demo previews",
+    "label": "demoPreviews",
     "roles": [
       "student"
     ]
   },
   {
     "path": "classes",
-    "label": "Classes",
+    "label": "classes",
     "roles": [
       "student"
     ]
   },
   {
     "path": "enrollment",
-    "label": "Enrollment",
+    "label": "enrollment",
     "roles": [
       "student"
     ]
   },
   {
     "path": "payments",
-    "label": "Payments",
+    "label": "payments",
     "roles": [
       "student"
     ]
   },
   {
     "path": "live-class",
-    "label": "Live class",
+    "label": "liveClass",
     "roles": [
       "student"
     ]
   },
   {
     "path": "materials",
-    "label": "Materials",
+    "label": "materials",
     "roles": [
       "student"
     ]
   },
   {
     "path": "xact",
-    "label": "XACT practice",
+    "label": "xactPractice",
     "roles": [
       "student"
     ]
   },
   {
     "path": "xact-attempt",
-    "label": "XACT attempt",
+    "label": "xactAttempt",
     "roles": [
       "student"
     ]
   },
   {
     "path": "xact-results",
-    "label": "XACT results",
+    "label": "xactResults",
     "roles": [
       "student"
     ]
   },
   {
     "path": "assignments",
-    "label": "Assignments",
+    "label": "assignments",
     "roles": [
       "student"
     ]
   },
   {
     "path": "notifications",
-    "label": "Notifications",
+    "label": "notifications",
     "roles": [
       "student"
     ]
   },
   {
     "path": "support",
-    "label": "Help & safety",
+    "label": "helpSafety",
     "roles": [
       "student"
     ]

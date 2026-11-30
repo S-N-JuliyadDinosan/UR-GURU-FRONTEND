@@ -14,7 +14,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       : null;
   const scope = apiScope(req.url, base);
   return next(
-    scope.own && !scope.auth && token
+    scope.own && (!scope.auth || (scope.logout && current?.role === 'student')) && token
       ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
       : req,
   );

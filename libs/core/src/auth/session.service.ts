@@ -1,8 +1,13 @@
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { APP_SETTINGS } from '../config/app-settings';
-import { PortalRole, Session } from '@ur/models/session';
+import { PortalRole, Session, UserMe } from '@ur/models/session';
 import { SessionLifecycle } from './session-lifecycle';
 import { TEACHER_SESSION_PORT } from './teacher-session-port';
+
+const ACCESS_TOKEN_KEY = 'ur_guru_access_token';
+const REFRESH_TOKEN_KEY = 'ur_guru_refresh_token';
+const ROLE_KEY = 'ur_guru_user_role';
+const USER_KEY = 'ur_guru_user_profile';
 
 export type SessionState =
   | 'initializing'
@@ -32,11 +37,11 @@ export class SessionService implements OnDestroy {
   readonly ended = inject(SessionLifecycle).ended;
   private readonly settings = inject(APP_SETTINGS);
   private readonly port = inject(TEACHER_SESSION_PORT);
-  private readonly session = signal<Session | null>(null);
+  private readonly session = signal<Session | null>(this.restoreStudent());
   private readonly preview = signal<PortalRole | null>(null);
   readonly current = this.session.asReadonly();
   readonly previewRole = this.preview.asReadonly();
-  readonly state = signal<SessionState>('unauthenticated');
+  readonly state = signal<SessionState>(this.current() ? 'authenticated' : 'unauthenticated');
   readonly revocation = signal<'not-requested' | 'unconfirmed' | 'confirmed'>('not-requested');
   readonly renewalAvailable = !!this.port;
   private epoch = 0;
@@ -47,19 +52,71 @@ export class SessionService implements OnDestroy {
   constructor() {
     if (!this.settings.production && this.settings.previewEnabled) {
       try {
-        if (sessionStorage.getItem('ur-guru.teacher-preview-session') === 'teacher')
+        if (!this.current() && sessionStorage.getItem('ur-guru.teacher-preview-session') === 'teacher')
           this.preview.set('teacher');
       } catch {
         /* Optional storage. */
       }
     }
   }
+  private restoreStudent(): Session | null {
+    try {
+      if (localStorage.getItem(ROLE_KEY) !== 'student') return null;
+      const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+      if (!accessToken?.trim()) return null;
+      const user = localStorage.getItem(USER_KEY);
+      return {
+        role: 'student',
+        accessToken,
+        refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY) ?? undefined,
+        user: user ? JSON.parse(user) : undefined,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private persistStudent(session: Session): void {
+    try {
+      localStorage.setItem(ROLE_KEY, session.role);
+      localStorage.setItem(ACCESS_TOKEN_KEY, session.accessToken);
+      if (session.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
+      else localStorage.removeItem(REFRESH_TOKEN_KEY);
+      if (session.user) localStorage.setItem(USER_KEY, JSON.stringify(session.user));
+      else localStorage.removeItem(USER_KEY);
+    } catch {
+      /* Browser storage is optional. */
+    }
+  }
+
+  updateStudentTokens(owner: Session, accessToken: string, refreshToken: string, expiresAtUtc: string): Session | undefined {
+    const current = this.current();
+    if (
+      current?.role !== 'student' ||
+      current.accessToken !== owner.accessToken ||
+      current.refreshToken !== owner.refreshToken ||
+      !accessToken?.trim()
+    ) return;
+    const next = { ...current, accessToken, refreshToken: refreshToken || current.refreshToken, expiresAtUtc };
+    this.session.set(next);
+    this.persistStudent(next);
+    return next;
+  }
+
+  updateUserProfile(user: Partial<UserMe>): void {
+    const current = this.current();
+    if (current?.role !== 'student') return;
+    const next = { ...current, user: { ...current.user, ...user } };
+    this.session.set(next);
+    this.persistStudent(next);
+  }
+
   initialize(): Promise<void> {
     if (this.current()) return Promise.resolve();
     if (this.initialization) return this.initialization;
     const epoch = this.epoch;
     this.state.set('initializing');
-    this.initialization = (async () => {
+    const operation = (async () => {
       if (!this.port) {
         this.state.set('unavailable');
         return;
@@ -80,7 +137,11 @@ export class SessionService implements OnDestroy {
         }
       }
     })();
-    return this.initialization;
+    this.initialization = operation;
+    void operation.finally(() => {
+      if (this.initialization === operation) this.initialization = undefined;
+    });
+    return operation;
   }
   enterPreview(role: PortalRole): void {
     if (this.settings.production || !this.settings.previewEnabled) return;
@@ -113,6 +174,7 @@ export class SessionService implements OnDestroy {
     this.preview.set(null);
     this.session.set(session);
     this.state.set('authenticated');
+    if (session.role === 'student') this.persistStudent(session);
     this.armExpiry(session);
   }
   private armExpiry(session: Session): void {
@@ -200,6 +262,7 @@ export class SessionService implements OnDestroy {
   clear(): void {
     this.epoch++;
     clearTimeout(this.expiryTimer);
+    this.initialization = undefined;
     this.renewal = undefined;
     this.logoutRequest = undefined;
     this.session.set(null);
@@ -217,6 +280,12 @@ export class SessionService implements OnDestroy {
       for (const key of Object.keys(localStorage).filter((key) =>
         key.startsWith('ur-guru.teacher-preview.'),
       ))
+        localStorage.removeItem(key);
+    } catch {
+      /* Clear memory regardless. */
+    }
+    try {
+      for (const key of [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, ROLE_KEY, USER_KEY])
         localStorage.removeItem(key);
     } catch {
       /* Clear memory regardless. */
