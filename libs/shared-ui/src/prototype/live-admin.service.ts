@@ -2228,6 +2228,35 @@ export class LiveAdminService {
       });
     }
   }
+  // =============================================================================================== B: added admin screens
+
+  /** Reason modal posting `{ reason, ...extra }`; `after` receives the API response. */
+  private reasonPost<T>(title: string, eyebrow: string, intro: string, confirm: string, danger: boolean, url: string,
+                        done: string, after: (r: T) => void | Promise<void>, extra = '',
+                        body: (form: HTMLFormElement) => Record<string, unknown> = () => ({})) {
+    this.modal(title, eyebrow, `${intro}${extra}${this.reasonField()}`, confirm, danger, async form => {
+      const reason = LiveAdminService.reason(form);
+      if (!reason) return 'Enter a reason of 10–500 characters.';
+      const r = await firstValueFrom(this.api.post<T>(url, { reason, ...body(form) }));
+      this.toast(done);
+      await after(r);
+      return null;
+    });
+  }
+
+  /** Sidebar counters that should reflect live data (prototype shows fixed numbers). */
+  private async updateBadges(frame: HTMLElement) {
+    const badge = frame.querySelector<HTMLElement>('[data-nav=teacher-applications] .nav-count');
+    if (!badge) return;
+    try {
+      const s = await firstValueFrom(this.api.get<{ awaitingPrecheck: number; awaitingFinal: number }>('/admin/tutor-verification/stats'));
+      const n = s.awaitingPrecheck + s.awaitingFinal;
+      badge.textContent = String(n);
+      badge.style.display = n ? '' : 'none';
+      badge.title = 'Applications waiting for an admin decision';
+    } catch { /* keep the prototype value */ }
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
