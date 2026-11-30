@@ -1791,6 +1791,24 @@ export class LiveAdminService {
     }));
   }
 
+  // ------------------------------------------------------------------ audit
+
+  private openAudit(id: string) {
+    const a = this.loadedRow<AuditRow>('audit', id, x => x.id);
+    if (!a) return;
+    const pretty = (json: string | null) => {
+      if (!json) return '<p class="muted">—</p>';
+      try { json = JSON.stringify(JSON.parse(json), null, 2); } catch { /* keep raw */ }
+      return `<pre style="white-space:pre-wrap;word-break:break-word;background:#f6f8ff;border-radius:8px;padding:12px;font-size:12px;max-height:260px;overflow:auto">${esc(json)}</pre>`;
+    };
+    this.drawer('Audit Logs', spaced(a.actionType), dateTime(a.createdAtUtc), `<span class="pill">${esc(spaced(a.entityType))}</span>`, `
+      ${this.grid([['Actor', esc(a.actorName ?? 'System')], ['Record type', esc(spaced(a.entityType))], ['Record ID', esc(a.entityId)],
+        ['When', esc(dateTime(a.createdAtUtc))]])}
+      <div class="divider"></div><h3>Description</h3><p>${esc(a.description)}</p>
+      <div class="divider"></div><h3>Before</h3>${pretty(a.beforeData)}<h3 style="margin-top:14px">After</h3>${pretty(a.afterData)}`,
+      '<small class="muted">Audit entries are read-only.</small>');
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
