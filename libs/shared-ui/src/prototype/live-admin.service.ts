@@ -1587,6 +1587,90 @@ export class LiveAdminService {
     return `<dl class="detail-grid" style="margin:17px 0 0">${pairs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
   }
 
+  // ------------------------------------------------------------------ refunds
+
+  private async refundById(id: string, fresh: boolean): Promise<RefundRow | undefined> {
+    const cached = fresh ? undefined : this.loadedRow<RefundRow>('refunds', id, r => r.id);
+    if (cached) return cached;
+    // Opened from Overview or after a decision: read the current state from the API.
+    const latest = await firstValueFrom(this.api.get<Paged<RefundRow>>('/admin/refunds?pageSize=100'));
+    return latest.items.find(r => r.id === id);
+  }
+
+  private async openRefund(id: string, fresh = false) {
+    const r = await this.refundById(id, fresh).catch(() => undefined);
+    if (!r) { this.toast('Refund not found.', 'danger'); return; }
+    const footer = r.status === 'Requested' || r.status === 'InformationRequested'
+      ? `${r.status === 'Requested' ? '<button class="btn" data-refund="info">Request information</button>' : ''}<button class="btn btn-danger" data-refund="reject">Reject refund</button><button class="btn btn-primary" data-refund="approve">Approve for processing</button>`
+      : r.status === 'Approved' ? '<button class="btn btn-primary" data-refund="complete">Record completed refund</button>'
+        : '<small class="muted">No further action for this refund.</small>';
+    const layer = this.drawer(`Refunds · ${shortId('RF', r.id)}`, r.studentName, `${r.classTitle} · ${money(r.amount)}`,
+      opsPill(r.status, REFUND_STATUS), `
+        <h3>Refund request</h3>${this.grid([
+          ['Requested amount', esc(money(r.amount))], ['Amount paid', esc(money(r.paidAmount))],
+          ['Class', esc(r.classTitle)], ['Requested', esc(dateTime(r.createdAtUtc))],
+          ['Reviewed', esc(r.reviewedAtUtc ? dateTime(r.reviewedAtUtc) : '—')], ['Refunded', esc(r.processedAtUtc ? dateTime(r.processedAtUtc) : '—')],
+          ['External reference', esc(r.externalReference ?? '—')], ['Order', esc(shortId('OR', r.orderId))]])}
+        <div class="divider"></div><h3>Student's reason</h3><p>${esc(r.reason)}</p>
+        ${r.informationRequest ? `<div class="divider"></div><h3>${r.status === 'InformationRequested' ? 'Waiting on student' : 'Information requested'}</h3>
+          <p style="white-space:pre-wrap">${esc(r.informationRequest)}</p>` : ''}
+        <div class="divider"></div><div class="notice warning">Refunds are paid manually outside UR GURU. Approve first, transfer the money,
+          then record the bank/gateway reference. Recording the refund reverses the ledger and, for a full refund, ends the student's access.</div>`,
+      footer);
+    if (!layer) return;
+    // Reload the list first so the drawer re-opens with the refund's new status (not the cached row).
+    const after = async (msg: string) => { this.toast(msg); await this.loadList('refunds'); await this.openRefund(r.id, true).catch(() => undefined); };
+    this.wire(layer, '[data-refund=approve]', () => this.modal('Approve refund', 'CONFIRM DECISION', `
+      <p><strong>${esc(r.studentName)}</strong> · ${esc(money(r.amount))} requested</p>
+      ${this.field('live-amount', 'Approved amount (LKR)', this.input('live-amount', String(r.amount), 'number', `min="0.01" max="${r.amount}" step="0.01"`),
+        'Lower this for a partial refund.')}${this.reasonField()}`, 'Approve for processing', false, async form => {
+        const reason = LiveAdminService.reason(form);
+        if (!reason) return 'Enter a reason of 10–500 characters.';
+        const approvedAmount = Number(LiveAdminService.value(form, 'live-amount'));
+        if (!(approvedAmount > 0 && approvedAmount <= r.amount)) return `Amount must be between 0.01 and ${r.amount}.`;
+        await firstValueFrom(this.api.post(`/admin/refunds/${r.id}/decision`, { decision: 'Approve', reason, approvedAmount }));
+        await after('Refund approved. Record it once the money has been returned.');
+        return null;
+      }));
+    this.wire(layer, '[data-refund=info]', () => this.modal('Request more information', 'REFUNDS', `
+      <p><strong>${esc(r.studentName)}</strong> · ${esc(money(r.amount))}</p>
+      ${this.field('live-message', 'What do you need from the student? <span style="color:#be123c">*</span>', `<textarea class="textarea" id="live-message"
+        name="live-message" maxlength="400" placeholder="e.g. Please share the dates you could not attend."></textarea>`, 'Sent as a notification (10–400 characters). The student replies from their refunds page.')}`,
+      'Send request', false, async form => {
+        const message = LiveAdminService.value(form, 'live-message');
+        if (message.length < 10) return 'Enter at least 10 characters.';
+        await firstValueFrom(this.api.post(`/admin/refunds/${r.id}/request-information`, { message }));
+        await after('Information requested. The refund waits for the student.');
+        return null;
+      }));
+    this.wire(layer, '[data-refund=reject]', () => this.modal('Reject refund', 'CONFIRM DECISION',
+      `<p><strong>${esc(r.studentName)}</strong> · ${esc(money(r.amount))}</p>${this.reasonField('Shown to the student. 10–500 characters.')}`,
+      'Reject refund', true, async form => {
+        const reason = LiveAdminService.reason(form);
+        if (!reason) return 'Enter a reason of 10–500 characters.';
+        await firstValueFrom(this.api.post(`/admin/refunds/${r.id}/decision`, { decision: 'Reject', reason }));
+        await after('Refund rejected. The student has been notified.');
+        return null;
+      }));
+    this.wire(layer, '[data-refund=complete]', () => this.modal('Record completed refund', 'MANUAL REFUND', `
+      <p><strong>${esc(r.studentName)}</strong> · approved ${esc(money(r.amount))}</p>
+      ${this.field('live-ref', 'Bank / gateway reference <span style="color:#be123c">*</span>', this.input('live-ref', '', 'text', 'maxlength="200"'))}
+      <div class="row" style="gap:12px">
+        ${this.field('live-amount', 'Amount refunded (LKR)', this.input('live-amount', String(r.amount), 'number', `min="0.01" max="${r.amount}" step="0.01"`))}
+        ${this.field('live-when', 'Refunded on', this.input('live-when', localNow(), 'datetime-local'))}
+      </div>`, 'Record refund', false, async form => {
+        const ref = LiveAdminService.value(form, 'live-ref');
+        const amount = Number(LiveAdminService.value(form, 'live-amount'));
+        const when = LiveAdminService.value(form, 'live-when');
+        if (!ref) return 'Enter the bank or gateway reference.';
+        if (!(amount > 0 && amount <= r.amount)) return `Amount must be between 0.01 and ${r.amount}.`;
+        await firstValueFrom(this.api.post(`/admin/refunds/${r.id}/record-completion`,
+          { externalReference: ref, amount, refundedAtUtc: new Date(when || Date.now()).toISOString() }));
+        await after('Refund recorded.');
+        return null;
+      }));
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
