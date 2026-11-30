@@ -2294,6 +2294,40 @@ export class LiveAdminService {
       'Cancel session', true, `/admin/live-sessions/${s.id}/cancel`, 'Session cancelled and participants notified.', after));
   }
 
+  // ------------------------------------------------------------------ enrollments
+
+  private async openEnrollment(id: string) {
+    let e = this.loadedRow<EnrollmentRow>('enrollments', id, x => x.id);
+    if (!e) e = (await firstValueFrom(this.api.get<Paged<EnrollmentRow>>('/admin/enrollments?pageSize=100')).catch(() => null))?.items.find(x => x.id === id);
+    if (!e) { this.toast('Enrollment not found.', 'danger'); return; }
+    this.paintEnrollment(e);
+  }
+
+  private paintEnrollment(e: EnrollmentRow) {
+    const footer = e.status === 'OnHold' ? '<button class="btn btn-primary" data-enrol="release">Release hold</button>'
+      : e.status === 'Active' ? '<button class="btn btn-danger" data-enrol="hold">Put on hold</button>' : '';
+    const layer = this.drawer(`Enrollments · ${shortId('EN', e.id)}`, e.studentName, `${e.classTitle} · ${e.batchName}`,
+      opsPill(e.status, ENROLL_STATUS), `
+        ${e.onHoldAtUtc ? `<div class="notice warning"><strong>On hold since ${esc(dateTime(e.onHoldAtUtc))}.</strong> ${esc(e.holdReason ?? '')}</div><div class="divider"></div>` : ''}
+        <h3>Enrollment</h3>${this.grid([
+          ['Student', `${esc(e.studentName)} <small>${esc(e.studentCode)}</small>`], ['Class', `${esc(e.classTitle)} <small>${esc(e.classCode)}</small>`],
+          ['Batch', `${esc(e.batchName)} <small>${esc(e.batchStatus)}</small>`], ['Enrolled', esc(dateTime(e.enrolledAtUtc))],
+          ['Access from', esc(dateTime(e.accessStartsAtUtc))], ['Access until', esc(e.accessEndsAtUtc ? dateTime(e.accessEndsAtUtc) : 'End of batch')],
+          ['Amount paid', esc(e.amountPaid === null ? '—' : money(e.amountPaid))], ['Order', esc(e.orderId ? shortId('OR', e.orderId) : '—')]])}
+        <div class="divider"></div><div class="notice">A hold pauses live classes, materials and XACT papers for this enrollment
+          (for example during a payment dispute). Releasing it restores access; the student is notified both times.</div>`,
+      `<button class="btn" data-enrol="student">Open student</button>${footer}`);
+    if (!layer) return;
+    const after = async (r: EnrollmentRow) => { void this.loadList('enrollments'); this.paintEnrollment(r); };
+    const intro = `<p><strong>${esc(e.studentName)}</strong> · ${esc(e.classTitle)} · ${esc(e.batchName)}</p>`;
+    this.wire(layer, '[data-enrol=student]', () => void this.openStudentDetail(e.studentId));
+    this.wire(layer, '[data-enrol=hold]', () => this.reasonPost<EnrollmentRow>('Put enrollment on hold', 'CONFIRM DECISION',
+      `${intro}<div class="notice warning">The student loses access until the hold is released.</div>`, 'Put on hold', true,
+      `/admin/enrollments/${e.id}/hold`, 'Enrollment on hold.', after));
+    this.wire(layer, '[data-enrol=release]', () => this.reasonPost<EnrollmentRow>('Release hold', 'CONFIRM DECISION', intro,
+      'Release hold', false, `/admin/enrollments/${e.id}/release`, 'Access restored.', after));
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
