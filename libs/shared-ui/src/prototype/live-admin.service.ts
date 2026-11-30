@@ -2497,6 +2497,229 @@ export class LiveAdminService {
       });
   }
 
+  // ------------------------------------------------------------------ custom screens: roles, analytics, tutor messages
+
+  /** Replaces everything below the page head with live content (custom-layout screens). */
+  private customBody(key: string, description: string, html: string): HTMLElement | null {
+    const main = this.$('#content');
+    const head = main?.querySelector('.page-head');
+    if (!main || !head) return null;
+    main.setAttribute('data-live-page-key', key);
+    const desc = head.querySelector('p');
+    if (desc) desc.textContent = description;
+    while (head.nextElementSibling) head.nextElementSibling.remove();
+    const body = document.createElement('div');
+    body.dataset['liveBody'] = key;
+    body.innerHTML = html;
+    main.appendChild(body);
+    body.addEventListener('click', e => e.stopPropagation());
+    return body;
+  }
+
+  private headButton(label: string, attr: string, primary = true): HTMLButtonElement | null {
+    const head = this.$('#content .head-actions');
+    if (!head) return null;
+    head.querySelectorAll(`[data-live=${attr}]`).forEach(b => b.remove());
+    const b = document.createElement('button');
+    b.className = `btn ${primary ? 'btn-primary' : ''}`;
+    b.dataset['live'] = attr;
+    b.innerHTML = label;
+    head.appendChild(b);
+    return b;
+  }
+
+  private async renderRoles() {
+    const body = this.customBody('roles', 'Staff accounts and what each role can do · live data', '<p class="muted">Loading staff…</p>');
+    if (!body) return;
+    const add = this.headButton(`${ICON_PLUS} Invite staff`, 'add-staff');
+    add?.addEventListener('click', e => { e.stopPropagation(); this.staffModal(); });
+    let staff: StaffRow[]; let roles: { role: string; description: string; permissions: string[] }[];
+    try {
+      [staff, roles] = await Promise.all([
+        firstValueFrom(this.api.get<Paged<StaffRow>>('/admin/staff?pageSize=100')).then(p => p.items),
+        firstValueFrom(this.api.get<typeof roles>('/admin/roles'))]);
+    } catch (error) { body.innerHTML = `<div class="notice warning">${esc(this.message(error))}</div>`; return; }
+    if (!this.$('[data-live-body=roles]')) return;
+    body.innerHTML = `<section class="card pad"><h2>Staff accounts</h2><p>Admins and HR reviewers. Role changes sign the person out so new permissions apply immediately.</p>
+      <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Name</th><th>Roles</th><th>Status</th><th>Since</th><th>Action</th></tr></thead><tbody>
+      ${staff.map(s => `<tr><td><strong>${esc(s.fullName)}</strong><small>${esc(s.email)}${s.userId === this.userId ? ' · you' : ''}</small></td>
+        <td>${s.roles.map(r => `<span class="pill ${r === 'Admin' ? 'success' : ''}">${esc(r === 'HR' ? 'HR reviewer' : 'Administrator')}</span>`).join(' ')}</td>
+        <td>${pill(s.status)}</td><td>${esc(date(s.createdAtUtc))}</td>
+        <td><div class="row" style="gap:6px">${s.userId === this.userId ? '' : `<button class="btn btn-sm" data-staff-roles="${esc(s.userId)}">Change roles</button>
+          <button class="btn btn-sm ${s.status === 'Suspended' ? '' : 'btn-danger'}" data-staff-status="${esc(s.userId)}">${s.status === 'Suspended' ? 'Reactivate' : 'Suspend'}</button>`}</div></td></tr>`).join('')}
+      </tbody></table></div></section>
+      <section class="card pad" style="margin-top:18px"><h2>Role permissions</h2><p>Enforced by the API on every request.</p>
+      <div class="matrix"><table><thead><tr><th>Role</th><th>Can do</th></tr></thead><tbody>
+      ${roles.map(r => `<tr><td><strong>${esc(r.role === 'HR' ? 'HR reviewer' : 'Administrator')}</strong><small>${esc(r.description)}</small></td>
+        <td>${r.permissions.map(p => `<div>✓ ${esc(p)}</div>`).join('')}</td></tr>`).join('')}</tbody></table></div></section>`;
+    body.querySelectorAll<HTMLElement>('[data-staff-roles]').forEach(b => b.addEventListener('click', () => {
+      const s = staff.find(x => x.userId === b.dataset['staffRoles'])!;
+      this.modal('Change roles', 'ROLES & PERMISSIONS', `<p><strong>${esc(s.fullName)}</strong> · ${esc(s.email)}</p>
+        ${['Admin', 'HR'].map(r => `<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="live-role" value="${r}"
+          ${s.roles.includes(r) ? 'checked' : ''}> ${r === 'HR' ? 'HR reviewer (tutor interviews)' : 'Administrator (full access)'}</label>`).join('')}
+        ${this.reasonField()}`, 'Save roles', false, async form => {
+          const roles = [...form.querySelectorAll<HTMLInputElement>('input[name=live-role]:checked')].map(c => c.value);
+          const reason = LiveAdminService.reason(form);
+          if (!roles.length) return 'Choose at least one role (suspend the account to remove access).';
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          await firstValueFrom(this.api.put(`/admin/staff/${s.userId}/roles`, { roles, reason }));
+          this.toast('Roles updated. The staff member has been signed out.');
+          void this.renderRoles();
+          return null;
+        });
+    }));
+    body.querySelectorAll<HTMLElement>('[data-staff-status]').forEach(b => b.addEventListener('click', () => {
+      const s = staff.find(x => x.userId === b.dataset['staffStatus'])!;
+      this.statusModal(s.fullName, s.email, s.userId, s.status === 'Suspended' ? 'Active' : 'Suspended', 'staff member', () => this.renderRoles());
+    }));
+  }
+
+  private staffModal() {
+    this.modal('Invite staff member', 'ROLES & PERMISSIONS', `
+      ${this.field('live-name', 'Full name <span style="color:#be123c">*</span>', this.input('live-name', '', 'text', 'maxlength="200"'))}
+      ${this.field('live-email', 'Email <span style="color:#be123c">*</span>', this.input('live-email', '', 'email', 'maxlength="256"'))}
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="live-role" value="Admin"> Administrator (full access)</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="live-role" value="HR" checked> HR reviewer (tutor interviews)</label>
+      <small class="muted">An email invitation lets them set their own password.</small>`, 'Send invitation', false, async form => {
+        const roles = [...form.querySelectorAll<HTMLInputElement>('input[name=live-role]:checked')].map(c => c.value);
+        const fullName = LiveAdminService.value(form, 'live-name');
+        const email = LiveAdminService.value(form, 'live-email');
+        if (!fullName || !email) return 'Name and email are required.';
+        if (!roles.length) return 'Choose at least one role.';
+        await firstValueFrom(this.api.post('/admin/staff', { fullName, email, roles }));
+        this.toast('Invitation sent.');
+        void this.renderRoles();
+        return null;
+      });
+  }
+
+  private analyticsDays = 30;
+
+  private async renderAnalytics() {
+    const body = this.customBody('analytics', 'Platform performance from live data', '<p class="muted">Loading report…</p>');
+    if (!body) return;
+    const exportBtn = this.$<HTMLButtonElement>('#content [data-action=export-analytics]');
+    let report: Report;
+    try { report = await firstValueFrom(this.api.get<Report>(`/admin/reports/summary?days=${this.analyticsDays}`)); }
+    catch (error) { body.innerHTML = `<div class="notice warning">${esc(this.message(error))}</div>`; return; }
+    if (!this.$('[data-live-body=analytics]')) return;
+    const max = Math.max(1, ...report.daily.map(d => d.revenue));
+    const days = report.daily.length > 31 ? report.daily.filter((_, i) => i % Math.ceil(report.daily.length / 31) === 0) : report.daily;
+    const kpi = (label: string, value: string, foot: string, color: string) => `<div class="card kpi"><div class="kpi-top"><span class="label">${esc(label)}</span>
+      <div class="kpi-icon ${color}"></div></div><div class="number">${esc(value)}</div><div class="foot"><span>${esc(foot)}</span></div></div>`;
+    body.innerHTML = `<div class="row" style="gap:8px;margin:0 0 14px">${[7, 30, 90, 365].map(d =>
+        `<button class="btn btn-sm ${d === this.analyticsDays ? 'btn-primary' : ''}" data-days="${d}">Last ${d} days</button>`).join('')}</div>
+      <div class="kpis">${kpi('Net revenue', money(report.netRevenue), `${money(report.revenue)} paid · ${money(report.refundsPaid)} refunded`, 'green')}
+        ${kpi('New enrollments', String(report.newEnrollments), `${report.newStudents} new students`, 'violet')}
+        ${kpi('Sessions delivered', String(report.sessionsDelivered), `${report.sessionsCancelled} cancelled · ${report.attendanceRate}% attendance`, 'amber')}
+        ${kpi('Tutor payouts', money(report.payoutsProcessed), `${report.tutorsApproved} tutors approved`, '')}</div>
+      <div class="analytics-grid"><section class="card"><div class="section-head"><div><h2>Daily revenue</h2>
+        <p>Verified payments · ${esc(date(report.fromUtc))} – ${esc(date(report.toUtc))}</p></div></div>
+        <div class="chart-pad"><div class="chart-bars">${days.map(d => `<div class="chart-col" style="--bar-height:${(d.revenue / max * 100).toFixed(1)}%">
+          <div class="tip">${esc(money(d.revenue))} · ${esc(d.enrollments)} enrolments</div>
+          <div class="chart-bar" style="height:${(d.revenue / max * 100).toFixed(1)}%" title="${esc(d.date)}: ${esc(money(d.revenue))}"></div></div>`).join('')}</div></div></section>
+        <section class="card pad"><h2>Operations</h2>${this.grid([['Payments', esc(report.payments)], ['Free trials booked', esc(report.trialsBooked)],
+          ['Free trials completed', esc(report.trialsCompleted)], ['Support cases opened', esc(report.supportCasesOpened)],
+          ['Attendance rate', esc(report.attendanceRate + '%')], ['Refunds paid', esc(money(report.refundsPaid))]])}</section></div>
+      <section class="card pad" style="margin-top:18px"><h2>Top classes</h2>
+        ${report.topClasses.length ? `<div class="table-wrap"><table><thead><tr><th>Class</th><th>Tutor</th><th>Enrollments</th><th>Revenue</th></tr></thead><tbody>
+        ${report.topClasses.map(c => `<tr><td><strong>${esc(c.title)}</strong><small>${esc(c.classCode)}</small></td><td>${esc(c.tutorName)}</td>
+          <td>${esc(c.enrollments)}</td><td>${esc(money(c.revenue))}</td></tr>`).join('')}</tbody></table></div>`
+          : '<p class="muted">No enrollments or payments in this period.</p>'}</section>`;
+    body.querySelectorAll<HTMLElement>('[data-days]').forEach(b => b.addEventListener('click', () => {
+      this.analyticsDays = Number(b.dataset['days']);
+      void this.renderAnalytics();
+    }));
+    if (exportBtn) {
+      const fresh = exportBtn.cloneNode(true) as HTMLButtonElement; // drop the prototype's handler
+      exportBtn.replaceWith(fresh);
+      fresh.addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        const rows = [['Date', 'Revenue (LKR)', 'Enrollments', 'Sessions delivered'],
+          ...report.daily.map(d => [d.date, d.revenue, d.enrollments, d.sessionsDelivered]),
+          [], ['Summary', ''], ['Revenue', report.revenue], ['Refunds paid', report.refundsPaid], ['Net revenue', report.netRevenue],
+          ['New enrollments', report.newEnrollments], ['New students', report.newStudents], ['Sessions delivered', report.sessionsDelivered],
+          ['Attendance rate %', report.attendanceRate], ['Payouts processed', report.payoutsProcessed]];
+        const csv = rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v)).join(',')).join('\r\n');
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+        link.download = `ur-guru-report-${this.analyticsDays}d-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        this.toast('Report downloaded.');
+      });
+    }
+  }
+
+  private openThreadId: string | null = null;
+
+  private async renderTutorMessages() {
+    const body = this.customBody('tutor-messages', 'Conversations with tutors · live data', '<p class="muted">Loading conversations…</p>');
+    if (!body) return;
+    let threads: ThreadRow[]; let tutors: TutorRow[];
+    try {
+      [threads, tutors] = await Promise.all([
+        firstValueFrom(this.api.get<Paged<ThreadRow>>('/admin/tutor-messages?pageSize=100')).then(p => p.items),
+        firstValueFrom(this.api.get<Paged<TutorRow>>('/admin/tutors?pageSize=100&sort=name')).then(p => p.items)]);
+    } catch (error) { body.innerHTML = `<div class="notice warning">${esc(this.message(error))}</div>`; return; }
+    if (!this.$('[data-live-body=tutor-messages]')) return;
+    this.openThreadId ??= threads[0]?.tutorId ?? null;
+    body.innerHTML = `<div style="display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:18px;align-items:start">
+      <section class="card pad"><h2>Conversations</h2>
+        ${this.field('live-new-thread', 'Message a tutor', this.select('live-new-thread', [{ value: '', label: 'Choose a tutor…' },
+          ...tutors.map(t => ({ value: t.tutorId, label: `${t.fullName} · ${t.tutorCode}` }))]))}
+        <div data-threads style="margin-top:10px">${threads.length ? threads.map(t => `<button class="btn" data-thread="${esc(t.tutorId)}"
+          style="display:block;width:100%;text-align:left;margin-bottom:8px;${t.tutorId === this.openThreadId ? 'border-color:#4f46e5;background:#eef2ff' : ''}">
+          <strong>${esc(t.tutorName)}</strong> ${t.unread ? `<span class="pill warning">${esc(t.unread)} new</span>` : ''}
+          <small style="display:block" class="muted">${esc(t.lastFromAdmin ? 'You: ' : '')}${esc(t.lastMessage ?? '')}</small>
+          <small class="muted">${esc(t.lastAtUtc ? dateTime(t.lastAtUtc) : '')}</small></button>`).join('')
+          : '<p class="muted">No conversations yet.</p>'}</div></section>
+      <section class="card setting-group" data-thread-pane><p class="muted">Choose a conversation.</p></section></div>`;
+    body.querySelectorAll<HTMLElement>('[data-thread]').forEach(b => b.addEventListener('click', () => {
+      this.openThreadId = b.dataset['thread']!;
+      void this.renderTutorMessages();
+    }));
+    body.querySelector<HTMLSelectElement>('#live-new-thread')?.addEventListener('change', e => {
+      const v = (e.target as HTMLSelectElement).value;
+      if (v) { this.openThreadId = v; void this.renderTutorMessages(); }
+    });
+    if (this.openThreadId) void this.paintThread(this.openThreadId);
+  }
+
+  private async paintThread(tutorId: string) {
+    const pane = this.$<HTMLElement>('[data-thread-pane]');
+    if (!pane) return;
+    let thread: Thread;
+    try { thread = await firstValueFrom(this.api.get<Thread>(`/admin/tutor-messages/${tutorId}`)); }
+    catch (error) { pane.innerHTML = `<div class="notice warning">${esc(this.message(error))}</div>`; return; }
+    pane.innerHTML = `<h2>${esc(thread.tutorName)} <small class="muted">${esc(thread.tutorCode)}</small></h2>
+      <div role="log" aria-label="Conversation with tutor" style="max-height:420px;overflow:auto;margin:12px 0">
+      ${thread.messages.length ? thread.messages.map(m => `<div style="margin:8px 0;display:flex;justify-content:${m.fromAdmin ? 'flex-end' : 'flex-start'}">
+        <div style="max-width:78%;padding:10px 12px;border-radius:12px;background:${m.fromAdmin ? '#eef2ff' : '#f3f4f6'}">
+        <small class="muted">${esc(m.senderName)} · ${esc(dateTime(m.createdAtUtc))}${m.fromAdmin ? (m.readAtUtc ? ' · read' : ' · sent') : ''}</small>
+        <p style="margin:4px 0 0;white-space:pre-wrap">${esc(m.body)}</p></div></div>`).join('') : '<p>No messages yet. Start the conversation below.</p>'}</div>
+      <form data-live-reply novalidate><div class="field"><label for="tutor-reply">Message to tutor</label>
+        <textarea class="textarea" id="tutor-reply" maxlength="4000" required></textarea></div>
+        <div class="field-error" data-live-error aria-live="polite"></div>
+        <button class="btn btn-primary" type="submit">Send message</button></form>`;
+    const log = pane.querySelector('[role=log]');
+    if (log) log.scrollTop = log.scrollHeight;
+    const form = pane.querySelector<HTMLFormElement>('[data-live-reply]')!;
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); e.stopPropagation();
+      const text = form.querySelector<HTMLTextAreaElement>('#tutor-reply')!.value.trim();
+      const err = form.querySelector<HTMLElement>('[data-live-error]')!;
+      if (!text) { err.textContent = 'Write a message first.'; return; }
+      const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      btn.disabled = true;
+      try {
+        await firstValueFrom(this.api.post(`/admin/tutor-messages/${tutorId}`, { body: text }));
+        this.toast('Message sent. The tutor gets an in-app notification.');
+        void this.renderTutorMessages();
+      } catch (error) { err.textContent = this.message(error); btn.disabled = false; }
+    });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
