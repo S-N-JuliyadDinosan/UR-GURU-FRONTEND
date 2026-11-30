@@ -1671,6 +1671,78 @@ export class LiveAdminService {
       }));
   }
 
+  // ------------------------------------------------------------------ support & safety
+
+  private async openCase(id: string) {
+    this.overlay(`<section class="drawer" role="dialog" aria-modal="true"><div class="drawer-body"><p class="muted">Loading case…</p></div></section>`, 'drawer');
+    let c: CaseDetail;
+    try { c = await firstValueFrom(this.api.get<CaseDetail>(`/admin/support/cases/${id}`)); }
+    catch (error) { this.drawerError(error, 'Support & Safety'); return; }
+    const closed = c.status === 'Closed';
+    const footer = closed ? '<small class="muted">Closed cases cannot be reopened; open a new case instead.</small>' : [
+      c.assignedAdminId !== this.userId ? '<button class="btn" data-case="assign">Assign to me</button>' : '',
+      '<button class="btn" data-case="note">Add note</button>',
+      c.status !== 'Escalated' && c.status !== 'Resolved' ? '<button class="btn btn-danger" data-case="escalate">Escalate</button>' : '',
+      c.status !== 'Resolved' ? '<button class="btn btn-primary" data-case="resolve">Resolve</button>'
+        : '<button class="btn btn-primary" data-case="close">Close case</button>'].join('');
+    const layer = this.drawer(`Support & Safety · ${shortId('SC', c.id)}`, c.subject,
+      `${CASE_TYPE[c.caseType] ?? c.caseType} · ${c.priority} priority`, opsPill(c.status, CASE_STATUS), `
+        ${c.caseType === 'Safeguarding' ? '<div class="notice warning"><strong>Confidential safeguarding report.</strong> Opening this case is recorded in the audit log.</div><div class="divider"></div>' : ''}
+        <h3>Report</h3>${this.grid([
+          ['Reporter', esc(c.reporterName)], ['Reporter email', esc(c.reporterEmail ?? '—')],
+          ['Assigned', esc(c.assignedAdminId ? (c.assignedAdminId === this.userId ? 'You' : 'Another admin') : 'Unassigned')],
+          ['Opened', esc(dateTime(c.createdAtUtc))], ['Resolved', esc(c.resolvedAtUtc ? dateTime(c.resolvedAtUtc) : '—')]])}
+        <p style="margin-top:14px;white-space:pre-wrap">${esc(c.description)}</p>
+        <div class="divider"></div><h3>Case activity</h3><div class="timeline" style="margin-top:18px">${c.actions.slice().reverse().map(a => `
+          <div class="timeline-item"><strong>${esc(spaced(a.actionType))}</strong><small>${esc(dateTime(a.createdAtUtc))} · ${esc(a.actorName)}</small>
+          <p style="margin:5px 0 0">${esc(a.notes)}</p></div>`).join('')}</div>`, footer);
+    if (!layer) return;
+    const update = (title: string, extra: string, confirm: string, danger: boolean, body: (form: HTMLFormElement) => Record<string, unknown>,
+                    done: string) => this.modal(title, 'SUPPORT CASE', `<p><strong>${esc(c.subject)}</strong></p>${extra}
+        ${this.field('live-reason', 'Internal note <span style="color:#be123c">*</span>', `<textarea class="textarea" id="live-reason" name="live-reason"
+          maxlength="500" placeholder="What was done and why (10–500 characters)..."></textarea>`, 'Visible to admins only.')}`,
+      confirm, danger, async form => {
+        const notes = LiveAdminService.reason(form);
+        if (!notes) return 'Enter an internal note of 10–500 characters.';
+        await firstValueFrom(this.api.patch(`/admin/support/cases/${c.id}`, { notes, ...body(form) }));
+        this.toast(done);
+        void this.loadList('support');
+        await this.openCase(c.id);
+        return null;
+      });
+    this.wire(layer, '[data-case=assign]', () => update('Assign case to me', '', 'Assign to me', false,
+      () => ({ assignedAdminId: this.userId, status: c.status === 'Open' ? 'UnderReview' : null }), 'Case assigned to you.'));
+    this.wire(layer, '[data-case=note]', () => update('Add internal note', '', 'Add note', false, () => ({}), 'Note added.'));
+    this.wire(layer, '[data-case=escalate]', () => update('Escalate case',
+      this.field('live-priority', 'Priority', this.select('live-priority', [{ value: 'High', label: 'High' }, { value: 'Critical', label: 'Critical' }], 'Critical')),
+      'Escalate', true, form => ({ status: 'Escalated', priority: LiveAdminService.value(form, 'live-priority') }), 'Case escalated.'));
+    this.wire(layer, '[data-case=resolve]', () => update('Resolve case',
+      this.field('live-message', 'Message to the reporter (optional)', `<textarea class="textarea" id="live-message" name="live-message" maxlength="1000"
+        placeholder="e.g. We have reviewed your report and taken action."></textarea>`, 'Sent as an in-app notification.'),
+      'Resolve', false, form => ({ status: 'Resolved', reporterMessage: LiveAdminService.value(form, 'live-message') || null }), 'Case resolved.'));
+    this.wire(layer, '[data-case=close]', () => update('Close case', '', 'Close case', false, () => ({ status: 'Closed' }), 'Case closed.'));
+  }
+
+  private newCaseModal() {
+    this.modal('New support case', 'SUPPORT & SAFETY', `
+      ${this.field('live-type', 'Type', this.select('live-type', [{ value: 'HelpRequest', label: 'Help request' },
+        { value: 'Complaint', label: 'Complaint' }, { value: 'Safeguarding', label: 'Safeguarding (confidential)' }]))}
+      ${this.field('live-subject', 'Subject <span style="color:#be123c">*</span>', this.input('live-subject', '', 'text', 'maxlength="200"'))}
+      ${this.field('live-description', 'Description <span style="color:#be123c">*</span>', `<textarea class="textarea" id="live-description" name="live-description"
+        maxlength="4000" placeholder="What happened, who is involved, any references..."></textarea>`)}
+      <small class="muted">Recorded with you as the reporter, e.g. for issues raised by phone or email.</small>`,
+      'Create case', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        if (!v('live-subject') || !v('live-description')) return 'Subject and description are required.';
+        const created = await firstValueFrom(this.api.post<{ id: string }>('/support/cases',
+          { caseType: v('live-type'), subject: v('live-subject'), description: v('live-description') }));
+        this.toast('Case created.');
+        void this.loadList('support');
+        void this.openCase(created.id);
+        return null;
+      });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
