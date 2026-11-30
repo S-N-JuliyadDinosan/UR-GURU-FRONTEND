@@ -330,6 +330,299 @@ export class LiveAdminService {
     } catch { return []; }
   }
 
+  // ----------------------------------------------------------------------------------------------- generic list page
+
+  private page(key: string): ListPage {
+    return this.opsPages[key] ??
+      (key === 'teacher-applications' ? this.verificationPage : key === 'courses' ? this.coursesPage : this.pages[key]);
+  }
+
+  private readonly coursesPage: ListPage = {
+    endpoint: '/admin/classes', exportName: 'classes', addLabel: 'Add course', add: () => void this.courseModal(),
+    description: 'Subject catalog, curriculum and publishing reviews · live data',
+    searchPlaceholder: 'Search titles, IDs, tutors, subjects...',
+    statuses: [{ value: '', label: 'All statuses' }, { value: 'Draft', label: 'Draft · awaiting publication' },
+      { value: 'Published', label: 'Published' }, { value: 'Archived', label: 'Archived' }],
+    cards: (s: { total: number; draft: number; published: number; archived: number; needsAttention: number } | null) => [
+      ['Total classes', s?.total ?? '…', `${s?.archived ?? 0} archived`],
+      ['Awaiting publication', s?.draft ?? '…', `${s?.needsAttention ?? 0} drafts already have a batch`],
+      ['Published', s?.published ?? '…', 'Visible to students in search']],
+    row: (c: ClassRow) => `<tr><td><strong>${esc(c.title)}</strong><small>${esc(c.classCode)}</small></td>
+      <td>Grade ${esc(c.grade)} · ${esc(c.medium)} · ${esc(c.tutorName)}<small>${esc(c.subjects.join(', ') || 'No subject')} ·
+        ${esc(c.batches)} batches · ${esc(c.activeStudents)} active students</small></td>
+      <td>${classPill(c.status)}</td><td>${esc(date(c.updatedAtUtc))}</td><td>${viewButton('', c.classId)}</td></tr>`,
+    id: (c: ClassRow) => c.classId,
+    open: id => void this.openClass(id),
+  };
+
+  private openClassId: string | null = null;
+
+  private async openClass(classId: string) {
+    this.openClassId = classId;
+    this.overlay(`<section class="drawer" role="dialog" aria-modal="true"><div class="drawer-body"><p class="muted">Loading class…</p></div></section>`, 'drawer');
+    try { this.paintClass(await firstValueFrom(this.api.get<ClassDetail>(`/admin/classes/${classId}`))); }
+    catch (error) { this.drawerError(error, 'Subjects'); }
+  }
+
+  private paintClass(d: ClassDetail) {
+    const c = d.class;
+    const canPublish = c.status === 'Draft';
+    const action = c.status === 'Published'
+      ? '<button class="btn btn-danger" data-class-action="unpublish">Unpublish (hide)</button>'
+      : canPublish ? `<button class="btn btn-primary" data-class-action="publish" ${d.publishBlockers.length ? 'disabled' : ''}>Publish class</button>` : '';
+    const layer = this.overlay(`<section class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head"><div class="row space"><span class="eyebrow">Subjects · ${esc(c.classCode)}</span>
+        <button class="btn btn-ghost btn-icon" data-live-close aria-label="Close details">${ICON_CLOSE}</button></div>
+        <h2 id="drawer-title" style="margin-top:14px">${esc(c.title)}</h2>
+        <p>Grade ${esc(c.grade)} · ${esc(c.medium)} · ${esc(c.tutorName)}</p>
+        <div style="margin-top:12px">${classPill(c.status)}</div></div>
+      <div class="drawer-body">
+        ${d.changesRequested ? `<div class="notice warning"><strong>Changes requested ${esc(d.changesRequestedAtUtc ? dateTime(d.changesRequestedAtUtc) : '')}.</strong>
+          ${esc(d.changesRequested)}</div><div class="divider"></div>` : ''}
+        ${canPublish && d.publishBlockers.length ? `<div class="notice warning"><strong>Cannot publish yet.</strong> ${d.publishBlockers.map(esc).join(' ')}</div><div class="divider"></div>` : ''}
+        <h3>Record information</h3>
+        <dl class="detail-grid" style="margin:17px 0 0">
+          <div><dt>Reference ID</dt><dd>${esc(c.classCode)}</dd></div>
+          <div><dt>Subject</dt><dd>${esc(c.subjects.join(', ') || '—')}</dd></div>
+          <div><dt>Grade</dt><dd>${esc(c.grade)}</dd></div>
+          <div><dt>Medium</dt><dd>${esc(c.medium)}</dd></div>
+          <div><dt>Tutor</dt><dd>${esc(c.tutorName)} <small>${esc(c.tutorCode)}${c.tutorApproved ? '' : ' · not approved'}</small></dd></div>
+          <div><dt>Hourly rate</dt><dd>${d.hourlyRate === null ? 'No pricing policy' : esc(money(d.hourlyRate)) + ' / hour'}</dd></div>
+          <div><dt>Active students</dt><dd>${esc(c.activeStudents)}</dd></div>
+          <div><dt>Demo videos</dt><dd>${esc(d.demosApproved)} approved · ${esc(d.demosPending)} pending</dd></div>
+          <div><dt>Created</dt><dd>${esc(date(c.createdAtUtc))}</dd></div>
+          <div><dt>Last updated</dt><dd>${esc(date(c.updatedAtUtc))}</dd></div>
+        </dl>
+        ${d.description ? `<p style="margin-top:14px">${esc(d.description)}</p>` : ''}
+        <div class="divider"></div>
+        <h3>Batches &amp; fees</h3>
+        <div style="margin-top:10px">${c.status !== 'Archived' ? `<button class="btn btn-sm" data-class-action="add-batch">${ICON_PLUS} Add batch</button>` : ''}</div>
+        ${d.batchList.length ? `<div class="timeline" style="margin-top:14px">${d.batchList.map(b => `<div class="timeline-item">
+          <strong>${esc(b.batchName)}</strong> <small>${esc(b.status)} · ${esc(b.startsOn)} → ${esc(b.endsOn)}</small>
+          <p style="margin:5px 0 0">${esc(b.schedule.join(', ') || 'No weekly schedule')} · ${esc(b.occupiedSeats)}/${esc(b.capacity)} seats ·
+          ${esc(b.upcomingSessions)} upcoming live sessions</p>
+          <p style="margin:5px 0 0"><small>${esc(b.billableHours)} billable hours${b.calculatedFee === null ? '' : ' · fee ' + esc(money(b.calculatedFee))}</small></p>
+          <div class="row" style="gap:8px;margin-top:8px">${BATCH_ACTIONS[b.status]?.map(([target, label]) =>
+            `<button class="btn btn-sm" data-batch-status="${esc(target)}" data-batch-id="${esc(b.batchId)}" data-batch-name="${esc(b.batchName)}">${esc(label)}</button>`).join('') ?? ''}
+            ${b.status === 'Scheduled' || b.status === 'Ongoing' ? `<button class="btn btn-sm" data-batch-session="${esc(b.batchId)}" data-batch-name="${esc(b.batchName)}">Schedule live session</button>` : ''}</div></div>`).join('')}</div>`
+          : '<p class="muted">No batches yet.</p>'}
+        <div class="divider"></div>
+        <h3>Decision history</h3><div class="timeline" style="margin-top:18px">${timeline(d.history)}</div>
+      </div>
+      <div class="drawer-footer" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        ${c.status !== 'Archived' ? '<button class="btn" data-class-action="changes">Request changes</button>' : ''}
+        ${action || '<small class="muted">No publishing action for archived classes.</small>'}</div></section>`, 'drawer');
+    if (!layer) return;
+    const publish = (published: boolean) => this.modal(published ? 'Publish class' : 'Unpublish class', 'CONFIRM DECISION',
+      `<p><strong>${esc(c.title)}</strong> · ${esc(c.classCode)}</p>
+       <div class="notice warning">${published ? 'The class becomes visible to students in search and can take enrollments.'
+         : 'The class is hidden from search and new enrollments. Students already enrolled keep their access.'}</div>${this.reasonField()}`,
+      'Confirm decision', !published, async form => {
+        const reason = LiveAdminService.reason(form);
+        if (!reason) return 'Enter a reason of 10–500 characters.';
+        await firstValueFrom(this.api.patch(`/admin/classes/${c.classId}/publication`, { published, reason }));
+        this.toast(published ? 'Class published.' : 'Class hidden from students.');
+        if (this.openClassId === c.classId) await this.openClass(c.classId);
+        void this.loadList('courses');
+        return null;
+      });
+    layer.querySelectorAll<HTMLElement>('[data-batch-status]').forEach(btn => btn.addEventListener('click', () => {
+      const target = btn.dataset['batchStatus']!;
+      const name = btn.dataset['batchName']!;
+      const completing = target === 'Completed';
+      this.modal(`${BATCH_LABEL[target]} · ${name}`, 'BATCH STATUS', `<p><strong>${esc(c.title)}</strong> · ${esc(name)}</p>
+        <div class="notice warning">${completing
+          ? 'Completing ends the batch: remaining future live sessions are cancelled and the tutor’s earnings become eligible for payout. This cannot be undone.'
+          : target === 'Scheduled' ? 'The batch becomes visible for enrolment once the class is published.'
+            : 'Marks the batch as running now (normally automatic on its start date).'}</div>${this.reasonField()}`,
+        'Confirm', completing, async form => {
+          const reason = LiveAdminService.reason(form);
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          const r = await firstValueFrom(this.api.patch<{ status: string; cancelledFutureSessions: number; earningsMadeEligible: number }>(
+            `/admin/batches/${btn.dataset['batchId']}/status`, { status: target, reason }));
+          this.toast(completing ? `Batch completed · ${r.earningsMadeEligible} earnings now payable · ${r.cancelledFutureSessions} future sessions cancelled.`
+            : `Batch is now ${r.status.toLowerCase()}.`);
+          await this.openClass(c.classId);
+          void this.loadList('courses');
+          return null;
+        });
+    }));
+    this.wire(layer, '[data-class-action=add-batch]', () => this.batchModal(c.classId, c.title));
+    layer.querySelectorAll<HTMLElement>('[data-batch-session]').forEach(btn => btn.addEventListener('click', () =>
+      this.sessionModal(c.classId, btn.dataset['batchSession']!, btn.dataset['batchName']!, c.tutorName)));
+    this.wire(layer, '[data-class-action=changes]', () => this.modal('Request changes', 'COURSE REVIEW', `<p><strong>${esc(c.title)}</strong> · ${esc(c.tutorName)}</p>
+      ${this.field('live-reason', 'What should the tutor change? <span style="color:#be123c">*</span>', `<textarea class="textarea" id="live-reason" name="live-reason"
+        maxlength="1000" placeholder="e.g. Add a full syllabus outline and the exam paper pattern to the description."></textarea>`,
+        'Sent to the tutor (10–1000 characters). Cleared automatically when the course is published.')}`, 'Send to tutor', false, async form => {
+        const reason = LiveAdminService.value(form, 'live-reason');
+        if (reason.length < 10) return 'Enter at least 10 characters.';
+        await firstValueFrom(this.api.post(`/admin/classes/${c.classId}/request-changes`, { reason }));
+        this.toast('Feedback sent to the tutor.');
+        await this.openClass(c.classId);
+        return null;
+      }));
+    this.wire(layer, '[data-class-action=publish]', () => publish(true));
+    this.wire(layer, '[data-class-action=unpublish]', () => publish(false));
+  }
+
+  private state(key: string): ListState {
+    return this.lists[key] ??= { page: 1, pageSize: 10, search: '', status: '', sort: 'name', data: null, stats: null, error: '' };
+  }
+
+  private renderListPage(key: string) {
+    const page = this.page(key);
+    const state = this.state(key);
+    const main = this.$('#content');
+    if (!main) return;
+    const head = main.querySelector('.head-actions');
+    if (head && page.addLabel && page.add && !head.querySelector('[data-live=add]')) {
+      const add = document.createElement('button');
+      add.className = 'btn btn-primary';
+      add.dataset['live'] = 'add';
+      add.innerHTML = `${ICON_PLUS} ${esc(page.addLabel)}`;
+      head.appendChild(add);
+      add.addEventListener('click', e => { e.stopPropagation(); page.add!(); });
+    }
+    head?.querySelector<HTMLElement>('[data-action=export-current]')?.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation(); void this.exportList(key);
+    });
+    const desc = main.querySelector('.page-head p');
+    if (desc) desc.textContent = page.description;
+    main.setAttribute('data-live-page-key', key);
+
+    const search = main.querySelector<HTMLInputElement>('#record-search');
+    if (search) {
+      search.value = state.search;
+      search.placeholder = page.searchPlaceholder;
+      search.addEventListener('input', () => {
+        clearTimeout(this.searchTimer);
+        this.searchTimer = setTimeout(() => { state.search = search.value.trim(); state.page = 1; void this.loadList(key); }, 300);
+      });
+      search.addEventListener('click', e => e.stopPropagation());
+    }
+    const filter = main.querySelector<HTMLSelectElement>('#status-filter');
+    if (filter) {
+      filter.innerHTML = page.statuses.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+      filter.value = state.status;
+      filter.removeAttribute('data-ux');
+      filter.addEventListener('change', e => { e.stopPropagation(); state.status = filter.value; state.page = 1; void this.loadList(key); });
+    }
+    const sort = main.querySelector<HTMLButtonElement>('[data-action=sort-toggle]');
+    if (sort && page.sortable === false) sort.style.display = 'none'; // newest-first lists: no A–Z
+    else if (sort) {
+      const label = () => { sort.innerHTML = `${sort.querySelector('svg')?.outerHTML ?? ''} ${state.sort === 'name' ? 'A–Z' : 'Z–A'}`; };
+      label();
+      sort.addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        state.sort = state.sort === 'name' ? '-name' : 'name';
+        label();
+        void this.loadList(key);
+      });
+    }
+    this.paintList(key);
+    void this.loadList(key);
+  }
+
+  private query(state: ListState, paging: boolean) {
+    const q = new URLSearchParams({ sort: state.sort });
+    if (paging) { q.set('page', String(state.page)); q.set('pageSize', String(state.pageSize)); }
+    if (state.search) q.set('search', state.search);
+    if (state.status) q.set('status', state.status);
+    return q;
+  }
+
+  private async loadList(key: string) {
+    const page = this.page(key);
+    const state = this.state(key);
+    try {
+      const [data, stats] = await Promise.all([
+        firstValueFrom(this.api.get<Paged<unknown>>(`${page.endpoint}?${this.query(state, true)}`)),
+        firstValueFrom(this.api.get<unknown>(`${page.endpoint}/stats`)),
+      ]);
+      state.data = data;
+      state.stats = stats;
+      state.error = '';
+    } catch (error) {
+      state.error = this.message(error);
+      if (!this.signedIn) { this.navigate('AD-LOGIN'); return; }
+    }
+    // Only repaint if the user is still on this page (they may have navigated away while loading).
+    if (this.$(`#content[data-live-page-key="${key}"]`)) this.paintList(key);
+  }
+
+  private paintList(key: string) {
+    const page = this.page(key);
+    const { data, stats, error } = this.state(key);
+    const main = this.$('#content');
+    if (!main) return;
+    const cards = page.cards(stats);
+    main.querySelectorAll('.metric-row .mini-metric').forEach((card, i) => {
+      if (cards[i]) card.innerHTML = `<span class="label">${esc(cards[i][0])}</span><b>${esc(cards[i][1])}</b><span class="hint">${esc(cards[i][2])}</span>`;
+    });
+    const table = main.querySelector('#table-content');
+    if (!table) return;
+    if (error) { table.innerHTML = `<div class="notice warning" style="margin:16px">${esc(error)}</div>`; return; }
+    if (!data) { table.innerHTML = `<p class="muted" style="padding:24px">Loading…</p>`; return; }
+    const from = data.totalCount === 0 ? 0 : (data.page - 1) * data.pageSize + 1;
+    const to = Math.min(data.page * data.pageSize, data.totalCount);
+    const pages = Math.max(1, data.totalPages);
+    const pageButtons = Array.from({ length: Math.min(pages, 7) }, (_, i) => {
+      const n = pages <= 7 ? i + 1 : Math.min(Math.max(1, data.page - 3), pages - 6) + i;
+      return `<button class="btn btn-sm ${n === data.page ? 'active' : ''}" data-live-page="${n}">${n}</button>`;
+    }).join('');
+    table.innerHTML = `<div class="table-wrap"><table><thead><tr><th scope="col">Record / ID</th><th scope="col">Details</th>
+      <th scope="col">Status</th><th scope="col">Updated</th><th scope="col">Action</th></tr></thead>
+      <tbody>${data.items.map(page.row).join('') || `<tr><td colspan="5"><p class="muted" style="padding:12px 0">No records match these filters.</p></td></tr>`}</tbody></table></div>
+      <div class="table-footer"><small>Showing ${from}–${to} of ${data.totalCount} records</small><div class="pagination">
+      <button class="btn btn-sm" data-live-page="${data.page - 1}" ${data.page <= 1 ? 'disabled' : ''} aria-label="Previous page">‹</button>
+      ${pageButtons}
+      <button class="btn btn-sm" data-live-page="${data.page + 1}" ${data.page >= pages ? 'disabled' : ''} aria-label="Next page">›</button></div></div>`;
+    table.querySelectorAll<HTMLElement>('[data-live-open]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); page.open(b.dataset['liveOpen']!);
+    }));
+    table.querySelectorAll<HTMLButtonElement>('[data-live-page]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (b.disabled) return;
+      this.state(key).page = Number(b.dataset['livePage']);
+      void this.loadList(key);
+    }));
+  }
+
+  /** Builds a CSV from every matching record (all pages) for lists without a server-side export. */
+  private async clientCsv(key: string, page: ListPage): Promise<Blob> {
+    const q = this.query(this.state(key), false);
+    q.set('pageSize', '100');
+    const items: unknown[] = [];
+    for (let n = 1; n <= 100; n++) {
+      q.set('page', String(n));
+      const chunk = await firstValueFrom(this.api.get<Paged<unknown>>(`${page.endpoint}?${q}`));
+      items.push(...chunk.items);
+      if (n >= chunk.totalPages) break;
+    }
+    const cell = (v: unknown) => {
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // neutralise spreadsheet formulas
+      return /[",\n']/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [page.csv!.headers.map(cell).join(','), ...items.map(i => page.csv!.row(i).map(cell).join(','))];
+    return new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  }
+
+  private async exportList(key: string) {
+    const page = this.page(key);
+    try {
+      const blob = page.csv ? await this.clientCsv(key, page)
+        : await firstValueFrom(this.http.get(`${this.apiBase}${page.endpoint}/export.csv?${this.query(this.state(key), false)}`,
+          { responseType: 'blob' }));
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `ur-guru-${page.exportName}-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      this.toast('Export downloaded.');
+    } catch (error) { this.toast(this.message(error), 'danger'); }
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
