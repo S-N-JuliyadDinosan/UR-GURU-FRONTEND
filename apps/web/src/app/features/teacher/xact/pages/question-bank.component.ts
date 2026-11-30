@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, output } from '@angular/core';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { TeacherQuestionBank } from '../../xact-question-bank.service';
 import { BankFilter } from '../../xact-question-bank.model';
@@ -13,6 +13,7 @@ import { renderEquation } from '@ur/integrations/math/math';
   styleUrl: './question-bank.component.css',
 })
 export class QuestionBankComponent {
+  readonly preparePaper = output<TeacherQuestionBank>();
   readonly bank = inject(TeacherQuestionBank);
   readonly application = inject(TeacherApplication);
   readonly papers = computed(

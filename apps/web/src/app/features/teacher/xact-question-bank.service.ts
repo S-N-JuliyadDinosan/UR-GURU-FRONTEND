@@ -45,6 +45,14 @@ export class TeacherQuestionBank {
   private contextData = signal<BankContext | null>(null);
   private pageData = signal<BankPage | null>(null);
   private selectionData = signal<readonly QuestionReference[]>([]);
+  private contentData = signal<readonly BankQuestion[]>([]);
+  readonly selectedContent = computed(() =>
+    this.current()
+      ? this.contentData().filter((q) =>
+          this.selection().some((r) => r.canonicalId === q.canonicalId),
+        )
+      : [],
+  );
   private previewData = signal<BankQuestion | null>(null);
   readonly context = computed(() => (this.current() ? this.contextData() : null));
   readonly page = computed(() => (this.current() ? this.pageData() : null));
@@ -114,6 +122,7 @@ export class TeacherQuestionBank {
     this.pageData.set(null);
     this.previewData.set(null);
     this.selectionData.set([]);
+    this.contentData.set([]);
     this.filter.set(emptyBankFilter());
     this.pendingFilter.set(null);
     this.message.set('');
@@ -182,6 +191,7 @@ export class TeacherQuestionBank {
     this.pendingFilter.set(null);
     if (next && discard) {
       this.selectionData.set([]);
+      this.contentData.set([]);
       this.apply(next);
     }
   }
@@ -243,6 +253,7 @@ export class TeacherQuestionBank {
         this.pageData.set(null);
         this.previewData.set(null);
         this.selectionData.set([]);
+        this.contentData.set([]);
         this.contextData.set(null);
         this.message.set('Catalogue response unavailable. Retry the read.');
       }
@@ -287,9 +298,11 @@ export class TeacherQuestionBank {
       return;
     }
     this.selectionData.set([...this.selection(), questionReference(q)]);
+    this.contentData.set([...this.selectedContent(), q]);
   }
   remove(id: string): void {
     this.selectionData.set(this.selection().filter((q) => q.canonicalId !== id));
+    this.contentData.set(this.contentData().filter((q) => q.canonicalId !== id));
   }
   selected(id: string): boolean {
     return this.selection().some((q) => q.canonicalId === id);

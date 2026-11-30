@@ -132,6 +132,7 @@
       <h3 id="selected-heading">
         {{ 'Selected references' | tutorText }} ({{ bank.selection().length }})
       </h3>
+      <button type="button" (click)="preparePaper.emit(bank)" [disabled]="!bank.selection().length">{{ 'Use selection in paper' | tutorText }}</button>
       <p>
         {{
           'Temporary references only. Revalidation is required before paper creation.' | tutorText
