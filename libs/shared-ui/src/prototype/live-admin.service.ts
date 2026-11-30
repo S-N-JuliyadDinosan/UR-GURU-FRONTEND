@@ -2257,6 +2257,43 @@ export class LiveAdminService {
     } catch { /* keep the prototype value */ }
   }
 
+  // ------------------------------------------------------------------ live classes
+
+  private async openSession(id: string) {
+    let s = this.loadedRow<SessionRow>('live-classes', id, x => x.id);
+    if (!s) s = (await firstValueFrom(this.api.get<Paged<SessionRow>>('/admin/live-sessions?pageSize=100')).catch(() => null))?.items.find(x => x.id === id);
+    if (!s) { this.toast('Session not found.', 'danger'); return; }
+    this.paintSession(s);
+  }
+
+  private paintSession(s: SessionRow) {
+    const footer = [
+      s.flaggedAtUtc ? '<button class="btn" data-session="clear">Clear flag</button>' : '<button class="btn" data-session="flag">Flag for review</button>',
+      s.status === 'Scheduled' ? '<button class="btn btn-danger" data-session="cancel">Cancel session</button>' : ''].join('');
+    const layer = this.drawer(`Live Classes · ${shortId('LS', s.id)}`, s.title, `${s.classTitle} · ${s.batchName}`,
+      opsPill(s.status, SESSION_STATUS) + (s.flaggedAtUtc ? ' <span class="pill danger">Flagged</span>' : ''), `
+        ${s.flaggedAtUtc ? `<div class="notice warning"><strong>Flagged ${esc(dateTime(s.flaggedAtUtc))}.</strong> ${esc(s.flagReason ?? '')}</div><div class="divider"></div>` : ''}
+        ${s.cancellationReason ? `<div class="notice warning"><strong>Cancelled.</strong> ${esc(s.cancellationReason)}</div><div class="divider"></div>` : ''}
+        <h3>Session</h3>${this.grid([
+          ['Class', `${esc(s.classTitle)} <small>${esc(s.classCode)}</small>`], ['Batch', esc(s.batchName)], ['Tutor', esc(s.tutorName)],
+          ['Scheduled', `${esc(dateTime(s.scheduledStartAtUtc))} – ${esc(new Date(s.scheduledEndAtUtc).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}`],
+          ['Started', esc(s.actualStartAtUtc ? dateTime(s.actualStartAtUtc) : '—')], ['Ended', esc(s.actualEndAtUtc ? dateTime(s.actualEndAtUtc) : '—')],
+          ['Attendance', `${esc(s.attendees)} of ${esc(s.enrolledStudents)} enrolled`], ['Free trial bookings', esc(s.trialBookings)]])}
+        <div class="divider"></div><div class="notice">Cancelling notifies enrolled students, the tutor and any free-trial students.
+          Flags are internal review markers and do not change the session.</div>`,
+      footer || '<small class="muted">No actions for this session.</small>');
+    if (!layer) return;
+    const after = async (r: SessionRow) => { void this.loadList('live-classes'); this.paintSession(r); };
+    const intro = `<p><strong>${esc(s.title)}</strong> · ${esc(dateTime(s.scheduledStartAtUtc))}</p>`;
+    this.wire(layer, '[data-session=flag]', () => this.reasonPost<SessionRow>('Flag session for review', 'LIVE CLASSES', intro,
+      'Flag session', false, `/admin/live-sessions/${s.id}/flag`, 'Session flagged.', after));
+    this.wire(layer, '[data-session=clear]', () => this.reasonPost<SessionRow>('Clear review flag', 'LIVE CLASSES', intro,
+      'Clear flag', false, `/admin/live-sessions/${s.id}/clear-flag`, 'Flag cleared.', after));
+    this.wire(layer, '[data-session=cancel]', () => this.reasonPost<SessionRow>('Cancel live session', 'CONFIRM DECISION',
+      `${intro}<div class="notice warning">Students and the tutor are notified with your reason. This cannot be undone.</div>`,
+      'Cancel session', true, `/admin/live-sessions/${s.id}/cancel`, 'Session cancelled and participants notified.', after));
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
