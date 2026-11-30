@@ -2720,6 +2720,78 @@ export class LiveAdminService {
     });
   }
 
+  // =============================================================================================== C: extra actions on existing screens
+
+  private openGuardian(id: string) {
+    const g = this.loadedRow<GuardianRow>('guardians', id, x => x.id);
+    if (!g) return;
+    const layer = this.drawer('Guardians', g.fullName, `${g.relationship} of ${g.studentName}`,
+      opsPill(g.consentStatus, CONSENT_STATUS) + (g.suspendedAtUtc ? ' <span class="pill danger">Suspended</span>' : ''), `
+        ${g.suspendedAtUtc ? `<div class="notice warning"><strong>Suspended ${esc(dateTime(g.suspendedAtUtc))}.</strong> ${esc(g.suspensionReason ?? '')}
+          Do not contact this guardian.</div><div class="divider"></div>` : ''}
+        ${this.grid([['Student', `${esc(g.studentName)} <small>${esc(g.studentCode)}</small>`], ['Relationship', esc(g.relationship)],
+          ['Phone', esc(g.phone ?? '—')], ['Email', esc(g.email ?? '—')], ['Primary contact', g.isPrimary ? 'Yes' : 'No'],
+          ['Verified', g.verified ? 'Yes' : 'No'], ['Added', esc(dateTime(g.createdAtUtc))]])}
+        <div class="divider"></div><div class="notice">Edit contact details and consent from the student record.</div>`,
+      `<button class="btn" data-guardian="student">Open student</button>${g.suspendedAtUtc
+        ? '<button class="btn btn-primary" data-guardian="reactivate">Reactivate contact</button>'
+        : '<button class="btn btn-danger" data-guardian="suspend">Suspend contact</button>'}`);
+    if (!layer) return;
+    const after = async () => { await this.loadList('guardians'); this.openGuardian(g.id); };
+    this.wire(layer, '[data-guardian=student]', () => void this.openStudentDetail(g.studentId));
+    this.wire(layer, '[data-guardian=suspend]', () => this.reasonPost('Suspend guardian contact', 'CONFIRM DECISION',
+      `<p><strong>${esc(g.fullName)}</strong> · ${esc(g.studentName)}</p><div class="notice warning">Use this when a contact must not be reached
+        (for example a safeguarding concern). The record is kept for audit.</div>`, 'Suspend contact', true,
+      `/admin/guardians/${g.id}/suspend`, 'Guardian contact suspended.', after));
+    this.wire(layer, '[data-guardian=reactivate]', () => this.reasonPost('Reactivate guardian contact', 'CONFIRM DECISION',
+      `<p><strong>${esc(g.fullName)}</strong></p>`, 'Reactivate', false, `/admin/guardians/${g.id}/reactivate`, 'Guardian contact reactivated.', after));
+  }
+
+  private closeTutorModal(d: TutorDetail) {
+    this.reasonPost('Close tutor account', 'PERMANENT ACTION', `<p><strong>${esc(d.tutor.fullName)}</strong> · ${esc(d.tutor.tutorCode)}</p>
+      <div class="notice warning">Closing is permanent: the tutor is signed out and cannot sign in again, the profile is hidden, all classes are
+        archived and draft/scheduled batches without students are cancelled. Batches with enrolled students must be completed or cancelled first.
+        Use <strong>Suspend</strong> for a temporary block.</div>`, 'Close account', true, `/admin/tutors/${d.tutor.tutorId}/close`,
+      'Tutor account closed.', async () => { await this.refreshTutor(); void this.loadList('teachers'); });
+  }
+
+  private async renderPlatformSettings(main: HTMLElement) {
+    let s: { trialAllowance: number; defaultLanguage: string; maintenanceNotice: string | null; updatedAtUtc: string | null };
+    try { s = await firstValueFrom(this.api.get<typeof s>('/admin/settings')); } catch { return; }
+    main.querySelector('[data-live=platform-settings]')?.remove();
+    const anchor = main.querySelector('#settings-form')?.closest('.setting-group');
+    if (!anchor) return;
+    const section = document.createElement('section');
+    section.className = 'card setting-group';
+    section.dataset['live'] = 'platform-settings';
+    section.style.marginTop = '18px';
+    section.innerHTML = `<h2>Platform settings</h2><p>Free-trial allowance, default language for new pages and a maintenance banner.</p>
+      <form novalidate>
+        <div class="form-row">
+          ${this.field('live-trials', 'Free trials per student', this.input('live-trials', String(s.trialAllowance), 'number', 'min="0" max="5" step="1"'), '0 turns free trials off.')}
+          ${this.field('live-language', 'Default language', this.select('live-language', ['English', 'Tamil', 'Sinhala'].map(l => ({ value: l, label: l })), s.defaultLanguage))}
+        </div>
+        ${this.field('live-notice', 'Maintenance notice', `<textarea class="textarea" id="live-notice" name="live-notice" maxlength="500"
+          placeholder="Leave empty for no banner">${esc(s.maintenanceNotice ?? '')}</textarea>`, 'Shown to all users via GET /api/v1/platform/notice.')}
+        <p class="muted"><small>${s.updatedAtUtc ? `Last changed ${esc(dateTime(s.updatedAtUtc))}.` : 'Using defaults.'}</small></p>
+        <div class="field-error" data-live-error aria-live="polite"></div>
+        <button class="btn btn-primary" type="submit">Save platform settings</button></form>`;
+    anchor.insertAdjacentElement('afterend', section);
+    const form = section.querySelector('form')!;
+    section.addEventListener('click', e => e.stopPropagation());
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); e.stopPropagation();
+      const err = form.querySelector<HTMLElement>('[data-live-error]')!;
+      const trialAllowance = Number(LiveAdminService.value(form, 'live-trials'));
+      if (!(trialAllowance >= 0 && trialAllowance <= 5) || !Number.isInteger(trialAllowance)) { err.textContent = 'Free trials must be a whole number 0–5.'; return; }
+      try {
+        await firstValueFrom(this.api.put('/admin/settings', { trialAllowance, defaultLanguage: LiveAdminService.value(form, 'live-language'),
+          maintenanceNotice: LiveAdminService.value(form, 'live-notice') || null, updatedAtUtc: null }));
+        this.toast('Platform settings saved.');
+        void this.renderPlatformSettings(main);
+      } catch (error) { err.textContent = this.message(error); }
+    });
+  }
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
