@@ -1,3 +1,5 @@
+@use './teacher-premium';
+
 /* UR GURU — Global styles
  *
  * Strategy:
@@ -73,11 +75,227 @@
   box-shadow: none;
 }
 
-/* Portal accent overrides */
+/* Student prototype theme */
 :root {
-  --portal-accent: #116b60;
   --dev3-ink: #0b1b45;
   --dev3-blue: #064dbd;
   --dev3-gradient: linear-gradient(110deg, #153bcc, #0765e5 66%, #007dbb);
   --dev3-action-gradient: linear-gradient(110deg, #1643d7, #005ab8);
+}
+:root {
+  --portal-accent: #116b60;
+}
+
+.access-screen {
+  min-height: 100dvh;
+  background:
+    url('/branding/ur-guru-top-wave.svg') right top / min(100%, 600px) auto no-repeat,
+    url('/branding/ur-guru-soft-wave.svg') center bottom / 100% min(18vw, 120px) no-repeat,
+    linear-gradient(150deg, #f8fbfd, #eef6ff);
+  color: #07173f;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.access-primary {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 17px;
+  border: 1px solid #0874ed;
+  border-radius: 12px;
+  background: linear-gradient(105deg, #0798d6, #0874ed 47%, #0733d8);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+}
+
+.access-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.access-screen :is(a, button, input):focus-visible {
+  outline: 3px solid #75baff;
+  outline-offset: 2px;
+}
+
+.tutor-workspace {
+  --portal-accent: #0d47ff;
+
+  .shell {
+    grid-template-columns: 218px minmax(0, 1fr);
+    background: #f3f9ff;
+    color: #07173f;
+  }
+
+  .sidebar {
+    padding: 22px 14px;
+    background: #111c40;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+  }
+
+  .portal-brand-logo {
+    flex: 0 0 auto;
+    border-radius: 10px;
+    background: #fff;
+    object-fit: contain;
+  }
+
+  .sidebar > p {
+    margin: 6px 0 0;
+    color: #bbd6ff;
+    font-size: 13px;
+  }
+
+  .nav a {
+    color: #dfeaff;
+  }
+
+  .nav a.active,
+  .nav a:hover {
+    background: #214b99;
+    color: #fff;
+  }
+
+  .content {
+    padding: clamp(16px, 3vw, 30px);
+  }
+
+  .topbar {
+    padding-bottom: 14px;
+    border-bottom: 1px solid #d9e7f7;
+    margin-bottom: 14px;
+  }
+
+  .topbar .actions {
+    align-items: center;
+    margin: 0;
+  }
+
+  .topbar .eyebrow {
+    color: #0733d8;
+  }
+
+  .btn.secondary {
+    border: 1px solid #b7d3f5;
+    background: #fff;
+    color: #0733d8;
+  }
+
+  .notice {
+    border: 1px solid #c4defa;
+    border-radius: 12px;
+    background: #eaf4ff;
+    color: #24456d;
+    font-size: 13px;
+  }
+
+  :focus-visible {
+    outline-color: #75baff;
+  }
+}
+
+@media (max-width: 760px) {
+  .tutor-workspace .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tutor-workspace .sidebar {
+    min-width: 0;
+  }
+}
+
+.tutor-workspace .shell {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.tutor-workspace .sidebar {
+  min-height: 0;
+  overflow-y: auto;
+}
+.tutor-workspace .content {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  margin-block: 0;
+}
+@media (max-width: 760px) {
+  .tutor-workspace .shell {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+
+a.tutor-back-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid #dfe6f0;
+  border-radius: 13px;
+  background: #f4f7fb;
+  color: #101d38;
+  vertical-align: middle;
+}
+
+a.tutor-back-icon::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: translateX(2px) rotate(45deg);
+}
+
+a.tutor-back-icon:hover {
+  background: #dceaff;
+}
+a.tutor-back-icon:focus-visible {
+  outline: 3px solid #1548ab;
+  outline-offset: 2px;
+}
+/* Keep translated text and upload controls usable across narrow tutor layouts. */
+.tutor-workspace :is(h1, h2, h3, button, .notice) {
+  overflow-wrap: anywhere;
+}
+.tutor-workspace .content {
+  min-width: 0;
+}
+.tutor-workspace .topbar .actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tutor-workspace button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.tutor-workspace :is(button, input, select, textarea) {
+  max-width: 100%;
+}
+@media (max-width: 540px) {
+  .tutor-workspace .sidebar {
+    padding: 12px 14px;
+  }
+  .tutor-workspace .brand {
+    font-size: 15px;
+  }
+  .tutor-workspace .nav {
+    scroll-padding-inline: 12px;
+  }
+  .tutor-workspace .content {
+    padding: 16px;
+  }
 }

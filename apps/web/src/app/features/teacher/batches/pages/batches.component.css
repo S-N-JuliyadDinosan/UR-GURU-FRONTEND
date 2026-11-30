@@ -1,0 +1,45 @@
+:host {
+  min-width: 0;
+}
+form.panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 8px 20px;
+  margin-block: 18px;
+}
+form h2,
+form p,
+form small {
+  grid-column: 1/-1;
+}
+.panel {
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.draft-badge {
+  display: inline-block;
+  background: #edf5ff;
+  color: #164794;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+dl {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+}
+dd {
+  margin: 0;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 3px solid #75baff;
+  outline-offset: 2px;
+}

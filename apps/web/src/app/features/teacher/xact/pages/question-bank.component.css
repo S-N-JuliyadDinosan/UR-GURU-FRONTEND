@@ -1,0 +1,105 @@
+:host {
+  display: block;
+  margin-bottom: 28px;
+  min-width: 0;
+}
+.bank {
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #b9d5f3;
+  border-radius: 22px;
+  background: #f6f9ff;
+  color: #10234a;
+  overflow-wrap: anywhere;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+  flex-wrap: wrap;
+}
+h2,
+h3,
+h4 {
+  margin: 0 0 12px;
+}
+p {
+  line-height: 1.6;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+label {
+  display: grid;
+  gap: 8px;
+  font-weight: 650;
+}
+select,
+button {
+  font: inherit;
+  border: 1px solid #aac8ed;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  max-width: 100%;
+}
+select {
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  color: #10234a;
+}
+button {
+  cursor: pointer;
+  background: #124de0;
+  color: #fff;
+  margin: 4px 8px 4px 0;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid #00a9eb;
+  outline-offset: 3px;
+}
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+.results > section {
+  min-width: 0;
+}
+article,
+.preview,
+.confirmation {
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #cedeef;
+  border-radius: 14px;
+  margin-top: 16px;
+}
+.preview img {
+  max-width: 100%;
+  height: auto;
+}
+.equation {
+  overflow-x: auto;
+}
+.academic {
+  white-space: pre-wrap;
+}
+.note {
+  font-size: 0.9rem;
+}
+@media (max-width: 768px) {
+  .results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

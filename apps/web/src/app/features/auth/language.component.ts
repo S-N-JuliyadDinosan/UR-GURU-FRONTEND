@@ -15,9 +15,9 @@ import { InterfaceLanguageService } from '../../interface-language.service';
         <p class="a-sub">{{ 'languageHint' | transloco }}</p>
 
         <div class="language-options" role="group" [attr.aria-label]="'interfaceLanguage' | transloco" style="margin: 24px 0;">
-          <button 
-            type="button" 
-            class="option" 
+          <button
+            type="button"
+            class="option"
             [class.on]="language.active() === 'ta'"
             [attr.aria-pressed]="language.active() === 'ta'"
             (click)="language.select('ta')"
@@ -26,9 +26,9 @@ import { InterfaceLanguageService } from '../../interface-language.service';
             <b lang="ta" style="font-size: 14px;">தமிழ்</b>
           </button>
 
-          <button 
-            type="button" 
-            class="option" 
+          <button
+            type="button"
+            class="option"
             [class.on]="language.active() === 'si'"
             [attr.aria-pressed]="language.active() === 'si'"
             (click)="language.select('si')"
@@ -37,9 +37,9 @@ import { InterfaceLanguageService } from '../../interface-language.service';
             <b lang="si" style="font-size: 14px;">සිංහල</b>
           </button>
 
-          <button 
-            type="button" 
-            class="option" 
+          <button
+            type="button"
+            class="option"
             [class.on]="language.active() === 'en'"
             [attr.aria-pressed]="language.active() === 'en'"
             (click)="language.select('en')"

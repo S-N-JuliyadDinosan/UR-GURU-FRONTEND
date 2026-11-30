@@ -1,0 +1,91 @@
+<section class="identity-document" [attr.aria-label]="category() | tutorText">
+  @if (!files.allowed()) {
+    <p role="status">
+      {{
+        'Verify your current registration email before accessing identity documents.' | tutorText
+      }}
+    </p>
+    @if (files.development) {
+      <button type="button" (click)="files.enablePreview()">
+        {{ 'Enable synthetic document preview' | tutorText }}
+      </button>
+    }
+  } @else {
+    @if (files.development) {
+      <p>{{ 'Development preview: use synthetic documents only.' | tutorText }}</p>
+    }
+    <label class="picker"
+      >{{ (files.documents()[category()] ? 'Replace document' : 'Choose document') | tutorText }}
+      <input
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png"
+        [disabled]="files.checking()"
+        (change)="select($event)"
+        [attr.aria-label]="category() | tutorText"
+      />
+    </label>
+    <p class="status">
+      {{
+        (files.documents()[category()] ? 'Selected locally; not uploaded' : 'No file selected')
+          | tutorText
+      }}
+    </p>
+    @if (files.documents()[category()]; as name) {
+      <strong class="filename">{{ name }}</strong>
+      <div class="actions">
+        <button type="button" (click)="open()">{{ 'Preview' | tutorText }}</button
+        ><button type="button" (click)="removing.set(true)">
+          {{ 'Remove document' | tutorText }}
+        </button>
+      </div>
+    }
+    @if (removing()) {
+      <div role="group" [attr.aria-label]="'Remove selected document?' | tutorText">
+        <p>{{ 'Remove selected document?' | tutorText }}</p>
+        <button type="button" (click)="remove()">{{ 'Remove document' | tutorText }}</button
+        ><button type="button" (click)="removing.set(false)">{{ 'Cancel' | tutorText }}</button>
+      </div>
+    }
+  }
+  @if (files.checking()) {
+    <p role="status">{{ 'Checking document...' | tutorText }}</p>
+  }
+  @if (files.error(); as error) {
+    <p class="error" role="alert">{{ error | tutorText }}</p>
+  }
+  <button type="button" disabled>{{ 'Secure upload unavailable' | tutorText }}</button>
+  <dialog
+    #dialog
+    [attr.aria-label]="'File preview' | tutorText"
+    (cancel)="close()"
+    (close)="close()"
+  >
+    <header>
+      <strong>{{ preview()?.name }}</strong
+      ><button type="button" autofocus (click)="close()">{{ 'Close' | tutorText }}</button>
+    </header>
+    @if (preview(); as file) {
+      @if (failed()) {
+        <p role="alert">
+          {{ 'Preview unavailable. Replace the document or close this preview.' | tutorText }}
+        </p>
+      } @else if (file.type === 'application/pdf') {
+        <iframe
+          sandbox=""
+          referrerpolicy="no-referrer"
+          [src]="pdfUrl()"
+          [title]="'PDF document preview' | tutorText"
+          (error)="failed.set(true)"
+        ></iframe>
+        <p>
+          {{
+            'If the PDF cannot be displayed, close this preview and select an image instead.'
+              | tutorText
+          }}
+        </p>
+      } @else {
+        <img [src]="file.url" [alt]="file.name" (error)="failed.set(true)" />
+      }
+    }
+  </dialog>
+</section>

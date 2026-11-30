@@ -6,7 +6,7 @@ import { PROTOTYPE_HTML_SCREENS } from '../prototype-screens.data';
 
 /**
  * ProtoScreenRendererComponent
- * 
+ *
  * Renders prototype HTML screens inside the correct CSS class hierarchy
  * that the prototype styles expect:
  *   .proto-host (device context) > .app-screen > .app-header + .app-content
