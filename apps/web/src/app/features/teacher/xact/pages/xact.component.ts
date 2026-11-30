@@ -3,9 +3,10 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Paper, questions, TeacherWorkspace } from '../../workspace';
+import { QuestionBankComponent } from './question-bank.component';
 @Component({
   selector: 'ur-teacher-xact',
-  imports: [TutorTextPipe, RouterLink, FormsModule],
+  imports: [TutorTextPipe, RouterLink, FormsModule, QuestionBankComponent],
   templateUrl: './xact.component.html',
   styleUrl: '../../workspace.css',
 })

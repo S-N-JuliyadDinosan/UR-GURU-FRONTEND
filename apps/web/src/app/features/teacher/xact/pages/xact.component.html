@@ -5,73 +5,80 @@
   [title]="'Back to dashboard' | tutorText"
 ></a>
 <h1>{{ 'XACT Paper Builder' | tutorText }}</h1>
-@if (!workspace.subjects.length) {
-  <p class="xact-guidance" role="status">
-    {{ 'Choose your teaching subjects during registration first.' | tutorText }}
+<details>
+  <summary>{{ 'Private legacy paper drafts' | tutorText }}</summary>
+  <p>
+    {{ 'Local draft tools are separate from the approved external question bank.' | tutorText }}
   </p>
-}
-<div class="workspace-grid">
-  <form class="panel" ngNativeValidate (ngSubmit)="save()">
-    <h2>{{ (editing ? 'Revise paper' : 'Compose a paper') | tutorText }}</h2>
-    <label
-      >{{ 'Paper title' | tutorText
-      }}<input required pattern=".*\S.*" name="title" [(ngModel)]="title"
-    /></label>
-    <label
-      >{{ 'A/L subject' | tutorText
-      }}<select
-        required
-        name="subject"
-        [(ngModel)]="subject"
-        (ngModelChange)="selected = []; error = ''"
-      >
-        <option value="">{{ 'Choose subject' | tutorText }}</option>
-        @for (s of workspace.subjects; track s) {
-          <option [value]="s">{{ s | tutorText }}</option>
-        }
-      </select></label
-    >
-    @if (subject) {
-      <fieldset>
-        <legend>{{ 'Sample question bank' | tutorText }}</legend>
-        @for (q of bank[subject]; track q) {
-          <label class="choice"
-            ><input
-              #box
-              type="checkbox"
-              [checked]="selected.includes(q)"
-              (change)="toggle(q, box.checked)"
-            />{{ q | tutorText }}</label
-          >
-        }
-      </fieldset>
-    }
-    @if (error) {
-      <p role="alert">{{ error | tutorText }}</p>
-    }
-    <button type="submit">{{ 'Save paper draft' | tutorText }}</button>
-    @if (editing) {
-      <button type="button" (click)="reset()">{{ 'Cancel' | tutorText }}</button>
-    }
-  </form>
-  <section class="panel">
-    <h2>{{ 'Paper drafts' | tutorText }}</h2>
-    @for (p of workspace.visiblePapers(); track p) {
-      <article>
-        <strong>{{ p.title }}</strong><small
-          >{{ p.subject | tutorText }} {{ '· Version' | tutorText }}
-          {{ p.version | tutorText }}</small
+  @if (!workspace.subjects.length) {
+    <p class="xact-guidance" role="status">
+      {{ 'Choose your teaching subjects during registration first.' | tutorText }}
+    </p>
+  }
+  <div class="workspace-grid">
+    <form class="panel" ngNativeValidate (ngSubmit)="save()">
+      <h2>{{ (editing ? 'Revise paper' : 'Compose a paper') | tutorText }}</h2>
+      <label
+        >{{ 'Paper title' | tutorText
+        }}<input required pattern=".*\S.*" name="title" [(ngModel)]="title"
+      /></label>
+      <label
+        >{{ 'A/L subject' | tutorText
+        }}<select
+          required
+          name="subject"
+          [(ngModel)]="subject"
+          (ngModelChange)="selected = []; error = ''"
         >
-        <ol>
-          @for (q of p.questions; track q) {
-            <li>{{ q | tutorText }}</li>
+          <option value="">{{ 'Choose subject' | tutorText }}</option>
+          @for (s of workspace.subjects; track s) {
+            <option [value]="s">{{ s | tutorText }}</option>
           }
-        </ol>
-        <button (click)="edit(p)">{{ 'Revise paper' | tutorText }}</button>
-      </article>
-    } @empty {
-      <p>{{ 'Choose questions and save a paper to preview it here.' | tutorText }}</p>
-    }
-    <a class="action" routerLink="/teacher/xact-reports">{{ 'View XACT reports' | tutorText }}</a>
-  </section>
-</div>
+        </select></label
+      >
+      @if (subject) {
+        <fieldset>
+          <legend>{{ 'Sample question bank' | tutorText }}</legend>
+          @for (q of bank[subject]; track q) {
+            <label class="choice"
+              ><input
+                #box
+                type="checkbox"
+                [checked]="selected.includes(q)"
+                (change)="toggle(q, box.checked)"
+              />{{ q | tutorText }}</label
+            >
+          }
+        </fieldset>
+      }
+      @if (error) {
+        <p role="alert">{{ error | tutorText }}</p>
+      }
+      <button type="submit">{{ 'Save paper draft' | tutorText }}</button>
+      @if (editing) {
+        <button type="button" (click)="reset()">{{ 'Cancel' | tutorText }}</button>
+      }
+    </form>
+    <section class="panel">
+      <h2>{{ 'Paper drafts' | tutorText }}</h2>
+      @for (p of workspace.visiblePapers(); track p) {
+        <article>
+          <strong>{{ p.title }}</strong><small
+            >{{ p.subject | tutorText }} {{ '· Version' | tutorText }}
+            {{ p.version | tutorText }}</small
+          >
+          <ol>
+            @for (q of p.questions; track q) {
+              <li>{{ q | tutorText }}</li>
+            }
+          </ol>
+          <button (click)="edit(p)">{{ 'Revise paper' | tutorText }}</button>
+        </article>
+      } @empty {
+        <p>{{ 'Choose questions and save a paper to preview it here.' | tutorText }}</p>
+      }
+      <a class="action" routerLink="/teacher/xact-reports">{{ 'View XACT reports' | tutorText }}</a>
+    </section>
+  </div>
+</details>
+<ur-teacher-question-bank />
