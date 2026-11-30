@@ -1,5 +1,5 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 type PaymentStep = 'PY-01' | 'PY-02' | 'PY-03' | 'PY-04' | 'PY-05';
@@ -419,7 +419,23 @@ type PaymentMethod = 'card' | 'bank' | 'wallet';
     </div>
   `,
 })
-export class PaymentsPageComponent {
+export class PaymentsPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   readonly step = signal<PaymentStep>('PY-01');
   readonly selectedMethod = signal<PaymentMethod>('card');
+
+  ngOnInit(): void {
+    this.route.queryParams.subscribe((params) => {
+      const screen = params['screen'];
+      if (
+        screen === 'PY-01' ||
+        screen === 'PY-02' ||
+        screen === 'PY-03' ||
+        screen === 'PY-04' ||
+        screen === 'PY-05'
+      ) {
+        this.step.set(screen);
+      }
+    });
+  }
 }

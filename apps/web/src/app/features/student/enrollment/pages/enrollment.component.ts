@@ -1,5 +1,5 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 type EnrollmentStep = 'EN-01' | 'EN-02' | 'EN-03';
@@ -297,11 +297,21 @@ type BatchChoice = 'weekday' | 'weekend';
     </div>
   `,
 })
-export class EnrollmentPageComponent {
+export class EnrollmentPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   readonly step = signal<EnrollmentStep>('EN-01');
   readonly selectedBatch = signal<BatchChoice>('weekday');
   readonly consent = signal<boolean>(false);
   readonly consentError = signal<boolean>(false);
+
+  ngOnInit(): void {
+    this.route.queryParams.subscribe((params) => {
+      const screen = params['screen'];
+      if (screen === 'EN-01' || screen === 'EN-02' || screen === 'EN-03') {
+        this.step.set(screen);
+      }
+    });
+  }
 
   selectBatch(batch: BatchChoice): void {
     this.selectedBatch.set(batch);

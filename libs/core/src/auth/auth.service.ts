@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { map, Observable, tap } from 'rxjs';
 import { APP_SETTINGS } from '../config/app-settings';
 import { SessionService } from './session.service';
-import { UserMe } from '@ur/models/session';
+import { UserMe, PortalRole } from '@ur/models/session';
 
 export interface RegisterStudentPayload {
   email: string;
@@ -61,11 +61,35 @@ export class AuthService {
     return this.http.post(`${this.baseUrl}/auth/resend-verification`, { email });
   }
 
+  private extractRoleFromJwt(token: string): PortalRole {
+    try {
+      const parts = token.split('.');
+      if (parts.length < 2) return 'student';
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const json = JSON.parse(atob(base64));
+      const raw = json['role'] ?? json['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+      const first = Array.isArray(raw) ? raw[0] : raw;
+      const normalized = String(first || '').trim().toLowerCase();
+      switch (normalized) {
+        case 'teacher': return 'teacher';
+        case 'admin': return 'admin';
+        case 'operations': return 'operations';
+        case 'academicreviewer':
+        case 'academic-reviewer': return 'academic-reviewer';
+        case 'financereviewer':
+        case 'finance-reviewer': return 'finance-reviewer';
+        default: return 'student';
+      }
+    } catch {
+      return 'student';
+    }
+  }
+
   login(payload: LoginPayload): Observable<TokenResponse> {
     return this.http.post<TokenResponse>(`${this.baseUrl}/auth/login`, payload).pipe(
       tap((res) => {
         this.sessionService.acceptBackendSession({
-          role: 'student',
+          role: this.extractRoleFromJwt(res.accessToken),
           accessToken: res.accessToken,
           refreshToken: res.refreshToken,
           expiresAtUtc: res.expiresAtUtc,
@@ -110,6 +134,18 @@ export class AuthService {
         this.sessionService.clear();
       })
     );
+  }
+
+  logoutAll(): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/auth/logout-all`, {}).pipe(
+      tap(() => {
+        this.sessionService.clear();
+      })
+    );
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/auth/change-password`, { currentPassword, newPassword });
   }
 
   forgotPassword(email: string): Observable<unknown> {

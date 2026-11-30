@@ -1,5 +1,5 @@
-import { Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 type SupportView = 'SP-01' | 'SP-02' | 'FB-02' | 'SP-03';
@@ -169,7 +169,8 @@ const TOPICS: readonly HelpTopic[] = [
     </div>
   `,
 })
-export class SupportPageComponent {
+export class SupportPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   readonly view = signal<SupportView>('SP-01');
   readonly query = signal<string>('');
   readonly selectedCat = signal<TopicCat>('Classes');
@@ -178,6 +179,17 @@ export class SupportPageComponent {
   readonly visibleTopics = computed(() => {
     const q = this.query().trim().toLowerCase();
     if (!q) return TOPICS;
-    return TOPICS;
+    return TOPICS.filter((t) =>
+      t.titleKey.toLowerCase().includes(q) || t.route.toLowerCase().includes(q)
+    );
   });
+
+  ngOnInit(): void {
+    this.route.queryParams.subscribe((params) => {
+      const screen = params['screen'];
+      if (screen && ['SP-01', 'SP-02', 'FB-02', 'SP-03'].includes(screen)) {
+        this.view.set(screen as SupportView);
+      }
+    });
+  }
 }
