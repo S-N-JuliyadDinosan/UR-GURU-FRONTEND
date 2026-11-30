@@ -1809,6 +1809,50 @@ export class LiveAdminService {
       '<small class="muted">Audit entries are read-only.</small>');
   }
 
+  // ------------------------------------------------------------------ payments
+
+  private async openPayment(id: string, fresh = false) {
+    const p = fresh ? (await firstValueFrom(this.api.get<Paged<PaymentRow>>('/admin/payments?pageSize=100')).catch(() => null))?.items.find(x => x.id === id)
+      : this.loadedRow<PaymentRow>('payments', id, x => x.id);
+    if (!p) return;
+    let receipt = '';
+    if (p.status === 'Completed' || p.status === 'Refunded') {
+      try {
+        const r = await firstValueFrom(this.api.get<{ receiptNumber: string; providerTransactionId: string; hourlyRate: number;
+          billableHours: number; refundedAmount: number }>(`/payments/${p.id}/receipt`));
+        receipt = `<div class="divider"></div><h3>Receipt</h3>${this.grid([['Receipt number', esc(r.receiptNumber)],
+          ['Gateway transaction', esc(r.providerTransactionId)], ['Hourly rate', esc(money(r.hourlyRate))],
+          ['Billable hours', esc(r.billableHours)], ['Refunded so far', esc(money(r.refundedAmount))]])}`;
+      } catch { receipt = ''; }
+    }
+    const settled = p.status === 'Completed' || p.status === 'Refunded';
+    const footer = [p.flaggedAtUtc ? '<button class="btn" data-pay="clear">Clear flag</button>' : '<button class="btn btn-danger" data-pay="flag">Flag for review</button>',
+      settled && !p.reconciledAtUtc && !p.flaggedAtUtc ? '<button class="btn btn-primary" data-pay="reconcile">Mark reconciled</button>' : ''].join('');
+    const layer = this.drawer(`Payments · ${shortId('PY', p.id)}`, p.studentName, `${p.classTitle} · ${p.batchName}`,
+      opsPill(p.status, PAYMENT_STATUS) + (p.flaggedAtUtc ? ' <span class="pill danger">Flagged</span>' : ''), `
+      ${p.flaggedAtUtc ? `<div class="notice warning"><strong>Flagged ${esc(dateTime(p.flaggedAtUtc))}.</strong> ${esc(p.flagReason ?? '')}</div><div class="divider"></div>` : ''}
+      <h3>Payment</h3>${this.grid([['Amount', esc(money(p.amount))], ['Provider', esc(p.provider)], ['Created', esc(dateTime(p.createdAtUtc))],
+        ['Verified', esc(p.verifiedAtUtc ? dateTime(p.verifiedAtUtc) : '—')], ['Order', esc(shortId('OR', p.orderId))],
+        ['Reconciled', esc(p.reconciledAtUtc ? dateTime(p.reconciledAtUtc) : 'Not yet')]])}${receipt}
+      <div class="divider"></div><div class="notice">Payments are verified by the gateway webhook. Flag anything that does not match the gateway
+        or bank statement; mark settled payments as reconciled once checked. Refunds are handled under <strong>Refunds &amp; Disputes</strong>.</div>`,
+      footer);
+    if (!layer) return;
+    const after = async () => { await this.loadList('payments'); await this.openPayment(p.id, true); };
+    const intro = `<p><strong>${esc(p.studentName)}</strong> · ${esc(money(p.amount))}</p>`;
+    this.wire(layer, '[data-pay=flag]', () => this.reasonPost('Flag payment', 'FINANCE REVIEW', intro, 'Flag payment', true,
+      `/admin/payments/${p.id}/flag`, 'Payment flagged for review.', after));
+    this.wire(layer, '[data-pay=clear]', () => this.reasonPost('Clear payment flag', 'FINANCE REVIEW', intro, 'Clear flag', false,
+      `/admin/payments/${p.id}/clear-flag`, 'Flag cleared.', after));
+    this.wire(layer, '[data-pay=reconcile]', () => this.modal('Mark payment reconciled', 'FINANCE REVIEW', `${intro}
+      <div class="notice">Confirms this payment matches the gateway statement. Recorded in the audit log.</div>`, 'Mark reconciled', false, async () => {
+        await firstValueFrom(this.api.post(`/admin/payments/${p.id}/reconcile`, {}));
+        this.toast('Payment reconciled.');
+        await after();
+        return null;
+      }));
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
