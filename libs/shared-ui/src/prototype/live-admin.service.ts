@@ -710,6 +710,53 @@ export class LiveAdminService {
     return [...form.querySelectorAll<HTMLInputElement>('input[name=live-subject]:checked')].map(c => c.value);
   }
 
+  // ----------------------------------------------------------------------------------------------- shared account actions
+
+  private statusModal(name: string, code: string, userId: string, target: 'Suspended' | 'Active', noun: string,
+                      after: () => Promise<void>) {
+    const suspend = target === 'Suspended';
+    this.modal(`${suspend ? 'Suspend' : 'Reactivate'} ${noun}`, 'CONFIRM DECISION',
+      `<p><strong>${esc(name)}</strong> · ${esc(code)}</p>
+       <div class="notice warning">${suspend ? `The ${noun} is signed out immediately and cannot sign in until reactivated.`
+         : `The ${noun} can sign in again with their existing password.`}</div>${this.reasonField()}`,
+      'Confirm decision', suspend, async form => {
+        const reason = LiveAdminService.reason(form);
+        if (!reason) return 'Enter a reason of 10–500 characters.';
+        await firstValueFrom(this.api.patch(`/admin/users/${userId}/status`, { status: target, reason }));
+        this.toast(suspend ? `${noun[0].toUpperCase() + noun.slice(1)} suspended.` : `${noun[0].toUpperCase() + noun.slice(1)} reactivated.`);
+        await after();
+        return null;
+      });
+  }
+
+  private resetModal(name: string, email: string | null, endpoint: string, noun: string, after: () => Promise<void>) {
+    this.modal('Send password reset link', 'FORGOTTEN PASSWORD',
+      `<p><strong>${esc(name)}</strong> · ${esc(email ?? '')}</p>
+       <div class="notice warning">A reset link is emailed to the ${noun}. Admins never see or choose the password.</div>
+       <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" name="live-signout" checked>
+       Sign the ${noun} out of all devices now</label>${this.reasonField()}`,
+      'Send reset link', false, async form => {
+        const reason = LiveAdminService.reason(form);
+        if (!reason) return 'Enter a reason of 10–500 characters.';
+        await firstValueFrom(this.api.post(`${endpoint}/password-reset`, { reason, signOutEverywhere: LiveAdminService.checked(form, 'live-signout') }));
+        this.toast('Password reset link sent.');
+        await after();
+        return null;
+      });
+  }
+
+  private async resendInvite(endpoint: string, after: () => Promise<void>) {
+    try {
+      await firstValueFrom(this.api.post(`${endpoint}/invitation`, {}));
+      this.toast('Invitation sent again.');
+      await after();
+    } catch (error) { this.toast(this.message(error), 'danger'); }
+  }
+
+  private wire(layer: HTMLElement, selector: string, fn: (el: HTMLElement) => void) {
+    layer.querySelectorAll<HTMLElement>(selector).forEach(el => el.addEventListener('click', () => fn(el)));
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
