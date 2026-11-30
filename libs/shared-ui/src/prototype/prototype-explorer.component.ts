@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, OnInit, forwardRef, ViewEncapsulation, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
+import { LiveAdminService } from './live-admin.service';
 
 interface Screen { id:string; name:string; desc:string; module:string; journeys?:string[]; }
 interface PrototypeData { admin: { screens:Screen[] }; }
@@ -94,7 +95,7 @@ const attrs = (record: Record<string, string>) => Object.entries(record).map(([k
   selector: 'exact-prototype-screen',
   standalone: true,
   encapsulation: ViewEncapsulation.ShadowDom,
-  template: `<link rel="stylesheet" [href]="cssHref"><div #frame class="ug-frame" (click)="onClick($event)" (change)="onChange($event)" (submit)="$event.preventDefault()" (keydown.escape)="closeOverlay($event)" (cancel)="closeOverlay($event)"></div>@if (missing()) { <p class="ug-missing">This screen has not been generated yet. Run <code>node scripts/generate-exact-screens.mjs</code>.</p> }`,
+  template: `<link rel="stylesheet" [href]="cssHref"><div #frame class="ug-frame" (click)="onClick($event)" (change)="onChange($event)" (submit)="onSubmit($event)" (keydown.escape)="closeOverlay($event)" (cancel)="closeOverlay($event)"></div>@if (missing()) { <p class="ug-missing">This screen has not been generated yet. Run <code>node scripts/generate-exact-screens.mjs</code>.</p> }`,
   styles: [`
     :host{all:initial;display:block;position:relative;height:calc(100dvh - 112px);min-height:570px;overflow:hidden;border-radius:inherit}
     /* contain:layout makes the frame the containing block for the prototype's position:fixed elements
@@ -106,6 +107,8 @@ const attrs = (record: Record<string, string>) => Object.entries(record).map(([k
 export class ExactPrototypeScreenComponent {
   private readonly http = inject(HttpClient);
   private readonly sanitizer = inject(DomSanitizer);
+  /** Upgrades screens with real API data once an admin signs in against the backend. */
+  private readonly live = inject(LiveAdminService);
   private readonly frame = viewChild.required<ElementRef<HTMLDivElement>>('frame');
   private readonly cache = new Map<string, ExactScreen>();
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -156,6 +159,7 @@ export class ExactPrototypeScreenComponent {
     const all = frame.querySelectorAll('*');
     for (const [i, top, left] of scrolled) { const el = all[i]; if (el) { el.scrollTop = top; el.scrollLeft = left; } }
     for (const dialog of frame.querySelectorAll<HTMLDialogElement>('dialog[data-modal][open]')) { dialog.removeAttribute('open'); try { dialog.showModal(); } catch { dialog.setAttribute('open', ''); } }
+    this.live.afterRender(this.screenId(), frame, id => this.navigate.emit(id));
   }
 
   onClick(event: MouseEvent) {
@@ -197,6 +201,34 @@ export class ExactPrototypeScreenComponent {
   }
 
   /** Esc (or a native dialog's cancel) closes the open drawer / modal / menu, as in the prototype. */
+  /**
+   * The prototype capture recorded no outcome for "Confirm decision" forms, so their submit did nothing.
+   * Validate the reason like the prototype asks, close the dialog and say plainly that this is sample data only.
+   * (Screens connected to the live API render their own forms and never reach this handler.)
+   */
+  onSubmit(event: Event) {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement | null;
+    if (form?.id !== 'decision-form') return;
+    const reason = form.querySelector<HTMLTextAreaElement>('#decision-reason');
+    const error = form.querySelector<HTMLElement>('#reason-error');
+    const text = reason?.value.trim() ?? '';
+    if (text.length < 10 || text.length > 500) {
+      if (error) error.textContent = 'Enter a reason of 10–500 characters.';
+      reason?.focus();
+      return;
+    }
+    this.show(this.history.pop() ?? 0, false);
+    const toasts = this.frame().nativeElement.querySelector('#toasts');
+    if (toasts) {
+      const toast = document.createElement('div');
+      toast.className = 'toast warning';
+      toast.innerHTML = '<span>Sample screen: this decision was not saved. This page is not connected to the live API yet.</span>';
+      toasts.appendChild(toast);
+      setTimeout(() => toast.remove(), 5000);
+    }
+  }
+
   closeOverlay(event: Event) {
     if (this.stateIndex() === 0) return;
     event.preventDefault();
