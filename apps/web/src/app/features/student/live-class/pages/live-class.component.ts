@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { StudentLivePanelComponent } from '../components/student-live-panel.component';
 
 type LiveStep = 'CL-04' | 'CL-05' | 'CL-06' | 'CL-07' | 'CL-08' | 'CL-09';
 type PreJoinMode = 'muted' | 'audio';
@@ -8,11 +9,13 @@ type LiveTab = 'Chat' | 'Notes' | 'Resources' | 'Participants';
 
 @Component({
   selector: 'ur-student-live-class',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, StudentLivePanelComponent],
   styleUrl: '../live-class.styles.scss',
   template: `
     <div class="live-page">
       <div class="a-kicker">{{ 'liveClass.kicker' | transloco }} · {{ step() }}</div>
+
+      <ur-student-live-panel></ur-student-live-panel>
 
       <nav class="lc-nav-tabs" aria-label="Live class flow">
         <button type="button" [class.on]="step() === 'CL-04'" (click)="step.set('CL-04')">

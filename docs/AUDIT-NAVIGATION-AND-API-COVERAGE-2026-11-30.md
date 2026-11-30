@@ -6,7 +6,7 @@
 - `UR-GURU-BACKEND` (ASP.NET Core .NET 10 API on `http://localhost:5080`, runtime OpenAPI `/openapi/v1.json`)
 - `UR-GURU-SECOND-BRAIN` (`08-API-DOCUMENTATION/API-REGISTER.csv` — 104 planned MVP entries; controlled baseline documents preserved unmodified per `10-DEVELOPMENT-GUIDELINES/DOCUMENT-ACCESS-CONTROL-POLICY.md`)
 
-> **Teacher Scope Pause Notice:** Per user instruction, implementation of **Teacher screens and Teacher navigation** (`apps/web/src/app/features/teacher/**` and teacher-specific auth/onboarding redirects) is **paused** while unmerged teammate teacher screens are pending. No teacher files were modified in this pass. Once merged, teacher routes, navigation, components, and API calls should be re-read and updated in this matrix.
+> **Post-Merge Update (Teacher Baseline Included):** After the teammate's teacher screens were merged, `apps/web/src/app/features/teacher/**`, `app.routes.ts`, and `apps/web/src/app/features/auth/**` were re-scanned and audited against the running backend OpenAPI (`/openapi/v1.json`).
 
 ---
 
@@ -30,8 +30,10 @@
 | :--- | :--- | :--- | :--- |
 | Core Auth / Role Routing | `libs/core/src/auth/auth.service.ts` | `login()` hardcoded `role: 'student'` instead of reading the JWT role claim, breaking Admin/Staff/Teacher role routing on real login | **Fixed** (`extractRoleFromJwt()`) |
 | Web Auth | `apps/web/src/app/features/auth/parent-guardian.component.ts` | `continueToAcademicSetup()` navigated directly to `/student/onboarding`, which is protected by `roleGuard('student')`, bouncing unauthenticated users back to `/login` | **Fixed** (routes to `/student/onboarding` only if `session.hasRole(['student'])`, else `/student/login`) |
-| Web Auth → Teacher | `apps/web/src/app/features/auth/role-selection.component.ts` | Navigates to nonexistent `/teacher/register` (falls through wildcard to `/auth/splash`) | **Paused** (pending teammate teacher merge) |
-| Web Auth → Teacher | `apps/web/src/app/features/auth/welcome-role.component.ts` | Navigates to `/teacher/dashboard` without verifying teacher session | **Paused** (pending teammate teacher merge) |
+| Web Auth → Teacher | `apps/web/src/app/features/auth/role-selection.component.ts` | Now navigates to `/teacher/login`, which redirects via `app.routes.ts` to `/teacher/portal?step=sign-in` | **Verified** |
+| Web Auth → Teacher | `apps/web/src/app/features/auth/welcome-role.component.ts` | Now navigates to `/teacher/login` -> `/teacher/portal?step=sign-in` | **Verified** |
+| Teacher Workspace Navigation | `apps/web/src/app/features/teacher/teacher.routes.ts`, `navigation.ts` | 24 teacher routes (`dashboard`, `quick-actions`, `inbox`, `students`, `attendance`, `verification`, `profile`, `classes`, `batches`, `demo-videos`, `live-sessions`, `resources`, `earnings`, `xact`, `assignments`, `xact-reports`, `explanation-videos`, `notifications`, `settings`, `support`, `schedule`) protected by `teacherSessionGuard` | **Verified** |
+| Teacher Auth Contract | `apps/web/src/app/features/teacher/teacher-auth.service.ts` | `login()` required `response.user` (backend returns JWT-only `{ accessToken, refreshToken, expiresAtUtc }`) and `verifyContact()` required `response.verified === true` (backend returns `200 OK` without `verified` flag) | **Fixed** (added JWT claim fallback `decodeJwtClaims()` and relaxed `verifyContact` check while keeping mock-test compatibility) |
 | Student Support | `apps/web/src/app/features/student/support/pages/support.component.ts` | Ignored `?screen=SP-01\|SP-02\|FB-02\|SP-03` query params from `proto-screen-renderer`; `visibleTopics()` did not filter by `query()` | **Fixed** |
 | Student Payments | `apps/web/src/app/features/student/payments/pages/payments.component.ts` | Ignored `?screen=PY-01..PY-05` query params (e.g. `?screen=PY-05` linked from `ProfilePageComponent`) | **Fixed** |
 | Student Enrollment | `apps/web/src/app/features/student/enrollment/pages/enrollment.component.ts` | Ignored `?screen=EN-01..EN-03` query params from `proto-screen-renderer` | **Fixed** |
@@ -71,7 +73,12 @@
 - `GET /api/v1/admin/teacher-applications`, `GET /api/v1/admin/teacher-applications/final-review`, `GET /api/v1/admin/teacher-applications/{teacherId}`, `POST /api/v1/admin/teacher-applications/{teacherId}/precheck`, `POST /api/v1/admin/teacher-applications/{teacherId}/final-review`, `GET /api/v1/hr/teacher-applications` → **Connected in This Audit** (`apps/admin/.../admin/teacher-approvals/pages/teacher-approvals.component.ts`)
 
 ### 6. Teacher, Classes, Batches, Demos, Live Sessions & Internal Endpoints
-- **Teacher endpoints** (`POST /api/v1/auth/register/teacher`, `/api/v1/teacher/*`, `/api/v1/teacher-applications/*`): **Paused** pending teammate teacher screen merge.
+- **Teacher Auth (`TeacherAuthService`):**
+  - `POST /api/v1/auth/login`, `POST /api/v1/auth/verify-contact`, `POST /api/v1/auth/resend-verification` → **Connected & Fixed** (`teacher-auth.service.ts` updated for JWT-only login response and backend verify-contact response).
+  - `POST /api/v1/auth/register/teacher` → **Contract Mismatch**: `TeacherAuthService.registerTeacher` sends `{ firstName, lastName, email, phone, password }`, whereas OpenAPI `RegisterTeacherRequest` expects `{ email, password, fullName, nicNumber, headline, dateOfBirth, contactNumber, districtCity }`.
+  - `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password` → **Gated by `TEACHER_RECOVERY_CONTRACT`** (defaults to `null` in `teacher-auth.service.ts`; `ResetRequest` in OpenAPI expects `{ email, token, newPassword }`).
+- **Teacher Domain Port Services (Contract-Gated / Unwired by Default):**
+  - 12 `InjectionToken` ports (`TEACHER_APPLICATION_PORT`, `TEACHER_PROFILE_PORT`, `TEACHER_DASHBOARD_PORT`, `TEACHER_CLASS_READ_PORT`, `TEACHER_CLASS_CHANGE_PORT`, `TEACHER_DEMO_PORT`, `TEACHER_LIVE_PORT`, `TEACHER_ROSTER_PORT`, `TEACHER_ATTENDANCE_PORT`, `TEACHER_MATERIAL_PORT`, `TEACHER_PAPER_PORT`, `TEACHER_QUESTION_BANK_PORT`) are **not provided in `app.config.ts`** and default to `null`. Consequently, `/api/v1/teacher-applications/*` and `/api/v1/teacher/*` backend endpoints are not yet wired into those UI services, and the UI surfaces honest unavailable/draft notices.
 - **Student enrollment/class/demo/live endpoints** (`/api/v1/classes/*`, `/api/v1/batches/*`, `/api/v1/students/me/enrollments`, `/api/v1/demos/{demoId}/playback`, `/api/v1/sessions/{sessionId}/join`): Prototype UI exists in `classes`, `enrollment`, `demo-videos`, `live-class`; full end-to-end enrollment/live wiring depends on verified batch/offering IDs and teacher-created classes.
 - **Backend-Only / Internal by Design:** `POST /api/v1/live/provider/events` (LiveKit webhook), `GET /health/live`, `GET /_dev/modules`.
 
@@ -100,6 +107,7 @@ The following planned modules/screens remain **mocked, preview-only, or unavaila
 - `apps/web/src/app/features/student/profile/pages/account-settings.component.ts`
 - `apps/web/src/app/features/student/notifications/pages/notifications.component.ts`
 - `apps/web/src/app/features/student/teachers/pages/teachers.component.ts`
+- `apps/web/src/app/features/teacher/teacher-auth.service.ts`
 - `apps/admin/src/app/features/auth/login.component.ts`
 - `apps/admin/src/app/features/admin/teacher-approvals/pages/teacher-approvals.component.ts`
 - `apps/admin/src/app/features/admin/notifications/pages/notifications.component.ts`
