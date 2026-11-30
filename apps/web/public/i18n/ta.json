@@ -740,5 +740,7 @@
     "Confirm New Password": "புதிய கடவுச்சொல்லை உறுதிப்படுத்து",
     "Update Password": "கடவுச்சொல்லை மாற்று",
     "Preferences saved for this session": "இந்த அமர்வுக்கான விருப்பங்கள் சேமிக்கப்பட்டன"
-  }
+  },
+  "tutorRole": "ஆசிரியர்",
+  "continueTutor": "ஆசிரியராகத் தொடரவும்"
 }

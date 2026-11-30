@@ -4,6 +4,7 @@ import { questionBankTranslations } from './xact-question-bank-translations';
 import { paperTranslations } from './xact-paper-translations';
 import { xactAssignmentTranslations } from './xact-assignment-translations';
 export const tutorTranslations: Record<string, readonly [string, string]> = {
+  'Your teaching journey starts here.': ['உங்கள் கற்பித்தல் பயணம் இங்கே தொடங்குகிறது.', 'ඔබේ ඉගැන්වීමේ ගමන මෙතැනින් ඇරඹේ.'],
   ...questionBankTranslations,
   ...paperTranslations,
   ...xactAssignmentTranslations,

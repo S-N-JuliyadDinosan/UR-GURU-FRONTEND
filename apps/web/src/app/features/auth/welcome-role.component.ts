@@ -32,12 +32,12 @@ import { Router } from '@angular/router';
         <div class="row-start" style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
           <span class="icon-round" style="width: 40px; height: 40px; border-radius: 50%; background: #fef3c7; display: flex; align-items: center; justify-content: center; font-size: 20px;">👩‍🏫</span>
           <div>
-            <b style="font-size: 15px;">{{ 'teacher' | transloco }}</b>
+            <b style="font-size: 15px;">{{ 'tutorRole' | transloco }}</b>
             <div class="hint" style="font-size: 13px; color: #64748b;">{{ 'teacherHint' | transloco }}</div>
           </div>
         </div>
         <div>
-          <button type="button" class="btn teacher-join secondary" (click)="continueAsTeacher()">{{ 'continueTeacher' | transloco }}</button>
+          <button type="button" class="btn teacher-join secondary" (click)="continueAsTeacher()">{{ 'continueTutor' | transloco }}</button>
         </div>
       </section>
     </main>
@@ -63,6 +63,6 @@ export class WelcomeRoleComponent {
   }
 
   continueAsTeacher(): void {
-    this.router.navigate(['/teacher/login']);
+    this.router.navigate(['/teacher/portal'], { queryParams: { step: 'welcome' } });
   }
 }

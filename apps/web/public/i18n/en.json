@@ -740,5 +740,7 @@
     "Confirm New Password": "Confirm New Password",
     "Update Password": "Update Password",
     "Preferences saved for this session": "Preferences saved for this session"
-  }
+  },
+  "tutorRole": "Tutor",
+  "continueTutor": "Continue as Tutor"
 }

@@ -1,4 +1,9 @@
-<div class="access-screen" [class.otp-screen]="registrationStep() === 3">
+<div
+  class="access-screen tutor-light-auth"
+  [class.light-registration]="!!registrationStep() || !!verificationPage()"
+  [class.light-welcome]="showingWelcome()"
+  [class.otp-screen]="registrationStep() === 3"
+>
   <ur-teacher-session-notice />
   @if (!showingWelcome()) {
     <header class="portal-header">
@@ -28,8 +33,10 @@
           registrationStep() === 3
             ? 'teacher-premium/otp-envelope.png'
             : registrationStep() || verificationPage()
-              ? 'teacher-premium/learning-tools.png'
-              : 'teacher-premium/teacher-hero.png'
+              ? 'teacher-premium/tutor-register-light.png'
+              : showingWelcome()
+                ? 'teacher-premium/tutor-register-light.png'
+                : 'teacher-premium/tutor-login-light.png'
         "
         alt=""
         width="1536"
@@ -45,7 +52,10 @@
         @if (registrationStep() || verificationPage()) {
           <h2>
             {{
-              (registrationStep() === 3 ? 'Verify your email' : 'Tutor Registration') | tutorText
+              (registrationStep() === 3
+                ? 'Verify your email'
+                : 'Your teaching journey starts here.'
+              ) | tutorText
             }}
           </h2>
         } @else {
@@ -909,6 +919,13 @@
         </section>
       } @else {
         <section class="portal-panel" aria-labelledby="portal-heading">
+          <img
+            class="light-panel-logo"
+            src="branding/ur-guru-logo-clean.png"
+            alt=""
+            width="80"
+            height="80"
+          />
           <h1 id="portal-heading">{{ 'Tutor Sign In' | tutorText }}</h1>
           @if (authService.passwordResetComplete()) {
             <p class="auth-success" role="status">

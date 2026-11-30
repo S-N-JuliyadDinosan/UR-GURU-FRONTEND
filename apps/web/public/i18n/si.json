@@ -740,5 +740,7 @@
     "Confirm New Password": "නව මුරපදය තහවුරු කරන්න",
     "Update Password": "මුරපදය යාවත්කාලීන කරන්න",
     "Preferences saved for this session": "මෙම සැසිය සඳහා මනාප සුරැකිණි"
-  }
+  },
+  "tutorRole": "ගුරුවරයා",
+  "continueTutor": "ගුරුවරයෙකු ලෙස ඉදිරියට"
 }

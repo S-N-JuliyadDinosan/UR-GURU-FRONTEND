@@ -3,9 +3,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideAppInitializer, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../../../../public/i18n/en.json';
 import si from '../../../../public/i18n/si.json';
@@ -18,6 +18,25 @@ import { WelcomeRoleComponent } from './welcome-role.component';
 const storageKey = 'ur-guru-interface-language';
 
 describe('Student interface language', () => {
+  it.each([['en', en], ['ta', ta], ['si', si]] as const)(
+    'keeps Tutor role labels separate from workspace translations in %s',
+    (language, translations) => {
+      const service = TestBed.inject(TranslocoService);
+      expect(service.translate('tutorRole', {}, language)).toBe(translations.tutorRole);
+      expect(service.translate('tutor.Dashboard', {}, language)).toBe(translations.tutor.Dashboard);
+      expect(service.translate('tutor.Language', {}, language)).toBe(translations.tutor.Language);
+    },
+  );
+  it('opens Tutor account choices and preserves the Student entry route', async () => {
+    const harness = await RouterTestingHarness.create('/auth/welcome');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const tutor = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.teacher-join')!;
+    expect(tutor.textContent?.trim()).toBe(en.continueTutor);
+    tutor.click();
+    expect(navigate).toHaveBeenCalledWith(['/teacher/portal'], { queryParams: { step: 'welcome' } });
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('section .btn')!.click();
+    expect(navigate).toHaveBeenLastCalledWith(['/auth/choice']);
+  });
   beforeEach(() => {
     localStorage.removeItem(storageKey);
     TestBed.configureTestingModule({
