@@ -274,6 +274,62 @@ export class LiveAdminService {
     setTimeout(() => el.remove(), 4500);
   }
 
+  // ----------------------------------------------------------------------------------------------- login
+
+  private wireLogin(frame: HTMLElement) {
+    const submit = frame.querySelector<HTMLButtonElement>('#login-screen button[type=submit], form button[type=submit]');
+    submit?.addEventListener('click', event => {
+      const emailInput = frame.querySelector<HTMLInputElement>('#demo-email');
+      const passwordInput = frame.querySelector<HTMLInputElement>('#demo-password');
+      if (!emailInput || !passwordInput) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void this.login(emailInput.value.trim(), passwordInput.value, submit);
+    });
+  }
+
+  private async login(email: string, password: string, button: HTMLButtonElement) {
+    const errorBox = this.$('#password-error');
+    if (errorBox) errorBox.textContent = '';
+    if (!email || !password) { if (errorBox) errorBox.textContent = 'Enter your email and password.'; return; }
+    button.disabled = true;
+    try {
+      const token = await firstValueFrom(this.api.post<{ accessToken: string }>('/auth/login', { email, password }));
+      const roles = this.rolesOf(token.accessToken);
+      if (!roles.includes('Admin')) {
+        if (errorBox) errorBox.textContent = 'This account does not have admin access.';
+        return;
+      }
+      this.session.acceptBackendSession({ role: 'admin', accessToken: token.accessToken });
+      this.reset();
+      this.roles = roles; // after reset(), which clears per-session state
+      this.userId = this.subjectOf(token.accessToken);
+      this.email = email;
+      this.navigate('overview');
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status)) {
+        this.navigate('overview'); // backend not running: keep the original prototype demo usable
+        return;
+      }
+      if (errorBox) errorBox.textContent = error instanceof HttpErrorResponse && error.status === 401
+        ? 'Incorrect email or password, or the account is locked.' : this.message(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  private subjectOf(jwt: string): string {
+    try { return String(JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub ?? ''); }
+    catch { return ''; }
+  }
+
+  private rolesOf(jwt: string): string[] {
+    try {
+      const role = JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role;
+      return Array.isArray(role) ? role : role ? [role] : [];
+    } catch { return []; }
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
