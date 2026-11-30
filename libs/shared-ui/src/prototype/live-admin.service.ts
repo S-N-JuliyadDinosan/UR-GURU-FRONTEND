@@ -1908,6 +1908,75 @@ export class LiveAdminService {
     });
   }
 
+  // ------------------------------------------------------------------ overview
+
+  private async renderOverview() {
+    const main = this.$('#content');
+    if (!main) return;
+    let d: Dashboard;
+    try { d = await firstValueFrom(this.api.get<Dashboard>('/admin/dashboard/summary')); }
+    catch (error) { this.toast(this.message(error), 'danger'); return; }
+    if (!this.$('#content .kpis')) return; // navigated away
+    const eyebrow = main.querySelector('.hero .eyebrow');
+    if (eyebrow) eyebrow.textContent = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
+    const kpis: [string, string][] = [
+      [String(d.pendingTeacherApplications), 'Awaiting review'], [String(d.teachers), `${d.students} students registered`],
+      [String(d.openSupportCases), `${d.openSafeguardingCases} safeguarding`], [money(d.paymentsLast30Days), 'Verified in the last 30 days']];
+    main.querySelectorAll('.kpis .kpi').forEach((kpi, i) => {
+      const n = kpi.querySelector('.number'); const foot = kpi.querySelector('.foot span');
+      if (kpis[i] && n) n.textContent = kpis[i][0];
+      if (kpis[i] && foot) foot.textContent = kpis[i][1];
+    });
+    const trend = d.enrollmentTrend ?? [];
+    const max = Math.max(1, ...trend.map(t => t.count));
+    const bars = main.querySelector('.chart-bars');
+    if (bars && trend.length) {
+      bars.innerHTML = trend.map(t => { const h = Math.max(2, (t.count / max) * 100).toFixed(1);
+        return `<div class="chart-col" style="--bar-height:${h}%"><div class="tip">${t.count} enrollments</div>
+          <div class="chart-bar" style="height:${h}%" title="${esc(t.month)}: ${t.count} enrollments"></div></div>`; }).join('');
+      const labels = main.querySelector('.chart-labels');
+      if (labels) labels.innerHTML = trend.map(t => `<span>${esc(t.month)}</span>`).join('');
+      const sub = bars.closest('section')?.querySelector('.section-head p');
+      if (sub) sub.textContent = 'New enrollments per month (live)';
+    }
+    const queues: Record<string, number> = { refunds: d.pendingRefunds, support: d.openSupportCases, content: d.pendingForumReports };
+    main.querySelectorAll<HTMLElement>('.queue-item').forEach(item => {
+      const nav = item.querySelector<HTMLElement>('[data-nav]')?.dataset['nav'];
+      const small = item.querySelector('small');
+      if (nav && small && nav in queues) small.textContent = `${queues[nav]} records in queue`;
+    });
+    const refundCard = [...main.querySelectorAll('section.card')].find(s => s.querySelector('h2')?.textContent?.includes('Refund requests'));
+    const refundList = refundCard?.querySelector('.queue-list');
+    if (refundCard && refundList) {
+      const p = refundCard.querySelector('.section-head p');
+      if (p) p.textContent = 'Latest requests needing a decision or payout';
+      refundList.innerHTML = (d.latestRefunds ?? []).map(r => `<div class="queue-item"><div class="bubble"></div><div style="min-width:0">
+          <strong>${esc(r.reason)}</strong><small>${esc(r.studentName)} · ${esc(money(r.amount))} · ${esc(REFUND_STATUS[r.status]?.[0] ?? r.status)}</small></div>
+          <button class="btn btn-sm" data-live-refund="${esc(r.id)}">Review</button></div>`).join('')
+        || '<div class="queue-item"><div><strong>No open refund requests</strong><small>Nothing needs a decision.</small></div></div>';
+      refundList.querySelectorAll<HTMLElement>('[data-live-refund]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation(); void this.openRefund(b.dataset['liveRefund']!); }));
+    }
+    const activity = main.querySelector('.activity');
+    if (activity) activity.innerHTML = (d.recentActivity ?? []).map(a => `<div class="activity-line"><span class="activity-dot"></span><div>
+        <p><strong>${esc(spaced(a.actionType))}</strong> · ${esc(a.description)}</p><small>${esc(a.actorName ?? 'System')} · ${esc(dateTime(a.createdAtUtc))}</small></div></div>`).join('')
+      || '<p class="muted">No admin activity yet.</p>';
+    const exportBtn = main.querySelector<HTMLElement>('[data-action=export-overview]');
+    exportBtn?.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      const rows = [['Metric', 'Value'], ['Students', d.students], ['Approved tutors', d.teachers], ['Tutor applications awaiting review', d.pendingTeacherApplications],
+        ['Demos awaiting moderation', d.pendingDemos], ['Published classes', d.publishedClasses], ['Active enrollments', d.activeEnrollments],
+        ['Open support cases', d.openSupportCases], ['Open safeguarding cases', d.openSafeguardingCases], ['Open refunds', d.pendingRefunds],
+        ['Pending content reports', d.pendingForumReports], ['Payments last 30 days (LKR)', d.paymentsLast30Days],
+        ...trend.map(t => [`Enrollments ${t.month}`, t.count])];
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      link.download = `ur-guru-overview-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
