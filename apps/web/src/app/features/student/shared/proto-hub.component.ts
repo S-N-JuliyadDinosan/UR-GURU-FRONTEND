@@ -61,9 +61,9 @@ import { RouterModule } from '@angular/router';
             <li><a routerLink="/student/teachers" [queryParams]="{screen: 'DS-03'}">DS-03 Filter & sort sheet</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/teachers" [queryParams]="{screen: 'DS-04'}">DS-04 Teacher results</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/teachers" [queryParams]="{screen: 'DS-05'}">DS-05 Teacher profile</a><span class="badge core">Core candidate</span></li>
-            <li><a routerLink="/student/matching">DS-06 Compare teachers</a><span class="badge scope">Confirm scope</span></li>
-            <li><a routerLink="/student/matching">DS-07 Matching preferences</a><span class="badge scope">Confirm scope</span></li>
-            <li><a routerLink="/student/matching">DS-08 Suggested teachers</a><span class="badge scope">Confirm scope</span></li>
+            <li><a routerLink="/student/matching" [queryParams]="{screen: 'DS-06'}">DS-06 Compare teachers</a><span class="badge scope">Confirm scope</span></li>
+            <li><a routerLink="/student/matching" [queryParams]="{screen: 'DS-07'}">DS-07 Matching preferences</a><span class="badge scope">Confirm scope</span></li>
+            <li><a routerLink="/student/matching" [queryParams]="{screen: 'DS-08'}">DS-08 Suggested teachers</a><span class="badge scope">Confirm scope</span></li>
           </ul>
         </div>
 
@@ -72,9 +72,9 @@ import { RouterModule } from '@angular/router';
           <h2 class="card-title">Preview & enrollment</h2>
           <ul class="screen-list">
             <li><a routerLink="/student/demo-videos">TR-01 Teaching Preview</a><span class="badge core">Core candidate</span></li>
-            <li><a routerLink="/student/extended-services">TR-02 Request a Class</a><span class="badge defer">Revise / defer</span></li>
-            <li><a routerLink="/student/extended-services">TR-03 Class Request Preview</a><span class="badge defer">Revise / defer</span></li>
-            <li><a routerLink="/student/extended-services">TR-04 After the Preview</a><span class="badge defer">Revise / defer</span></li>
+            <li><a routerLink="/student/extended-services" [queryParams]="{screen: 'TR-02'}">TR-02 Request a Class</a><span class="badge defer">Revise / defer</span></li>
+            <li><a routerLink="/student/extended-services" [queryParams]="{screen: 'TR-03'}">TR-03 Class Request Preview</a><span class="badge defer">Revise / defer</span></li>
+            <li><a routerLink="/student/extended-services" [queryParams]="{screen: 'TR-04'}">TR-04 After the Preview</a><span class="badge defer">Revise / defer</span></li>
             <li><a routerLink="/student/enrollment" [queryParams]="{screen: 'EN-01'}">EN-01 Batch / class detail</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/enrollment" [queryParams]="{screen: 'EN-02'}">EN-02 Enrollment review</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/enrollment" [queryParams]="{screen: 'EN-03'}">EN-03 Enrollment result</a><span class="badge core">Core candidate</span></li>
@@ -94,8 +94,8 @@ import { RouterModule } from '@angular/router';
             <li><a routerLink="/student/payments" [queryParams]="{screen: 'RG-01'}">RG-01 Change / cancel request</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/payments" [queryParams]="{screen: 'RG-02'}">RG-02 Refund request</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/payments" [queryParams]="{screen: 'RG-03'}">RG-03 Request tracking</a><span class="badge core">Core candidate</span></li>
-            <li><a routerLink="/student/continuation">CM-01 Renewal / continuation</a><span class="badge scope">Confirm scope</span></li>
-            <li><a routerLink="/student/continuation">CM-02 Next-grade discovery</a><span class="badge scope">Confirm scope</span></li>
+            <li><a routerLink="/student/continuation" [queryParams]="{screen: 'CM-01'}">CM-01 Renewal / continuation</a><span class="badge scope">Confirm scope</span></li>
+            <li><a routerLink="/student/continuation" [queryParams]="{screen: 'CM-02'}">CM-02 Next-grade discovery</a><span class="badge scope">Confirm scope</span></li>
           </ul>
         </div>
 
@@ -104,14 +104,32 @@ import { RouterModule } from '@angular/router';
           <h2 class="card-title">Support & notifications</h2>
           <ul class="screen-list">
             <li><a routerLink="/student/notifications">HO-03 Notification inbox</a><span class="badge core">Core candidate</span></li>
-            <li><a routerLink="/student/continuation">FB-01 Class feedback</a><span class="badge scope">Confirm scope</span></li>
+            <li><a routerLink="/student/continuation" [queryParams]="{screen: 'FB-01'}">FB-01 Class feedback</a><span class="badge scope">Confirm scope</span></li>
             <li><a routerLink="/student/support" [queryParams]="{screen: 'FB-02'}">FB-02 Report teacher / class</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/support" [queryParams]="{screen: 'SP-01'}">SP-01 Help & support</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/support" [queryParams]="{screen: 'SP-02'}">SP-02 New support request</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/support" [queryParams]="{screen: 'SP-03'}">SP-03 Support request status</a><span class="badge core">Core candidate</span></li>
-            <li><a routerLink="/student/extended-services">CN-01 Counselling overview</a><span class="badge later">Later</span></li>
-            <li><a routerLink="/student/extended-services">CN-02 Counselling booking</a><span class="badge later">Later</span></li>
-            <li><a routerLink="/student/extended-services">CN-03 Counselling confirmation</a><span class="badge later">Later</span></li>
+            <li><a routerLink="/student/extended-services" [queryParams]="{screen: 'CN-01'}">CN-01 Academic guidance overview</a><span class="badge later">Later</span></li>
+            <li><a routerLink="/student/extended-services" [queryParams]="{screen: 'CN-02'}">CN-02 Academic guidance booking</a><span class="badge later">Later</span></li>
+            <li><a routerLink="/student/extended-services" [queryParams]="{screen: 'CN-03'}">CN-03 Academic guidance confirmation</a><span class="badge later">Later</span></li>
+          </ul>
+        </div>
+
+        <!-- Column 7: Community, AI, Progress & XACT -->
+        <div class="hub-card">
+          <h2 class="card-title">Community, AI & progress</h2>
+          <ul class="screen-list">
+            <li><a routerLink="/student/forum" [queryParams]="{screen: 'SF-01'}">SF-01 Student Forum</a><span class="badge core">Core candidate</span></li>
+            <li><a routerLink="/student/forum" [queryParams]="{screen: 'SF-02'}">SF-02 Forum Discussion</a><span class="badge core">Core candidate</span></li>
+            <li><a routerLink="/student/forum" [queryParams]="{screen: 'SF-03'}">SF-03 Ask a Doubt</a><span class="badge core">Core candidate</span></li>
+            <li><a routerLink="/student/ai-assistant" [queryParams]="{screen: 'AI-01'}">AI-01 Class transcripts</a><span class="badge later">Later</span></li>
+            <li><a routerLink="/student/ai-assistant" [queryParams]="{screen: 'AI-02'}">AI-02 AI study notes</a><span class="badge later">Later</span></li>
+            <li><a routerLink="/student/ai-assistant" [queryParams]="{screen: 'AI-03'}">AI-03 Ask AI</a><span class="badge later">Later</span></li>
+            <li><a routerLink="/student/ai-assistant" [queryParams]="{screen: 'AI-04'}">AI-04 Flag AI issue</a><span class="badge later">Later</span></li>
+            <li><a routerLink="/student/progress" [queryParams]="{screen: 'PR-01'}">PR-01 Progress overview</a><span class="badge core">Core candidate</span></li>
+            <li><a routerLink="/student/progress" [queryParams]="{screen: 'PR-02'}">PR-02 Subject analytics</a><span class="badge core">Core candidate</span></li>
+            <li><a routerLink="/student/exam-readiness">ER-01 Exam readiness planner</a><span class="badge core">Core candidate</span></li>
+            <li><a routerLink="/student/xact">XA-01..27 XACT Practice</a><span class="badge core">Core candidate</span></li>
           </ul>
         </div>
       </div>

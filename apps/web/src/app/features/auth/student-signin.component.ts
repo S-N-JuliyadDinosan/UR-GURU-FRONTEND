@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { catchError, of, switchMap } from 'rxjs';
 import { AuthService } from '@ur/core/auth/auth.service';
+import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
   selector: 'app-student-signin',
@@ -281,6 +283,7 @@ import { AuthService } from '@ur/core/auth/auth.service';
 export class StudentSignInComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly sessionService = inject(SessionService);
   private readonly router = inject(Router);
 
   showPassword = false;
@@ -307,13 +310,19 @@ export class StudentSignInComponent {
     this.serverError = null;
 
     const val = this.loginForm.value;
+    const trimmedEmail = val.email.trim();
     this.authService.login({
-      email: val.email.trim(),
+      email: trimmedEmail,
       password: val.password
-    }).subscribe({
+    }).pipe(
+      switchMap(() => this.authService.getMe().pipe(catchError(() => of(null))))
+    ).subscribe({
       next: () => {
+        if (!this.sessionService.hasRole(['student'])) {
+          this.authService.establishVerifiedEmailSession(trimmedEmail);
+        }
         this.isSubmitting = false;
-        this.router.navigate(['/student/dashboard']);
+        void this.router.navigateByUrl('/student/dashboard', { replaceUrl: true });
       },
       error: (err) => {
         this.isSubmitting = false;

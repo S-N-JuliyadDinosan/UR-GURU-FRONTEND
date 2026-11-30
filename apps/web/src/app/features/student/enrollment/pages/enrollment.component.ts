@@ -1,5 +1,5 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 type EnrollmentStep = 'EN-01' | 'EN-02' | 'EN-03';
@@ -284,8 +284,11 @@ type BatchChoice = 'weekday' | 'weekend';
               <a class="btn" routerLink="/student/classes">
                 {{ 'enrollment.goToMyClasses' | transloco }}
               </a>
-              <a class="btn secondary" routerLink="/student/payments">
+              <a class="btn secondary" routerLink="/student/payments" [queryParams]="{ screen: 'PY-04' }">
                 {{ 'enrollment.viewReceipt' | transloco }}
+              </a>
+              <a class="btn secondary" routerLink="/student/payments" [queryParams]="{ screen: 'PY-01' }">
+                Checkout preview (PY-01) →
               </a>
               <button type="button" class="btn secondary" (click)="step.set('EN-01')">
                 {{ 'enrollment.enrollAnother' | transloco }}
@@ -297,11 +300,22 @@ type BatchChoice = 'weekday' | 'weekend';
     </div>
   `,
 })
-export class EnrollmentPageComponent {
+export class EnrollmentPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+
   readonly step = signal<EnrollmentStep>('EN-01');
   readonly selectedBatch = signal<BatchChoice>('weekday');
   readonly consent = signal<boolean>(false);
   readonly consentError = signal<boolean>(false);
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      const sc = params.get('screen');
+      if (sc === 'EN-01' || sc === 'EN-02' || sc === 'EN-03') {
+        this.step.set(sc);
+      }
+    });
+  }
 
   selectBatch(batch: BatchChoice): void {
     this.selectedBatch.set(batch);

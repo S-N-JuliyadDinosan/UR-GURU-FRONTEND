@@ -28,7 +28,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 401 && ownApi && !isAuthEndpoint) {
+      if (error instanceof HttpErrorResponse && error.status === 401 && ownApi && !isAuthEndpoint && !!token) {
         const refreshToken = sessionService.getRefreshToken();
         if (!refreshToken) {
           sessionService.clear();

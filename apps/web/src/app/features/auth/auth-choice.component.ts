@@ -41,10 +41,10 @@ export class AuthChoiceComponent {
   constructor(private router: Router) {}
 
   goToRegister(): void {
-    this.router.navigate(['/auth/register']);
+    this.router.navigate(['/student/register']);
   }
 
   goToLogin(): void {
-    this.router.navigate(['/auth/login']);
+    this.router.navigate(['/student/login']);
   }
 }

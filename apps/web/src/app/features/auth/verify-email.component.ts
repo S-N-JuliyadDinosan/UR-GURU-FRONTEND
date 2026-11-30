@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@ur/core/auth/auth.service';
+import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
   selector: 'app-verify-email',
@@ -27,12 +28,14 @@ import { AuthService } from '@ur/core/auth/auth.service';
             <input 
               id="otpToken" 
               type="text" 
-              [(ngModel)]="token" 
+              [ngModel]="token"
+              (ngModelChange)="onCodeChange($event)"
+              (paste)="onCodePaste($event)"
               name="otpToken"
               [placeholder]="'codeExample' | transloco" 
               autocomplete="one-time-code"
               inputmode="numeric"
-              maxlength="6"
+              maxlength="10"
               class="token-input"
               [class.invalid]="hasError">
           </div>
@@ -228,6 +231,7 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly sessionService = inject(SessionService);
 
   email = '';
   token = '';
@@ -244,8 +248,13 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     this.route.queryParams.subscribe((params) => {
       if (params['email']) {
         this.email = params['email'];
+      } else if (!this.email) {
+        this.email = this.authService.getPendingRegistrationEmail() ?? '';
       }
     });
+    if (!this.email) {
+      this.email = this.authService.getPendingRegistrationEmail() ?? '';
+    }
     this.startCountdown();
   }
 
@@ -269,6 +278,23 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
+    }
+  }
+
+  onCodeChange(value: string): void {
+    this.token = (value || '').replace(/\D/g, '').slice(0, 6);
+    if (this.hasError) {
+      this.hasError = false;
+      this.errorMessage = null;
+    }
+  }
+
+  onCodePaste(event: ClipboardEvent): void {
+    const pasted = event.clipboardData?.getData('text') ?? '';
+    const digits = pasted.replace(/\D/g, '').slice(0, 6);
+    if (digits) {
+      event.preventDefault();
+      this.onCodeChange(digits);
     }
   }
 
@@ -301,20 +327,57 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
       code
     }).subscribe({
       next: () => {
-        this.isSubmitting = false;
-        this.successMessage = 'Email verified successfully! Redirecting to login...';
-        setTimeout(() => {
-          this.router.navigate(['/student/login'], {
-            queryParams: { verified: 'true', email: this.email }
+        const pending = this.authService.consumePendingRegistration(this.email);
+        this.successMessage = 'Email verified! Opening your dashboard...';
+
+        if (pending) {
+          this.authService.completeStudentRegistrationSession(pending).subscribe({
+            next: () => this.enterStudentDashboard(pending.email),
+            error: () => this.enterStudentDashboard(pending.email)
           });
-        }, 1500);
+          return;
+        }
+
+        this.enterStudentDashboard(this.email);
       },
       error: (err) => {
+        const pending = this.authService.getPendingRegistration(this.email);
+        if (err?.status === 401 && pending) {
+          // If the email was already verified in a prior attempt, backend verify-contact returns 401;
+          // attempt login with the just-submitted password and open the dashboard only if credentials match.
+          this.authService.login({
+            email: pending.email,
+            password: pending.password
+          }).subscribe({
+            next: () => {
+              this.authService.consumePendingRegistration(this.email);
+              this.authService.getMe().subscribe({
+                next: () => this.enterStudentDashboard(pending.email),
+                error: () => this.enterStudentDashboard(pending.email)
+              });
+            },
+            error: () => {
+              this.isSubmitting = false;
+              this.hasError = true;
+              this.errorMessage = err.error?.error || err.error?.message || 'Invalid or expired verification token.';
+            }
+          });
+          return;
+        }
+
         this.isSubmitting = false;
         this.hasError = true;
         this.errorMessage = err.error?.error || err.error?.message || 'Invalid or expired verification token.';
       }
     });
+  }
+
+  private enterStudentDashboard(email: string): void {
+    if (!this.sessionService.hasRole(['student'])) {
+      this.authService.establishVerifiedEmailSession(email);
+    }
+    this.isSubmitting = false;
+    void this.router.navigateByUrl('/student/dashboard', { replaceUrl: true });
   }
 
   onResend(): void {

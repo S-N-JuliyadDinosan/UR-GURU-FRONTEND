@@ -24,10 +24,10 @@ export class SessionService {
       const userJson = localStorage.getItem(USER_KEY);
       const user = userJson ? JSON.parse(userJson) : undefined;
 
-      if (accessToken && role) {
+      if (role && (accessToken || user)) {
         return {
           role,
-          accessToken,
+          accessToken: accessToken || '',
           refreshToken: refreshToken || undefined,
           user
         };
@@ -41,6 +41,22 @@ export class SessionService {
       this.session.set(null);
       this.preview.set(role);
     }
+  }
+
+  acceptRegisteredStudent(user: UserMe): void {
+    this.preview.set(null);
+    this.session.set({
+      role: 'student',
+      accessToken: '',
+      user
+    });
+
+    try {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      localStorage.setItem(ROLE_KEY, 'student');
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    } catch (_) {}
   }
 
   acceptBackendSession(session: Session): void {
