@@ -978,6 +978,179 @@ export class LiveAdminService {
       });
   }
 
+  // ----------------------------------------------------------------------------------------------- tutors
+
+  private async openTutorDetail(tutorId: string) {
+    this.overlay(`<section class="drawer" role="dialog" aria-modal="true"><div class="drawer-body"><p class="muted">Loading tutor…</p></div></section>`, 'drawer');
+    try {
+      this.openTutor = await firstValueFrom(this.api.get<TutorDetail>(`/admin/tutors/${tutorId}`));
+      this.paintTutor();
+    } catch (error) { this.drawerError(error, 'Tutors'); }
+  }
+
+  private readonly refreshTutor = async () => {
+    if (!this.openTutor) return;
+    this.openTutor = await firstValueFrom(this.api.get<TutorDetail>(`/admin/tutors/${this.openTutor.tutor.tutorId}`));
+    this.paintTutor();
+    void this.loadList('teachers');
+  };
+
+  private paintTutor() {
+    const d = this.openTutor;
+    if (!d) return;
+    const t = d.tutor;
+    const endpoint = `/admin/tutors/${t.tutorId}`;
+    const verificationNote = t.verified ? '' : `<div class="notice warning"><strong>Not yet approved.</strong>
+      ${t.status === 'InvitationPending' ? 'The tutor has not set a password yet.'
+        : `Application stage: <strong>${esc(t.verificationStage)}</strong>.`}
+      The tutor must upload NIC images and submit the application; approval happens in <strong>Tutor Verification</strong>
+      (pre-check → interview → final review). Unapproved tutors cannot teach.</div><div class="divider"></div>`;
+    const passwordAction = t.status === 'InvitationPending'
+      ? '<button class="btn" data-live-action="invite">Resend invitation</button>'
+      : t.status !== 'Suspended' ? '<button class="btn" data-live-action="reset">Send password reset</button>' : '';
+    const publication = t.verified && t.status !== 'Suspended'
+      ? `<button class="btn" data-live-action="publication">${t.publiclyListed ? 'Hide from search' : 'Show in search'}</button>` : '';
+    const statusAction = t.status === 'Closed' ? ''
+      : (t.status === 'Suspended'
+        ? '<button class="btn btn-primary" data-live-action="reactivate">Reactivate tutor</button>'
+        : '<button class="btn btn-danger" data-live-action="suspend">Suspend tutor</button>') +
+        '<button class="btn btn-danger" data-live-action="close">Close account</button>';
+    const layer = this.overlay(`<section class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head"><div class="row space"><span class="eyebrow">Tutors · ${esc(t.tutorCode)}</span>
+        <button class="btn btn-ghost btn-icon" data-live-close aria-label="Close details">${ICON_CLOSE}</button></div>
+        <h2 id="drawer-title" style="margin-top:14px">${esc(t.fullName)}</h2>
+        <p>${esc(t.subjects.join(', ') || 'No subjects yet')} · ${esc(t.teachingMedium || '—')} medium</p>
+        <div style="margin-top:12px">${pill(t.status)}</div></div>
+      <div class="drawer-body">
+        ${d.suspensionReason ? `<div class="notice warning"><strong>Suspended.</strong> ${esc(d.suspensionReason)}</div><div class="divider"></div>` : ''}
+        ${verificationNote}
+        <h3>Record information</h3>
+        <dl class="detail-grid" style="margin:17px 0 0">
+          <div><dt>Reference ID</dt><dd>${esc(t.tutorCode)}</dd></div>
+          <div><dt>Email</dt><dd>${esc(t.email ?? '—')}</dd></div>
+          <div><dt>Phone</dt><dd>${esc(d.contactNumber || '—')}</dd></div>
+          <div><dt>District / city</dt><dd>${esc(d.districtCity || '—')}</dd></div>
+          <div><dt>NIC</dt><dd>${esc(d.nicMasked)} <small>(${esc(d.nicCheckStatus)})</small></dd></div>
+          <div><dt>Possible NIC duplicate</dt><dd>${d.possibleNicDuplicate ? '<span class="pill danger">Yes – review</span>' : 'No'}</dd></div>
+          <div><dt>Occupation</dt><dd>${esc(d.currentOccupation || '—')}</dd></div>
+          <div><dt>Experience</dt><dd>${d.experienceMonths === null ? '—' : esc(Math.floor(d.experienceMonths / 12)) + ' years'}</dd></div>
+          <div><dt>Verified</dt><dd>${t.verified ? 'Yes' : 'No'}</dd></div>
+          <div><dt>Public search</dt><dd>${t.publiclyListed ? 'Visible' : 'Hidden'}</dd></div>
+          <div><dt>Students</dt><dd>${esc(t.students)}</dd></div>
+          <div><dt>Joined</dt><dd>${esc(date(t.joinedAtUtc))}</dd></div>
+        </dl>
+        <div class="divider"></div>
+        <h3>Classes &amp; demos</h3>
+        ${d.classList.length ? `<div class="timeline" style="margin-top:14px">${d.classList.map(c => `<div class="timeline-item"><strong>${esc(c.title)}</strong>
+          <small>${esc(c.status)} · ${esc(c.batches)} batches · ${esc(c.activeStudents)} active students</small></div>`).join('')}</div>`
+          : '<p class="muted">No classes yet.</p>'}
+        <p style="margin-top:10px"><small>Demo videos: ${esc(d.demosApproved)} approved · ${esc(d.demosPending)} awaiting moderation</small></p>
+        <div class="divider"></div>
+        <h3>Earnings &amp; payouts</h3>
+        <dl class="detail-grid" style="margin:17px 0 0">
+          <div><dt>Net earnings</dt><dd>${esc(money(d.earnings.netAmount))}</dd></div>
+          <div><dt>Eligible for payout</dt><dd>${esc(money(d.earnings.eligibleNetAmount))}</dd></div>
+          <div><dt>Paid out</dt><dd>${esc(money(d.earnings.paidOutAmount))}</dd></div>
+          <div><dt>Available balance</dt><dd>${esc(money(d.earnings.availableBalance))}</dd></div>
+          <div><dt>Hours delivered</dt><dd>${esc(d.earnings.completedHours)}</dd></div>
+        </dl>
+        <div class="divider"></div>
+        <h3>Decision history</h3><div class="timeline" style="margin-top:18px">${timeline(d.history)}</div>
+      </div>
+      <div class="drawer-footer" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-live-action="edit">Edit details</button>${passwordAction}${publication}${statusAction}</div></section>`, 'drawer');
+    if (!layer) return;
+    this.wire(layer, '[data-live-action=edit]', () => void this.tutorForm(d));
+    this.wire(layer, '[data-live-action=suspend]', () => this.statusModal(t.fullName, t.tutorCode, t.userId, 'Suspended', 'tutor', this.refreshTutor));
+    this.wire(layer, '[data-live-action=reactivate]', () => this.statusModal(t.fullName, t.tutorCode, t.userId, 'Active', 'tutor', this.refreshTutor));
+    this.wire(layer, '[data-live-action=reset]', () => this.resetModal(t.fullName, t.email, endpoint, 'tutor', this.refreshTutor));
+    this.wire(layer, '[data-live-action=invite]', () => void this.resendInvite(endpoint, this.refreshTutor));
+    this.wire(layer, '[data-live-action=publication]', () => this.publicationModal(d));
+    this.wire(layer, '[data-live-action=close]', () => this.closeTutorModal(d));
+  }
+
+  private publicationModal(d: TutorDetail) {
+    const show = !d.tutor.publiclyListed;
+    this.modal(show ? 'Show tutor in search' : 'Hide tutor from search', 'CONFIRM DECISION',
+      `<p><strong>${esc(d.tutor.fullName)}</strong> · ${esc(d.tutor.tutorCode)}</p>
+       <div class="notice warning">${show ? 'The tutor profile and published classes become visible to students again.'
+         : 'The tutor profile and classes disappear from public search. Enrolled students keep their access.'}</div>${this.reasonField()}`,
+      'Confirm decision', !show, async form => {
+        const reason = LiveAdminService.reason(form);
+        if (!reason) return 'Enter a reason of 10–500 characters.';
+        await firstValueFrom(this.api.patch(`/admin/teachers/${d.tutor.tutorId}/publication`, { isPubliclyListed: show, reason }));
+        this.toast(show ? 'Tutor is visible in search.' : 'Tutor hidden from search.');
+        await this.refreshTutor();
+        return null;
+      });
+  }
+
+  /** Active A/L subjects with their streams (admin catalogue; independent of syllabus data). */
+  private async loadAllSubjects(): Promise<CatalogSubject[]> {
+    this.allSubjects ??= await firstValueFrom(this.api.get<CatalogSubject[]>('/admin/catalog/subjects'));
+    return this.allSubjects;
+  }
+
+  private async tutorForm(existing: TutorDetail | null) {
+    let subjects: Option[];
+    try { subjects = await this.loadAllSubjects(); } catch (error) { this.toast(this.message(error), 'danger'); return; }
+    const t = existing?.tutor;
+    const chosen = new Set(existing?.subjectDetails.map(x => x.id) ?? []);
+    const identityLocked = !!t?.verified;
+    const body = `
+      ${existing ? '' : `<div class="notice warning" style="margin-bottom:14px">The tutor is <strong>not approved automatically</strong>. They receive an email
+        to set a password, upload NIC images and submit the application, which then goes through Tutor Verification
+        (pre-check, interview, final review).</div>`}
+      ${this.field('live-name', 'Full name <span style="color:#be123c">*</span>', this.input('live-name', t?.fullName ?? '', 'text', 'maxlength="200" required'))}
+      ${existing ? '' : this.field('live-email', 'Email <span style="color:#be123c">*</span>', this.input('live-email', '', 'email', 'maxlength="256" required autocomplete="off"'))}
+      ${identityLocked ? '<p class="muted"><small>NIC and date of birth are locked after verification.</small></p>' : `<div class="row" style="gap:12px">
+        ${this.field('live-nic', `NIC number${existing ? '' : ' <span style="color:#be123c">*</span>'}`, this.input('live-nic', '', 'text',
+          `maxlength="20" autocomplete="off" placeholder="${existing ? 'Leave blank to keep ' + esc(existing.nicMasked) : '199012345678 or 901234567V'}"`))}
+        ${this.field('live-dob', `Date of birth${existing ? '' : ' <span style="color:#be123c">*</span>'}`, this.input('live-dob', '', 'date'))}
+      </div>`}
+      <div class="row" style="gap:12px">
+        ${this.field('live-phone', 'Phone <span style="color:#be123c">*</span>', this.input('live-phone', existing?.contactNumber ?? '', 'tel', 'placeholder="+94 77 123 4567"'))}
+        ${this.field('live-district', 'District / city <span style="color:#be123c">*</span>', this.input('live-district', existing?.districtCity ?? '', 'text', 'maxlength="100"'))}
+      </div>
+      <div class="row" style="gap:12px">
+        ${this.field('live-medium', 'Teaching medium', this.select('live-medium', MEDIUMS.map(m => ({ value: m, label: m })), t?.teachingMedium || 'Tamil'))}
+        ${this.field('live-exp', 'Experience (years)', this.input('live-exp', existing?.experienceMonths != null ? String(Math.floor(existing.experienceMonths / 12)) : '', 'number', 'min="0" max="60"'))}
+      </div>
+      <div class="field"><label>Subjects</label><div class="row" style="gap:12px;flex-wrap:wrap">${LiveAdminService.subjectBoxes(subjects, chosen)}</div></div>
+      ${this.field('live-occupation', 'Current occupation', this.input('live-occupation', existing?.currentOccupation ?? '', 'text', 'maxlength="200"'))}
+      ${this.field('live-headline', 'Headline', this.input('live-headline', existing?.headline ?? '', 'text', 'maxlength="200" placeholder="e.g. A/L Chemistry teacher"'))}
+      ${existing ? this.reasonField() : ''}`;
+    this.modal(existing ? 'Edit tutor details' : 'Add tutor', existing ? `TUTORS · ${t!.tutorCode}` : 'NEW TUTOR', body,
+      existing ? 'Save changes' : 'Create & send invitation', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        if (!v('live-name') || !v('live-phone') || !v('live-district')) return 'Full name, phone and district/city are required.';
+        const exp = v('live-exp');
+        const common = { fullName: v('live-name'), contactNumber: v('live-phone'), districtCity: v('live-district'),
+          teachingMedium: v('live-medium'), subjectIds: LiveAdminService.chosenSubjects(form),
+          currentOccupation: v('live-occupation'), experienceYears: exp === '' ? null : Number(exp), headline: v('live-headline') };
+        if (existing) {
+          const reason = LiveAdminService.reason(form);
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          this.openTutor = await firstValueFrom(this.api.patch<TutorDetail>(`/admin/tutors/${existing.tutor.tutorId}`, {
+            ...common, nicNumber: v('live-nic') || null, dateOfBirth: v('live-dob') || null, reason }));
+          this.paintTutor();
+          void this.loadList('teachers');
+          this.toast('Tutor details updated.');
+        } else {
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('live-email'))) return 'Enter a valid email address.';
+          if (!v('live-nic') || !v('live-dob')) return 'NIC number and date of birth are required.';
+          const result = await firstValueFrom(this.api.post<{ tutorId: string; emailSent: boolean; message: string; nicCheckStatus: string; possibleNicDuplicate: boolean }>(
+            '/admin/tutors', { ...common, email: v('live-email'), nicNumber: v('live-nic'), dateOfBirth: v('live-dob') }));
+          this.toast(result.message, result.emailSent ? 'success' : 'danger');
+          if (result.possibleNicDuplicate || result.nicCheckStatus !== 'Matched')
+            this.toast(`NIC check: ${result.nicCheckStatus}${result.possibleNicDuplicate ? ' · possible duplicate NIC' : ''}. Review before approval.`, 'danger');
+          void this.loadList('teachers');
+          void this.openTutorDetail(result.tutorId);
+        }
+        return null;
+      });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
