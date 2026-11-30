@@ -2328,6 +2328,107 @@ export class LiveAdminService {
       'Release hold', false, `/admin/enrollments/${e.id}/release`, 'Access restored.', after));
   }
 
+  // ------------------------------------------------------------------ assessments
+
+  private async openPaper(id: string) {
+    const row = this.loadedRow<PaperRow>('assessments', id, x => x.id);
+    this.overlay(`<section class="drawer" role="dialog" aria-modal="true"><div class="drawer-body"><p class="muted">Loading paper…</p></div></section>`, 'drawer');
+    const detail = await firstValueFrom(this.api.get<{ questions: PaperQuestion[] }>(`/admin/assessments/${id}`)).catch(() => null);
+    const p = row ?? (await firstValueFrom(this.api.get<Paged<PaperRow>>('/admin/assessments?pageSize=100')).catch(() => null))?.items.find(x => x.id === id);
+    if (!p) { this.drawerError(new Error('Paper not found'), 'Assessments'); return; }
+    this.paintPaper(p, detail?.questions ?? null);
+  }
+
+  private paintPaper(p: PaperRow, questions: PaperQuestion[] | null) {
+    const actions: [string, string, string, boolean][] = p.status === 'Published'
+      ? [['Draft', 'Request corrections', 'Corrections requested. The tutor has been notified.', false],
+         ['Archived', 'Withdraw paper', 'Paper withdrawn and open assignments closed.', true]]
+      : p.status === 'Draft' ? [['Published', 'Approve again', 'Paper available to assign again.', false],
+         ['Archived', 'Withdraw paper', 'Paper withdrawn.', true]] : [['Published', 'Restore paper', 'Paper restored.', false]];
+    const layer = this.drawer(`Assessments · ${shortId('XP', p.id)}`, p.title, `${p.subjectName} · ${p.medium} · ${p.tutorName}`,
+      opsPill(p.status, PAPER_STATUS), `
+        <h3>Paper</h3>${this.grid([['Tutor', `${esc(p.tutorName)} <small>${esc(p.tutorCode)}</small>`], ['Questions', esc(p.questionCount)],
+          ['Duration', `${esc(p.durationMinutes)} minutes`], ['Created', esc(dateTime(p.createdAtUtc))],
+          ['Students assigned', esc(p.assignedStudents)], ['Submitted attempts', esc(p.submittedAttempts)],
+          ['Average score', esc(p.averageScore === null ? '—' : p.averageScore + '%')]])}
+        <div class="divider"></div><h3>Questions</h3>
+        ${questions === null ? '<p class="muted">Question text is unavailable (XACT question source not connected).</p>'
+          : questions.length ? `<ol style="margin:12px 0 0;padding-left:20px">${questions.map(q => `<li style="margin-bottom:12px">
+            <p style="margin:0 0 6px">${esc(q.stem)}</p><ul style="margin:0;padding-left:18px">${q.options.map((o, i) =>
+              `<li${q.correctOption === i ? ' style="font-weight:700;color:#047857"' : ''}>${esc(o)}${q.correctOption === i ? ' ✓' : ''}</li>`).join('')}</ul>
+            ${q.explanation ? `<small class="muted">${esc(q.explanation)}</small>` : ''}</li>`).join('')}</ol>`
+          : '<p class="muted">This paper has no questions.</p>'}`,
+      actions.map(([s, label, , danger]) => `<button class="btn ${danger ? 'btn-danger' : s === 'Published' ? 'btn-primary' : ''}" data-paper="${s}">${esc(label)}</button>`).join(''));
+    if (!layer) return;
+    for (const [status, label, done, danger] of actions)
+      this.wire(layer, `[data-paper=${status}]`, () => this.modal(label, 'ASSESSMENT REVIEW',
+        `<p><strong>${esc(p.title)}</strong> · ${esc(p.tutorName)}</p>${status === 'Draft'
+          ? '<div class="notice warning">The tutor is told what to fix and cannot assign the paper until an admin approves it again.</div>' : ''}
+         ${this.reasonField(status === 'Draft' ? 'Sent to the tutor (10–500 characters).' : undefined)}`, label, danger, async form => {
+          const reason = LiveAdminService.reason(form);
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          const r = await firstValueFrom(this.api.post<PaperRow>(`/admin/assessments/${p.id}/status`, { status, reason }));
+          this.toast(done);
+          void this.loadList('assessments');
+          this.paintPaper(r, questions);
+          return null;
+        }));
+  }
+
+  // ------------------------------------------------------------------ announcements
+
+  private openAnnouncement(id: string) {
+    const a = this.loadedRow<AnnouncementRow>('announcements', id, x => x.id);
+    if (a) this.paintAnnouncement(a);
+  }
+
+  private paintAnnouncement(a: AnnouncementRow) {
+    const footer = a.status === 'Draft'
+      ? '<button class="btn" data-ann="edit">Edit draft</button><button class="btn btn-primary" data-ann="publish">Publish now</button>'
+      : a.status === 'Published' ? '<button class="btn" data-ann="archive">Archive</button>' : '<small class="muted">Archived announcements are read-only.</small>';
+    const layer = this.drawer('Announcements', a.title, AUDIENCE[a.audience] ?? a.audience, opsPill(a.status, ANN_STATUS), `
+      <p style="white-space:pre-wrap">${esc(a.body)}</p><div class="divider"></div>
+      ${this.grid([['Audience', esc(AUDIENCE[a.audience] ?? a.audience)], ['Created by', esc(a.createdBy)], ['Created', esc(dateTime(a.createdAtUtc))],
+        ['Published', esc(a.publishedAtUtc ? dateTime(a.publishedAtUtc) : '—')], ['Recipients', esc(a.status === 'Published' || a.status === 'Archived' ? a.recipientCount : '—')]])}
+      ${a.status === 'Draft' ? '<div class="divider"></div><div class="notice warning">Publishing sends an in-app notification to every active user in the audience. Published announcements cannot be edited.</div>' : ''}`,
+      footer);
+    if (!layer) return;
+    const act = async (verb: 'publish' | 'archive', done: string) => {
+      try {
+        const r = await firstValueFrom(this.api.post<AnnouncementRow>(`/admin/announcements/${a.id}/${verb}`, {}));
+        this.toast(done);
+        void this.loadList('announcements');
+        this.paintAnnouncement(r);
+      } catch (error) { this.toast(this.message(error), 'danger'); }
+    };
+    this.wire(layer, '[data-ann=edit]', () => this.announcementModal(a));
+    this.wire(layer, '[data-ann=publish]', () => this.modal('Publish announcement', 'CONFIRM', `<p><strong>${esc(a.title)}</strong></p>
+      <div class="notice warning">Sends now to: ${esc(AUDIENCE[a.audience] ?? a.audience)}.</div>`, 'Publish now', false, async () => {
+        await act('publish', 'Announcement published.');
+        return null;
+      }));
+    this.wire(layer, '[data-ann=archive]', () => void act('archive', 'Announcement archived.'));
+  }
+
+  private announcementModal(a: AnnouncementRow | null) {
+    this.modal(a ? 'Edit announcement' : 'New announcement', 'ANNOUNCEMENTS', `
+      ${this.field('live-title', 'Title <span style="color:#be123c">*</span>', this.input('live-title', a?.title ?? '', 'text', 'maxlength="200"'))}
+      ${this.field('live-audience', 'Audience', this.select('live-audience', Object.entries(AUDIENCE).map(([value, label]) => ({ value, label })), a?.audience ?? 'All'))}
+      ${this.field('live-body', 'Message <span style="color:#be123c">*</span>', `<textarea class="textarea" id="live-body" name="live-body" maxlength="4000"
+        style="min-height:140px" placeholder="What should students and/or tutors know?">${esc(a?.body ?? '')}</textarea>`, '10–4000 characters. Saved as a draft; publish from the details panel.')}`,
+      a ? 'Save draft' : 'Create draft', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        if (v('live-title').length < 3 || v('live-body').length < 10) return 'Enter a title (3+ characters) and a message (10+ characters).';
+        const body = { title: v('live-title'), body: v('live-body'), audience: v('live-audience') };
+        const r = a ? await firstValueFrom(this.api.patch<AnnouncementRow>(`/admin/announcements/${a.id}`, body))
+          : await firstValueFrom(this.api.post<AnnouncementRow>('/admin/announcements', body));
+        this.toast(a ? 'Draft saved.' : 'Draft created. Review it and publish when ready.');
+        void this.loadList('announcements');
+        this.paintAnnouncement(r);
+        return null;
+      });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
