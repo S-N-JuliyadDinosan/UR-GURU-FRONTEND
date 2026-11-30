@@ -1743,6 +1743,54 @@ export class LiveAdminService {
       });
   }
 
+  // ------------------------------------------------------------------ content moderation
+
+  private openReport(id: string) {
+    const r = this.loadedRow<ReportRow>('content', id, x => x.id);
+    if (!r) return;
+    const type = r.postId ? 'Post' : 'Comment';
+    const contentId = r.postId ?? r.commentId!;
+    const pending = r.status === 'Pending';
+    const footer = [
+      r.contentStatus !== 'Active' || pending ? '<button class="btn" data-mod="Active">Keep / restore content</button>' : '',
+      r.contentStatus !== 'Hidden' ? '<button class="btn btn-danger" data-mod="Hidden">Hide content</button>' : '',
+      r.contentStatus !== 'Deleted' ? '<button class="btn btn-danger" data-mod="Deleted">Remove content</button>' : '',
+      '<button class="btn" data-mod-escalate>Escalate to case</button>'].join('');
+    const layer = this.drawer(`Content Moderation · ${shortId('CR', r.id)}`, `Reported ${type.toLowerCase()}`, `Reported by ${r.reportedBy}`,
+      opsPill(r.status, REPORT_STATUS), `
+        <h3>Reported content</h3><blockquote style="margin:12px 0;padding:12px 14px;border-left:3px solid #c7d2fe;background:#f6f8ff;border-radius:8px">
+          ${esc(r.contentPreview)}</blockquote>
+        ${this.grid([['Content type', esc(type)], ['Content status', esc(r.contentStatus)], ['Reported', esc(dateTime(r.createdAtUtc))],
+          ['Report status', esc(REPORT_STATUS[r.status]?.[0] ?? r.status)]])}
+        <div class="divider"></div><h3>Reason given</h3><p>${esc(r.reason)}</p>
+        <div class="divider"></div><div class="notice warning">Your decision applies to the content and resolves <strong>all</strong> pending reports on it.
+          Hiding or removing notifies the author.</div>`, footer);
+    if (!layer) return;
+    this.wire(layer, '[data-mod-escalate]', () => this.reasonPost<{ supportCaseId: string }>('Escalate report', 'CONTENT MODERATION', `
+      <p>${esc(type)} reported for: ${esc(r.reason)}</p>
+      <div class="notice warning">Creates an escalated case in <strong>Support &amp; Safety</strong> assigned to you. Hide or remove the content separately if needed.</div>`,
+      'Create case', true, `/admin/community/reports/${r.id}/escalate`, 'Support case created.', () => { void this.loadList('content'); },
+      `<label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" name="live-safeguarding"> Safeguarding concern (confidential, critical priority)</label>`,
+      form => ({ safeguarding: LiveAdminService.checked(form, 'live-safeguarding') })));
+    const label: Record<string, [string, string, boolean]> = {
+      Active: ['Keep content (dismiss reports)', 'Reports dismissed; content stays visible.', false],
+      Hidden: ['Hide content', 'Content hidden from the community.', true],
+      Deleted: ['Remove content', 'Content removed.', true] };
+    layer.querySelectorAll<HTMLElement>('[data-mod]').forEach(btn => btn.addEventListener('click', () => {
+      const target = btn.dataset['mod']!;
+      this.modal(label[target][0], 'CONFIRM DECISION', `<p>${esc(type)} reported for: ${esc(r.reason)}</p>${this.reasonField()}`,
+        'Confirm decision', label[target][2], async form => {
+          const reason = LiveAdminService.reason(form);
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          await firstValueFrom(this.api.patch(`/admin/community/content/${contentId}/status`, { contentType: type, status: target, reason }));
+          this.toast(label[target][1]);
+          this.$('[data-live-layer=drawer]')?.remove();
+          void this.loadList('content');
+          return null;
+        });
+    }));
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
