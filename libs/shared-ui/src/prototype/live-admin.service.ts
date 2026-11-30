@@ -1151,6 +1151,181 @@ export class LiveAdminService {
       });
   }
 
+  // ----------------------------------------------------------------------------------------------- tutor verification
+
+  private review: { tutor: TutorDetail; application: ApplicationDetail | null; interviews: StaffInterview[];
+    finals: FinalReview[] } | null = null;
+
+  private async openReview(tutorId: string) {
+    this.overlay(`<section class="drawer" role="dialog" aria-modal="true"><div class="drawer-body"><p class="muted">Loading application…</p></div></section>`, 'drawer');
+    try { await this.loadReview(tutorId); this.paintReview(); }
+    catch (error) { this.drawerError(error, 'Tutor verification'); }
+  }
+
+  private async loadReview(tutorId: string) {
+    const optional = <T>(path: string, fallback: T) => firstValueFrom(this.api.get<T>(path)).catch(() => fallback);
+    const tutor = await firstValueFrom(this.api.get<TutorDetail>(`/admin/tutors/${tutorId}`));
+    const base = `/admin/teacher-applications/${tutorId}`;
+    // Stage-specific endpoints return 404 outside their stage; treat that as "nothing yet".
+    const [application, interviews, finals] = await Promise.all([
+      optional<ApplicationDetail | null>(base, null), optional<StaffInterview[]>(`${base}/interviews`, []),
+      optional<FinalReview[]>(`${base}/final-reviews`, [])]);
+    this.review = { tutor, application, interviews, finals };
+  }
+
+  private readonly refreshReview = async () => {
+    if (!this.review) return;
+    await this.loadReview(this.review.tutor.tutor.tutorId);
+    this.paintReview();
+    void this.loadList('teacher-applications');
+  };
+
+  private paintReview() {
+    const r = this.review;
+    if (!r) return;
+    const t = r.tutor.tutor;
+    const a = r.application;
+    const stage = a?.stage ?? t.verificationStage;
+    const hr = this.roles.includes('HR');
+    const scheduled = r.interviews.find(i => i.result === 'Scheduled');
+    const waiting = ['Incomplete', 'Draft', 'MoreInformation', 'FinalMoreInformation', 'Reopened'].includes(stage);
+    const interviewStage = ['Prechecked', 'InterviewMoreInformation', 'InterviewScheduled'].includes(stage);
+    const actions: string[] = [];
+    if (stage === 'Submitted')
+      actions.push('<button class="btn" data-review="precheck-more">Request more information</button>',
+        '<button class="btn btn-primary" data-review="precheck-ok">Approve pre-check</button>');
+    if (interviewStage && hr)
+      actions.push(`<button class="btn${scheduled ? '' : ' btn-primary'}" data-review="schedule">${scheduled ? 'Reschedule interview' : 'Schedule interview'}</button>`);
+    if (stage === 'InterviewScheduled' && scheduled && hr)
+      actions.push('<button class="btn btn-primary" data-review="outcome">Record interview outcome</button>');
+    if (stage === 'InterviewPassed')
+      actions.push('<button class="btn" data-review="final-more">Request more information</button>',
+        '<button class="btn btn-danger" data-review="final-reject">Reject</button>',
+        '<button class="btn btn-primary" data-review="final-approve">Approve tutor</button>');
+    if (stage === 'InterviewFailed')
+      actions.push('<button class="btn" data-review="final-more">Request more information</button>',
+        '<button class="btn btn-danger" data-review="final-reject">Reject</button>');
+    if (stage === 'Rejected') actions.push('<button class="btn btn-primary" data-review="reopen">Reopen application</button>');
+    const guidance = waiting
+      ? `<div class="notice warning"><strong>Waiting for the tutor.</strong> ${a?.informationRequest ? 'Requested: ' + esc(a.informationRequest) + '. ' : ''}
+          The tutor must complete the application (NIC front, NIC back, face photo) and submit it before review can continue.</div>`
+      : interviewStage && !hr
+        ? '<div class="notice warning"><strong>HR interview step.</strong> An HR interviewer schedules the Google Meet interview and records the outcome.</div>'
+        : '';
+    const images = a?.images.length ? `<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:12px">${a.images.map(i => `
+        <figure style="margin:0;text-align:center"><img data-review-img="${esc(i.documentId)}" alt="${esc(i.slot)}"
+          style="width:180px;height:115px;object-fit:cover;border-radius:10px;border:1px solid #dbe3f4;background:#f3f6fc">
+        <figcaption><small>${esc(i.slot.replace('Application_', '').replace('_', ' '))}</small></figcaption></figure>`).join('')}</div>`
+      : '<p class="muted">No identity images uploaded yet.</p>';
+    const steps = [
+      ...(a?.history ?? []).map(h => ({ at: h.reviewedAtUtc, title: `Pre-check: ${h.decision}`, text: h.reason })),
+      ...r.interviews.map(i => ({ at: i.resultAtUtc ?? i.createdAtUtc,
+        title: i.result === 'Scheduled' ? `Interview scheduled for ${dateTime(i.scheduledAtUtc)}` : `Interview: ${i.result}`,
+        text: i.result === 'Scheduled' ? i.meetLink : i.reason })),
+      ...r.finals.map(f => ({ at: f.reviewedAtUtc, title: `Final review: ${f.decision}`, text: f.reason })),
+    ].sort((x, y) => y.at.localeCompare(x.at));
+    const layer = this.overlay(`<section class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head"><div class="row space"><span class="eyebrow">Tutor verification · ${esc(t.tutorCode)}</span>
+        <button class="btn btn-ghost btn-icon" data-live-close aria-label="Close details">${ICON_CLOSE}</button></div>
+        <h2 id="drawer-title" style="margin-top:14px">${esc(t.fullName)}</h2>
+        <p>${esc(t.subjects.join(', ') || 'No subjects yet')} · ${esc(t.teachingMedium || '—')} medium</p>
+        <div style="margin-top:12px">${stagePill(stage)}</div></div>
+      <div class="drawer-body">${guidance ? guidance + '<div class="divider"></div>' : ''}
+        <h3>Applicant</h3>
+        <dl class="detail-grid" style="margin:17px 0 0">
+          <div><dt>Email</dt><dd>${esc(t.email ?? '—')}</dd></div>
+          <div><dt>Phone</dt><dd>${esc(r.tutor.contactNumber || '—')}</dd></div>
+          <div><dt>NIC</dt><dd>${esc(a?.nicNumber ?? r.tutor.nicMasked)}</dd></div>
+          <div><dt>Date of birth</dt><dd>${esc(a?.dateOfBirth ?? '—')}</dd></div>
+          <div><dt>NIC check</dt><dd><span class="pill ${r.tutor.nicCheckStatus === 'Matched' ? 'success' : 'danger'}">${esc(r.tutor.nicCheckStatus)}</span></dd></div>
+          <div><dt>Possible NIC duplicate</dt><dd>${r.tutor.possibleNicDuplicate ? '<span class="pill danger">Yes – check</span>' : 'No'}</dd></div>
+          <div><dt>District / city</dt><dd>${esc(r.tutor.districtCity || '—')}</dd></div>
+          <div><dt>Occupation</dt><dd>${esc(r.tutor.currentOccupation || '—')}</dd></div>
+          <div><dt>Experience</dt><dd>${r.tutor.experienceMonths === null ? '—' : esc(Math.floor(r.tutor.experienceMonths / 12)) + ' years'}</dd></div>
+          <div><dt>Submitted</dt><dd>${esc(date(r.tutor.applicationSubmittedAtUtc))}</dd></div>
+        </dl>
+        <div class="divider"></div>
+        <h3>Identity evidence</h3>${images}
+        <div class="divider"></div>
+        <h3>Review history</h3><div class="timeline" style="margin-top:18px">${steps.length ? steps.map(x => `<div class="timeline-item">
+          <strong>${esc(x.title)}</strong><small>${esc(dateTime(x.at))}</small><p style="margin:5px 0 0">${esc(x.text)}</p></div>`).join('')
+          : '<div class="timeline-item"><strong>No review decisions yet.</strong></div>'}</div>
+      </div>
+      <div class="drawer-footer" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        ${actions.join('') || '<small class="muted">No admin action is available at this stage.</small>'}</div></section>`, 'drawer');
+    if (!layer) return;
+    layer.querySelectorAll<HTMLImageElement>('[data-review-img]').forEach(img => void this.loadImage(img, t.tutorId, img.dataset['reviewImg']!));
+    const base = `/admin/teacher-applications/${t.tutorId}`;
+    const decide = (title: string, path: string, decision: string, confirm: string, danger: boolean, done: string) =>
+      this.modal(title, 'CONFIRM DECISION', `<p><strong>${esc(t.fullName)}</strong> · ${esc(t.tutorCode)}</p>${this.reasonField()}`,
+        confirm, danger, async form => {
+          const reason = LiveAdminService.reason(form);
+          if (!reason) return 'Enter a reason of 10–500 characters.';
+          await firstValueFrom(this.api.post(path, { decision, reason }));
+          this.toast(done);
+          await this.refreshReview();
+          return null;
+        });
+    this.wire(layer, '[data-review=precheck-ok]', () => decide('Approve pre-check', `${base}/precheck`, 'Prechecked',
+      'Confirm decision', false, 'Pre-check approved. Next step: HR interview.'));
+    this.wire(layer, '[data-review=precheck-more]', () => decide('Request more information', `${base}/precheck`, 'MoreInformation',
+      'Send request', false, 'More information requested from the tutor.'));
+    this.wire(layer, '[data-review=final-approve]', () => decide('Approve tutor', `${base}/final-review`, 'Approve',
+      'Approve tutor', false, 'Tutor approved. They can now create classes.'));
+    this.wire(layer, '[data-review=final-reject]', () => decide('Reject application', `${base}/final-review`, 'Reject',
+      'Reject', true, 'Application rejected.'));
+    this.wire(layer, '[data-review=final-more]', () => decide('Request more information', `${base}/final-review`, 'MoreInformation',
+      'Send request', false, 'More information requested from the tutor.'));
+    this.wire(layer, '[data-review=reopen]', () => decide('Reopen application', `${base}/final-review`, 'Reopen',
+      'Reopen', false, 'Application reopened for the tutor.'));
+    this.wire(layer, '[data-review=schedule]', () => this.scheduleModal(t));
+    if (scheduled) this.wire(layer, '[data-review=outcome]', () => this.outcomeModal(t, scheduled));
+  }
+
+  private async loadImage(img: HTMLImageElement, tutorId: string, documentId: string) {
+    try {
+      const blob = await firstValueFrom(this.http.get(`${this.apiBase}/admin/teacher-applications/${tutorId}/images/${documentId}`,
+        { responseType: 'blob' }));
+      img.src = URL.createObjectURL(blob);
+    } catch { img.alt = 'Image unavailable'; }
+  }
+
+  private scheduleModal(t: TutorRow) {
+    const local = new Date(Date.now() + 86_400_000);
+    local.setMinutes(0, 0, 0);
+    const value = new Date(local.getTime() - local.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    this.modal('Schedule interview', 'HR INTERVIEW', `<p><strong>${esc(t.fullName)}</strong> · ${esc(t.tutorCode)}</p>
+      ${this.field('live-when', 'Date &amp; time (your local time)', this.input('live-when', value, 'datetime-local'))}
+      ${this.field('live-meet', 'Google Meet link', this.input('live-meet', '', 'url', 'placeholder="https://meet.google.com/abc-defg-hij"'),
+        'The tutor receives the appointment by email.')}`, 'Schedule interview', false, async form => {
+        const when = LiveAdminService.value(form, 'live-when');
+        const meet = LiveAdminService.value(form, 'live-meet');
+        if (!when) return 'Choose a date and time.';
+        if (!/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(meet))
+          return 'Use a Google Meet link like https://meet.google.com/abc-defg-hij';
+        await firstValueFrom(this.api.post(`/hr/teacher-applications/${t.tutorId}/interviews`,
+          { scheduledAtUtc: new Date(when).toISOString(), meetLink: meet }));
+        this.toast('Interview scheduled and emailed to the tutor.');
+        await this.refreshReview();
+        return null;
+      });
+  }
+
+  private outcomeModal(t: TutorRow, interview: StaffInterview) {
+    this.modal('Record interview outcome', 'HR INTERVIEW', `<p><strong>${esc(t.fullName)}</strong> · interview on ${esc(dateTime(interview.scheduledAtUtc))}</p>
+      ${this.field('live-outcome', 'Outcome', this.select('live-outcome', [{ value: 'Passed', label: 'Passed' },
+        { value: 'Failed', label: 'Failed' }, { value: 'MoreInformation', label: 'More information needed' }]))}
+      ${this.reasonField()}`, 'Save outcome', false, async form => {
+        const reason = LiveAdminService.reason(form);
+        if (!reason) return 'Enter a reason of 10–500 characters.';
+        await firstValueFrom(this.api.post(`/hr/teacher-applications/${t.tutorId}/interviews/${interview.id}/outcome`,
+          { outcome: LiveAdminService.value(form, 'live-outcome'), reason }));
+        this.toast('Interview outcome recorded.');
+        await this.refreshReview();
+        return null;
+      });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
