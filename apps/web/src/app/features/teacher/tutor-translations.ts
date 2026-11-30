@@ -2,9 +2,11 @@
 import { materialTranslations } from './learning-material-translations';
 import { questionBankTranslations } from './xact-question-bank-translations';
 import { paperTranslations } from './xact-paper-translations';
+import { xactAssignmentTranslations } from './xact-assignment-translations';
 export const tutorTranslations: Record<string, readonly [string, string]> = {
   ...questionBankTranslations,
   ...paperTranslations,
+  ...xactAssignmentTranslations,
   'Teach. Inspire.': ['கற்பியுங்கள். ஊக்குவியுங்கள்.', 'උගන්වන්න. දිරිගන්වන්න.'],
   'Shape the future.': ['எதிர்காலத்தை உருவாக்குங்கள்.', 'අනාගතය හැඩගස්වන්න.'],
   ...materialTranslations,
