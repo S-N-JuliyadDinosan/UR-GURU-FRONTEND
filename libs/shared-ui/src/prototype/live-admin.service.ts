@@ -2146,6 +2146,88 @@ export class LiveAdminService {
     }));
   }
 
+  // ------------------------------------------------------------------ settings
+
+  private async renderSettings() {
+    const main = this.$('#content');
+    const form = main?.querySelector<HTMLFormElement>('#settings-form');
+    if (!main || !form) return;
+    main.querySelector<HTMLElement>('[data-action=reset-demo]')?.style.setProperty('display', 'none');
+    let policies: Policy[] = [];
+    let status: SystemStatus | null = null;
+    try {
+      [policies, status] = await Promise.all([firstValueFrom(this.api.get<Policy[]>('/admin/pricing-policies')),
+        firstValueFrom(this.api.get<SystemStatus>('/admin/system/status'))]);
+    } catch (error) { this.toast(this.message(error), 'danger'); }
+    if (!this.$('#settings-form')) return;
+    const now = Date.now();
+    const current = policies.find(p => p.isActive && Date.parse(p.effectiveFromUtc) <= now &&
+      (!p.effectiveToUtc || Date.parse(p.effectiveToUtc) > now));
+    const group = form.closest('.setting-group');
+    group?.querySelector('h2')?.replaceChildren('Platform pricing');
+    const intro = group?.querySelector('p');
+    if (intro) intro.textContent = 'Fixed platform hourly rate and commission (tutors cannot set prices). Saving creates a new policy; existing orders keep their price.';
+    form.innerHTML = `<div class="form-row">
+        ${this.field('live-rate', 'Hourly rate (LKR)', this.input('live-rate', String(current?.hourlyRate ?? ''), 'number', 'min="1" step="0.01" required'))}
+        ${this.field('live-commission', 'Platform commission (%)', this.input('live-commission', String(current?.commissionPercentage ?? 15), 'number', 'min="0" max="100" step="0.5" required'))}
+      </div>
+      ${this.field('live-capacity', 'Maximum batch capacity', this.input('live-capacity', String(current?.maximumBatchCapacity ?? 20), 'number', 'min="1" max="20" step="1"'),
+        'Platform hard limit is 20 students per batch.')}
+      <p class="muted"><small>${current ? `Current policy since ${esc(dateTime(current.effectiveFromUtc))}.` : 'No active pricing policy – checkout is blocked until one is saved.'}</small></p>
+      <div class="field-error" id="settings-error" aria-live="polite"></div>
+      <button class="btn btn-primary" type="submit">Save pricing</button>
+
+      ${policies.length > 1 ? `<h3 style="margin-top:12px">Policy history</h3><div class="timeline" style="margin-top:10px">${policies.slice(0, 5).map(p => `
+        <div class="timeline-item"><strong>${esc(money(p.hourlyRate))}/hour · ${esc(p.commissionPercentage)}%</strong>
+        <small>from ${esc(dateTime(p.effectiveFromUtc))}${p.effectiveToUtc ? ' to ' + esc(dateTime(p.effectiveToUtc)) : ''}${p.isActive ? '' : ' · inactive'}</small></div>`).join('')}</div>` : ''}`;
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const err = form.querySelector('#settings-error')!;
+      const rate = Number(LiveAdminService.value(form, 'live-rate'));
+      const commission = Number(LiveAdminService.value(form, 'live-commission'));
+      const capacity = Number(LiveAdminService.value(form, 'live-capacity'));
+      if (!(rate > 0) || !(commission >= 0 && commission <= 100) || !(capacity >= 1 && capacity <= 20)) {
+        err.textContent = 'Enter a positive hourly rate, commission 0–100% and capacity 1–20.'; return;
+      }
+      try {
+        await firstValueFrom(this.api.post('/admin/pricing-policies', { hourlyRate: rate, commissionPercentage: commission,
+          maximumBatchCapacity: capacity, effectiveFromUtc: null }));
+        this.toast('Pricing saved. New orders use the new rate.');
+        void this.renderSettings();
+      } catch (error) { err.textContent = this.message(error); }
+    }, { once: true });
+    void this.renderPlatformSettings(main);
+    // Platform controls: no backend switches yet – show them as read-only facts.
+    main.querySelectorAll<HTMLButtonElement>('.switch').forEach(s => {
+      s.disabled = true;
+      s.title = 'Enforced by the backend; not configurable here.';
+      s.closest('.switch-row')?.querySelector('small')?.append(' · always on (enforced by the backend)');
+    });
+    if (status) {
+      const card = [...main.querySelectorAll('.card.pad')].find(c => c.querySelector('h2')?.textContent?.includes('Security'));
+      if (card) card.innerHTML = `<h2>Security &amp; integrations</h2>
+        <div class="notice warning" style="margin:12px 0">Values reflect the running API. Sandbox providers are for development only.</div>
+        ${([['Payment gateway', status.paymentGateway], ['Live classroom', status.liveClassroom], ['XACT question source', status.questionSource],
+          ['OTP / Email provider', status.email], ['File storage', status.fileStorage]] as [string, string][]).map(([k, v], i) => `
+          ${i ? '<div class="divider"></div>' : ''}<div class="row space"><span>${esc(k)}</span>
+          <span class="pill ${v === 'Not connected' ? 'neutral' : 'success'}">${esc(v)}</span></div>`).join('')}
+        <div class="divider"></div>
+        <div class="row space"><span>Background jobs <small class="muted">(every 5 minutes: expire unpaid checkouts, live-class
+          reminders, email retries, batch dates)</small></span><button class="btn btn-sm" data-live="run-jobs">Run now</button></div>`;
+      card?.querySelector<HTMLButtonElement>('[data-live=run-jobs]')?.addEventListener('click', async e => {
+        e.stopPropagation();
+        const btn = e.currentTarget as HTMLButtonElement;
+        btn.disabled = true;
+        try {
+          const r = await firstValueFrom(this.api.post<{ expiredOrders: number; releasedSeatHolds: number; remindersSent: number;
+            emailsRetried: number; batchesUpdated: number }>('/admin/system/run-jobs', {}));
+          this.toast(`Jobs done · ${r.expiredOrders} checkouts expired · ${r.remindersSent} reminders · ${r.emailsRetried} emails retried · ${r.batchesUpdated} batches updated.`);
+        } catch (error) { this.toast(this.message(error), 'danger'); }
+        finally { btn.disabled = false; }
+      });
+    }
+  }
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
