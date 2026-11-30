@@ -623,6 +623,93 @@ export class LiveAdminService {
     } catch (error) { this.toast(this.message(error), 'danger'); }
   }
 
+  // ----------------------------------------------------------------------------------------------- overlays & forms
+
+  private overlay(html: string, kind: 'drawer' | 'modal'): HTMLElement | null {
+    const root = this.$('#overlay-root');
+    if (!root) return null;
+    if (kind === 'drawer') root.innerHTML = '';
+    else root.querySelector('[data-live-layer=modal]')?.remove();
+    const layer = document.createElement('div');
+    layer.dataset['liveLayer'] = kind;
+    layer.innerHTML = `<div class="backdrop" data-live-close></div>${html}`;
+    root.appendChild(layer);
+    layer.addEventListener('click', e => e.stopPropagation());
+    layer.querySelectorAll<HTMLElement>('[data-live-close]').forEach(el => el.addEventListener('click', () => layer.remove()));
+    layer.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); layer.remove(); } });
+    setTimeout(() => layer.querySelector<HTMLElement>('input,select,textarea,button:not([data-live-close])')?.focus(), 0);
+    return layer;
+  }
+
+  private drawerError(error: unknown, eyebrow: string) {
+    this.overlay(`<section class="drawer" role="dialog" aria-modal="true"><div class="drawer-head"><div class="row space"><span class="eyebrow">${esc(eyebrow)}</span>
+      <button class="btn btn-ghost btn-icon" data-live-close aria-label="Close details">${ICON_CLOSE}</button></div></div>
+      <div class="drawer-body"><div class="notice warning">${esc(this.message(error))}</div></div></section>`, 'drawer');
+  }
+
+  /** Generic modal form. `submit` returns an error message to show, or null on success. */
+  private modal(title: string, subtitle: string, body: string, confirm: string, danger: boolean,
+                submit: (form: HTMLFormElement) => Promise<string | null>): HTMLElement | null {
+    const layer = this.overlay(`<section class="modal" role="dialog" aria-modal="true" aria-labelledby="live-modal-title" style="max-height:90%;overflow:auto">
+      <div class="row space"><span class="eyebrow">${esc(subtitle)}</span>
+      <button class="btn btn-ghost btn-icon" data-live-close aria-label="Cancel">${ICON_CLOSE}</button></div>
+      <h2 id="live-modal-title" style="margin:12px 0">${esc(title)}</h2>
+      <form novalidate>${body}<div class="field-error" data-live-error aria-live="polite"></div>
+      <div class="modal-footer"><button class="btn" type="button" data-live-close>Cancel</button>
+      <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" type="submit">${esc(confirm)}</button></div></form></section>`, 'modal');
+    const form = layer?.querySelector('form');
+    if (!layer || !form) return null;
+    layer.querySelectorAll<HTMLElement>('form [data-live-close]').forEach(el => el.addEventListener('click', () => layer.remove()));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      const errorBox = form.querySelector<HTMLElement>('[data-live-error]')!;
+      button.disabled = true;
+      errorBox.textContent = '';
+      try {
+        const error = await submit(form);
+        if (error) errorBox.textContent = error; else layer.remove();
+      } catch (err) { errorBox.textContent = this.message(err); }
+      finally { button.disabled = false; }
+    });
+    return layer;
+  }
+
+  private field(id: string, label: string, control: string, hint = '') {
+    return `<div class="field" style="flex:1"><label for="${id}">${label}</label>${control}${hint ? `<small>${hint}</small>` : ''}</div>`;
+  }
+  private input(id: string, value = '', type = 'text', attrs = '') {
+    return `<input class="input" id="${id}" name="${id}" type="${type}" value="${esc(value)}" ${attrs}>`;
+  }
+  private select(id: string, options: { value: string; label: string }[], selected = '') {
+    return `<select class="select" id="${id}" name="${id}">${options.map(o =>
+      `<option value="${esc(o.value)}" ${o.value === selected ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
+  }
+  private reasonField(hint = 'Required for the audit trail (10–500 characters).') {
+    return this.field('live-reason', 'Reason for decision <span style="color:#be123c">*</span>',
+      `<textarea class="textarea" id="live-reason" name="live-reason" maxlength="500" minlength="10" required
+        placeholder="Enter at least 10 characters explaining this decision..."></textarea>`, hint);
+  }
+  private static value(form: HTMLFormElement, name: string): string {
+    return (form.elements.namedItem(name) as HTMLInputElement | null)?.value.trim() ?? '';
+  }
+  private static checked(form: HTMLFormElement, name: string): boolean {
+    return (form.elements.namedItem(name) as HTMLInputElement | null)?.checked ?? false;
+  }
+  private static reason(form: HTMLFormElement): string | null {
+    const r = LiveAdminService.value(form, 'live-reason');
+    return r.length < 10 || r.length > 500 ? null : r;
+  }
+  private static subjectBoxes(subjects: Option[], chosen: Set<string>) {
+    return subjects.map(x => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="live-subject"
+      value="${esc(x.id)}" ${chosen.has(x.id) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('') ||
+      '<small class="muted">No subjects available.</small>';
+  }
+  private static chosenSubjects(form: HTMLFormElement) {
+    return [...form.querySelectorAll<HTMLInputElement>('input[name=live-subject]:checked')].map(c => c.value);
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
