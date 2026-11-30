@@ -1326,6 +1326,267 @@ export class LiveAdminService {
       });
   }
 
+  // =============================================================================================== operations screens
+
+  private readonly opsPages: Record<string, ListPage> = {
+    refunds: {
+      endpoint: '/admin/refunds', exportName: 'refunds', sortable: false,
+      description: 'Refund requests, decisions and manual refund records · live data',
+      searchPlaceholder: 'Search students, classes, reasons, references...',
+      statuses: [{ value: '', label: 'All statuses' }, { value: 'Requested', label: 'Requested' },
+        { value: 'InformationRequested', label: 'Waiting on student' }, { value: 'Approved', label: 'Approved · to refund' },
+        { value: 'Processed', label: 'Refunded' }, { value: 'Rejected', label: 'Rejected' }],
+      cards: (s: { total: number; requested: number; approved: number; processed: number; rejected: number; openAmount: number; informationRequested: number } | null) => [
+        ['Refund requests', s?.total ?? '…', `${s?.processed ?? 0} refunded · ${s?.rejected ?? 0} rejected`],
+        ['Needs attention', s ? s.requested + s.approved : '…', `${s?.requested ?? 0} to decide · ${s?.approved ?? 0} to pay out · ${s?.informationRequested ?? 0} waiting on student`],
+        ['Open amount', s ? money(s.openAmount) : '…', 'Requested or approved, not yet refunded']],
+      row: (r: RefundRow) => `<tr><td><strong>${esc(r.studentName)}</strong><small>${esc(shortId('RF', r.id))}</small></td>
+        <td>${esc(r.classTitle)} · ${esc(money(r.amount))}<small>${esc(r.reason)}</small></td>
+        <td>${opsPill(r.status, REFUND_STATUS)}</td><td>${esc(date(r.createdAtUtc))}</td><td>${viewButton('', r.id)}</td></tr>`,
+      id: (r: RefundRow) => r.id,
+      open: id => void this.openRefund(id),
+      csv: { headers: ['Refund ID', 'Student', 'Class', 'Amount', 'Paid amount', 'Reason', 'Status', 'Requested', 'Reviewed', 'Refunded', 'External reference'],
+        row: (r: RefundRow) => [r.id, r.studentName, r.classTitle, r.amount, r.paidAmount, r.reason, r.status, r.createdAtUtc,
+          r.reviewedAtUtc ?? '', r.processedAtUtc ?? '', r.externalReference ?? ''] },
+    },
+    support: {
+      endpoint: '/admin/support/cases', exportName: 'support-cases', sortable: false, addLabel: 'New case',
+      add: () => this.newCaseModal(),
+      description: 'Help requests, complaints and safeguarding reports · live data',
+      searchPlaceholder: 'Search subjects or reporters...',
+      statuses: [{ value: '', label: 'All statuses' }, { value: 'Open', label: 'Open' }, { value: 'UnderReview', label: 'Under review' },
+        { value: 'Escalated', label: 'Escalated' }, { value: 'Resolved', label: 'Resolved' }, { value: 'Closed', label: 'Closed' }],
+      cards: (s: { total: number; open: number; underReview: number; escalated: number; closed: number; safeguardingOpen: number } | null) => [
+        ['Total cases', s?.total ?? '…', `${s?.closed ?? 0} resolved or closed`],
+        ['Needs attention', s ? s.open + s.underReview + s.escalated : '…', `${s?.escalated ?? 0} escalated · ${s?.open ?? 0} unassigned/open`],
+        ['Open safeguarding', s?.safeguardingOpen ?? '…', 'Confidential – restricted to admins']],
+      row: (c: CaseRow) => `<tr><td><strong>${esc(c.subject)}</strong><small>${esc(shortId('SC', c.id))}</small></td>
+        <td>${esc(CASE_TYPE[c.caseType] ?? c.caseType)} · ${esc(c.priority)} priority<small>Reported by ${esc(c.reporterName)}${c.assignedAdminId ? '' : ' · unassigned'}</small></td>
+        <td>${opsPill(c.status, CASE_STATUS)}</td><td>${esc(date(c.updatedAtUtc ?? c.createdAtUtc))}</td><td>${viewButton('', c.id)}</td></tr>`,
+      id: (c: CaseRow) => c.id,
+      open: id => void this.openCase(id),
+      csv: { headers: ['Case ID', 'Type', 'Priority', 'Status', 'Subject', 'Reporter', 'Assigned', 'Created', 'Updated'],
+        row: (c: CaseRow) => [c.id, c.caseType, c.priority, c.status, c.subject, c.reporterName, c.assignedAdminId ? 'Yes' : 'No',
+          c.createdAtUtc, c.updatedAtUtc ?? ''] },
+    },
+    content: {
+      endpoint: '/admin/community/reports', exportName: 'content-reports', sortable: false,
+      description: 'Reported community posts and comments · live data',
+      searchPlaceholder: 'Search reasons, reporters, content...',
+      statuses: [{ value: '', label: 'All reports' }, { value: 'Pending', label: 'Pending review' },
+        { value: 'Actioned', label: 'Content removed' }, { value: 'Dismissed', label: 'Dismissed' }],
+      cards: (s: { total: number; pending: number; actioned: number; dismissed: number; flaggedContent: number } | null) => [
+        ['Reports', s?.total ?? '…', `${s?.actioned ?? 0} actioned · ${s?.dismissed ?? 0} dismissed`],
+        ['Pending review', s?.pending ?? '…', 'Reports waiting for a moderator'],
+        ['Auto-flagged content', s?.flaggedContent ?? '…', 'Posts/comments with 3+ reports']],
+      row: (r: ReportRow) => `<tr><td><strong>${esc(r.contentPreview)}</strong><small>${esc(r.postId ? 'Post' : 'Comment')} · ${esc(shortId('CR', r.id))}</small></td>
+        <td>${esc(r.reason)}<small>Reported by ${esc(r.reportedBy)} · content ${esc(r.contentStatus.toLowerCase())}</small></td>
+        <td>${opsPill(r.status, REPORT_STATUS)}</td><td>${esc(date(r.createdAtUtc))}</td><td>${viewButton('', r.id)}</td></tr>`,
+      id: (r: ReportRow) => r.id,
+      open: id => this.openReport(id),
+      csv: { headers: ['Report ID', 'Content type', 'Content', 'Content status', 'Reason', 'Reported by', 'Report status', 'Reported'],
+        row: (r: ReportRow) => [r.id, r.postId ? 'Post' : 'Comment', r.contentPreview, r.contentStatus, r.reason, r.reportedBy, r.status, r.createdAtUtc] },
+    },
+    audit: {
+      endpoint: '/admin/audit-logs', exportName: 'audit-logs', sortable: false,
+      description: 'Every admin decision and sensitive change, newest first · live data',
+      searchPlaceholder: 'Search actions, descriptions, IDs, people...',
+      statuses: [{ value: '', label: 'All record types' }, ...['User', 'StudentProfile', 'TeacherProfile', 'ClassOffering', 'LiveSession',
+        'Refund', 'Payment', 'TeacherPayout', 'PricingPolicy', 'SupportCase', 'DemoVideo', 'ForumPost', 'ForumComment']
+        .map(t => ({ value: t, label: t.replace(/([a-z])([A-Z])/g, '$1 $2') }))],
+      cards: (s: { total: number; last24Hours: number; last7Days: number; actors: number } | null) => [
+        ['Audit entries', s?.total ?? '…', 'Append-only history'],
+        ['Last 24 hours', s?.last24Hours ?? '…', `${s?.last7Days ?? 0} in the last 7 days`],
+        ['People acting', s?.actors ?? '…', 'Distinct admins/users recorded']],
+      row: (a: AuditRow) => `<tr><td><strong>${esc(spaced(a.actionType))}</strong><small>${esc(a.actorName ?? 'System')}</small></td>
+        <td>${esc(a.description)}<small>${esc(spaced(a.entityType))} · ${esc(a.entityId.slice(0, 13))}</small></td>
+        <td><span class="pill">${esc(spaced(a.entityType))}</span></td><td>${esc(dateTime(a.createdAtUtc))}</td><td>${viewButton('', a.id)}</td></tr>`,
+      id: (a: AuditRow) => a.id,
+      open: id => this.openAudit(id),
+      csv: { headers: ['When (UTC)', 'Action', 'Record type', 'Record ID', 'Description', 'Actor'],
+        row: (a: AuditRow) => [a.createdAtUtc, a.actionType, a.entityType, a.entityId, a.description, a.actorName ?? 'System'] },
+    },
+    guardians: {
+      endpoint: '/admin/guardians', exportName: 'guardians', sortable: false,
+      description: 'Parent and guardian contacts with consent records · live data',
+      searchPlaceholder: 'Search by student name or ID...',
+      statuses: [{ value: '', label: 'All consent states' }, { value: 'Granted', label: 'Consent granted' },
+        { value: 'NotRecorded', label: 'Consent not recorded' }, { value: 'Revoked', label: 'Consent revoked' }],
+      cards: (s: { total: number; consentGranted: number; consentRevoked: number; consentNotRecorded: number; unverified: number; studentsCovered: number } | null) => [
+        ['Guardian contacts', s?.total ?? '…', `${s?.studentsCovered ?? 0} students covered`],
+        ['Needs attention', s ? s.consentNotRecorded + s.unverified : '…', `${s?.consentNotRecorded ?? 0} without consent · ${s?.unverified ?? 0} unverified`],
+        ['Consent granted', s?.consentGranted ?? '…', `${s?.consentRevoked ?? 0} revoked`]],
+      row: (g: GuardianRow) => `<tr><td><strong>${esc(g.fullName)}</strong><small>${esc(g.relationship)}${g.isPrimary ? ' · primary' : ''}${g.verified ? ' · verified' : ''}</small></td>
+        <td>${esc(g.studentName)} · ${esc(g.studentCode)}<small>${esc([g.phone, g.email].filter(Boolean).join(' · '))}</small></td>
+        <td>${opsPill(g.consentStatus, CONSENT_STATUS)}${g.suspendedAtUtc ? ' <span class="pill danger">Suspended</span>' : ''}</td><td>${esc(date(g.createdAtUtc))}</td>
+        <td>${viewButton('', g.id)}</td></tr>`,
+      id: (g: GuardianRow) => g.id,
+      open: id => this.openGuardian(id),
+      csv: { headers: ['Guardian', 'Relationship', 'Phone', 'Email', 'Primary', 'Verified', 'Consent', 'Student', 'Student ID'],
+        row: (g: GuardianRow) => [g.fullName, g.relationship, g.phone ?? '', g.email ?? '', g.isPrimary ? 'Yes' : 'No', g.verified ? 'Yes' : 'No',
+          g.consentStatus, g.studentName, g.studentCode] },
+    },
+    payments: {
+      endpoint: '/admin/payments', exportName: 'payments', sortable: false,
+      description: 'Gateway payments and verification status · live data',
+      searchPlaceholder: 'Search students, classes, transaction IDs...',
+      statuses: [{ value: '', label: 'All statuses' }, { value: 'Completed', label: 'Settled' }, { value: 'Pending', label: 'Pending' },
+        { value: 'Failed', label: 'Failed' }, { value: 'Refunded', label: 'Refunded' }, { value: 'Flagged', label: 'Flagged for review' },
+        { value: 'Unreconciled', label: 'Settled · not reconciled' }],
+      cards: (s: { total: number; completed: number; pending: number; failed: number; refunded: number; completedAmount: number; flagged: number; unreconciled: number } | null) => [
+        ['Payments', s?.total ?? '…', `${s?.refunded ?? 0} refunded · ${s?.unreconciled ?? 0} not reconciled`],
+        ['Needs attention', s ? s.pending + s.failed + s.flagged : '…', `${s?.flagged ?? 0} flagged · ${s?.pending ?? 0} pending · ${s?.failed ?? 0} failed`],
+        ['Settled', s ? money(s.completedAmount) : '…', `${s?.completed ?? 0} verified payments`]],
+      row: (p: PaymentRow) => `<tr><td><strong>${esc(p.studentName)}</strong><small>${esc(shortId('PY', p.id))}</small></td>
+        <td>${esc(p.classTitle)} · ${esc(p.batchName)}<small>${esc(money(p.amount))} via ${esc(p.provider)}</small></td>
+        <td>${opsPill(p.status, PAYMENT_STATUS)}${p.flaggedAtUtc ? ' <span class="pill danger">Flagged</span>' : p.reconciledAtUtc ? ' <span class="pill">Reconciled</span>' : ''}</td>
+        <td>${esc(date(p.verifiedAtUtc ?? p.createdAtUtc))}</td><td>${viewButton('', p.id)}</td></tr>`,
+      id: (p: PaymentRow) => p.id,
+      open: id => void this.openPayment(id),
+      csv: { headers: ['Payment ID', 'Order ID', 'Student', 'Class', 'Batch', 'Amount', 'Currency', 'Provider', 'Status', 'Created', 'Verified'],
+        row: (p: PaymentRow) => [p.id, p.orderId, p.studentName, p.classTitle, p.batchName, p.amount, p.currency, p.provider, p.status,
+          p.createdAtUtc, p.verifiedAtUtc ?? ''] },
+    },
+    payouts: {
+      endpoint: '/admin/payouts', exportName: 'payouts', sortable: false, addLabel: 'Record payout',
+      add: () => void this.payoutModal(),
+      description: 'Manual bank payouts against tutors’ eligible earnings · live data',
+      searchPlaceholder: 'Search tutors, tutor IDs, bank references...',
+      statuses: [{ value: '', label: 'All payouts' }],
+      cards: (s: { processed: number; processedAmount: number; tutorsWithBalance: number; outstandingBalance: number } | null) => [
+        ['Payouts recorded', s?.processed ?? '…', 'Manual bank transfers'],
+        ['Tutors awaiting payout', s?.tutorsWithBalance ?? '…', s ? `${money(s.outstandingBalance)} eligible and unpaid` : '…'],
+        ['Paid out', s ? money(s.processedAmount) : '…', 'Total processed']],
+      row: (p: PayoutRow) => `<tr><td><strong>${esc(p.teacherName)}</strong><small>${esc(shortId('PO', p.id))}</small></td>
+        <td>${esc(money(p.amount))}<small>Bank reference ${esc(p.bankReference ?? '—')}</small></td>
+        <td>${opsPill(p.status, PAYOUT_STATUS)}</td><td>${esc(date(p.processedAtUtc ?? p.createdAtUtc))}</td><td>${viewButton('', p.id)}</td></tr>`,
+      id: (p: PayoutRow) => p.id,
+      open: id => void this.openPayout(id),
+      csv: { headers: ['Payout ID', 'Tutor', 'Amount', 'Currency', 'Status', 'Bank reference', 'Processed', 'Recorded'],
+        row: (p: PayoutRow) => [p.id, p.teacherName, p.amount, p.currency, p.status, p.bankReference ?? '', p.processedAtUtc ?? '', p.createdAtUtc] },
+    },
+    'live-classes': {
+      endpoint: '/admin/live-sessions', exportName: 'live-sessions', sortable: false,
+      description: 'Every scheduled, live and past class session across tutors · live data',
+      searchPlaceholder: 'Search sessions, classes, batches, tutors...',
+      statuses: [{ value: '', label: 'All sessions' }, { value: 'Upcoming', label: 'Upcoming' }, { value: 'Today', label: 'Today' },
+        { value: 'Live', label: 'Live now' }, { value: 'Completed', label: 'Completed' }, { value: 'Cancelled', label: 'Cancelled' },
+        { value: 'Flagged', label: 'Flagged for review' }],
+      cards: (s: { total: number; upcoming: number; today: number; live: number; completed: number; cancelled: number; flagged: number; completedLast7Days: number } | null) => [
+        ['Upcoming sessions', s?.upcoming ?? '…', `${s?.today ?? 0} today · ${s?.live ?? 0} live now`],
+        ['Needs attention', s?.flagged ?? '…', `${s?.flagged ?? 0} flagged · ${s?.cancelled ?? 0} cancelled in total`],
+        ['Delivered', s?.completed ?? '…', `${s?.completedLast7Days ?? 0} in the last 7 days`]],
+      row: (s: SessionRow) => `<tr><td><strong>${esc(s.title)}</strong><small>${esc(s.classCode)} · ${esc(shortId('LS', s.id))}</small></td>
+        <td>${esc(s.classTitle)} · ${esc(s.batchName)}<small>${esc(dateTime(s.scheduledStartAtUtc))} · ${esc(s.tutorName)} ·
+          ${esc(s.attendees)}/${esc(s.enrolledStudents)} attended${s.trialBookings ? ` · ${esc(s.trialBookings)} trial` : ''}</small></td>
+        <td>${opsPill(s.status, SESSION_STATUS)}${s.flaggedAtUtc ? ' <span class="pill danger">Flagged</span>' : ''}</td>
+        <td>${esc(date(s.scheduledStartAtUtc))}</td><td>${viewButton('', s.id)}</td></tr>`,
+      id: (s: SessionRow) => s.id,
+      open: id => void this.openSession(id),
+      csv: { headers: ['Session ID', 'Title', 'Class code', 'Class', 'Batch', 'Tutor', 'Starts (UTC)', 'Ends (UTC)', 'Status', 'Attended', 'Enrolled', 'Flag'],
+        row: (s: SessionRow) => [s.id, s.title, s.classCode, s.classTitle, s.batchName, s.tutorName, s.scheduledStartAtUtc, s.scheduledEndAtUtc,
+          s.status, s.attendees, s.enrolledStudents, s.flagReason ?? ''] },
+    },
+    enrollments: {
+      endpoint: '/admin/enrollments', exportName: 'enrollments', sortable: false,
+      description: 'Student enrollments, access windows and holds · live data',
+      searchPlaceholder: 'Search students, IDs, classes, batches...',
+      statuses: [{ value: '', label: 'All enrollments' }, { value: 'Active', label: 'Active' }, { value: 'OnHold', label: 'On hold' },
+        { value: 'Pending', label: 'Pending payment' }, { value: 'Completed', label: 'Completed' }, { value: 'Cancelled', label: 'Cancelled' },
+        { value: 'Refunded', label: 'Refunded' }],
+      cards: (s: { total: number; active: number; onHold: number; pending: number; ended: number } | null) => [
+        ['Enrollments', s?.total ?? '…', `${s?.ended ?? 0} completed, cancelled or refunded`],
+        ['Needs attention', s ? s.onHold + s.pending : '…', `${s?.onHold ?? 0} on hold · ${s?.pending ?? 0} pending payment`],
+        ['Active', s?.active ?? '…', 'Paid with current access']],
+      row: (e: EnrollmentRow) => `<tr><td><strong>${esc(e.studentName)}</strong><small>${esc(e.studentCode)}</small></td>
+        <td>${esc(e.classTitle)} · ${esc(e.batchName)}<small>${esc(e.classCode)}${e.amountPaid !== null ? ' · ' + esc(money(e.amountPaid)) : ''}</small></td>
+        <td>${opsPill(e.status, ENROLL_STATUS)}</td><td>${esc(date(e.enrolledAtUtc))}</td><td>${viewButton('', e.id)}</td></tr>`,
+      id: (e: EnrollmentRow) => e.id,
+      open: id => void this.openEnrollment(id),
+      csv: { headers: ['Enrollment ID', 'Student ID', 'Student', 'Class code', 'Class', 'Batch', 'Status', 'Enrolled', 'Access ends', 'Paid', 'Hold reason'],
+        row: (e: EnrollmentRow) => [e.id, e.studentCode, e.studentName, e.classCode, e.classTitle, e.batchName, e.status, e.enrolledAtUtc,
+          e.accessEndsAtUtc ?? '', e.amountPaid ?? '', e.holdReason ?? ''] },
+    },
+    assessments: {
+      endpoint: '/admin/assessments', exportName: 'assessments', sortable: false,
+      description: 'Tutor-authored XACT papers: quality review and withdrawal · live data',
+      searchPlaceholder: 'Search paper titles, tutors, tutor IDs...',
+      statuses: [{ value: '', label: 'All papers' }, { value: 'Published', label: 'Available to assign' },
+        { value: 'Draft', label: 'Corrections requested' }, { value: 'Archived', label: 'Withdrawn' }],
+      cards: (s: { total: number; published: number; correctionsRequested: number; archived: number; assignedStudents: number } | null) => [
+        ['Tutor papers', s?.total ?? '…', `${s?.archived ?? 0} withdrawn`],
+        ['Corrections requested', s?.correctionsRequested ?? '…', 'Cannot be assigned until fixed'],
+        ['Students assigned', s?.assignedStudents ?? '…', `${s?.published ?? 0} papers available`]],
+      row: (p: PaperRow) => `<tr><td><strong>${esc(p.title)}</strong><small>${esc(shortId('XP', p.id))}</small></td>
+        <td>${esc(p.subjectName || 'Subject')} · ${esc(p.medium)} · ${esc(p.tutorName || '—')}<small>${esc(p.questionCount)} questions ·
+          ${esc(p.durationMinutes)} min · ${esc(p.assignedStudents)} assigned · ${esc(p.submittedAttempts)} submitted${p.averageScore !== null ? ` · avg ${esc(p.averageScore)}%` : ''}</small></td>
+        <td>${opsPill(p.status, PAPER_STATUS)}</td><td>${esc(date(p.createdAtUtc))}</td><td>${viewButton('', p.id)}</td></tr>`,
+      id: (p: PaperRow) => p.id,
+      open: id => void this.openPaper(id),
+      csv: { headers: ['Paper ID', 'Title', 'Subject', 'Medium', 'Tutor', 'Questions', 'Minutes', 'Status', 'Assigned', 'Submitted', 'Average score'],
+        row: (p: PaperRow) => [p.id, p.title, p.subjectName, p.medium, p.tutorName, p.questionCount, p.durationMinutes, p.status,
+          p.assignedStudents, p.submittedAttempts, p.averageScore ?? ''] },
+    },
+    announcements: {
+      endpoint: '/admin/announcements', exportName: 'announcements', sortable: false, addLabel: 'New announcement',
+      add: () => this.announcementModal(null),
+      description: 'Platform announcements sent as in-app notifications · live data',
+      searchPlaceholder: 'Search titles and messages...',
+      statuses: [{ value: '', label: 'All announcements' }, { value: 'Draft', label: 'Draft' }, { value: 'Published', label: 'Published' },
+        { value: 'Archived', label: 'Archived' }],
+      cards: (s: { total: number; draft: number; published: number; archived: number; recipientsReached: number } | null) => [
+        ['Announcements', s?.total ?? '…', `${s?.archived ?? 0} archived`],
+        ['Drafts', s?.draft ?? '…', 'Not sent yet'],
+        ['Published', s?.published ?? '…', `${s?.recipientsReached ?? 0} notifications delivered`]],
+      row: (a: AnnouncementRow) => `<tr><td><strong>${esc(a.title)}</strong><small>${esc(AUDIENCE[a.audience] ?? a.audience)}</small></td>
+        <td>${esc(a.body.length > 110 ? a.body.slice(0, 110) + '…' : a.body)}<small>By ${esc(a.createdBy)}${a.status === 'Published' ? ` · ${esc(a.recipientCount)} recipients` : ''}</small></td>
+        <td>${opsPill(a.status, ANN_STATUS)}</td><td>${esc(date(a.publishedAtUtc ?? a.updatedAtUtc ?? a.createdAtUtc))}</td><td>${viewButton('', a.id)}</td></tr>`,
+      id: (a: AnnouncementRow) => a.id,
+      open: id => this.openAnnouncement(id),
+      csv: { headers: ['Announcement ID', 'Title', 'Audience', 'Status', 'Message', 'Created by', 'Published', 'Recipients'],
+        row: (a: AnnouncementRow) => [a.id, a.title, a.audience, a.status, a.body, a.createdBy, a.publishedAtUtc ?? '', a.recipientCount] },
+    },
+    'trial-classes': {
+      endpoint: '/admin/trials', exportName: 'free-trials', sortable: false, addLabel: 'Book trial',
+      add: () => void this.trialModal(),
+      description: 'Free trial live classes booked by or for students · live data',
+      searchPlaceholder: 'Search students, IDs, classes, tutors...',
+      statuses: [{ value: '', label: 'All trials' }, { value: 'Upcoming', label: 'Upcoming' }, { value: 'Booked', label: 'Awaiting confirmation' },
+        { value: 'Confirmed', label: 'Confirmed' }, { value: 'Completed', label: 'Completed' }, { value: 'Cancelled', label: 'Cancelled' }],
+      cards: (s: { total: number; booked: number; confirmed: number; completed: number; cancelled: number; allowance: number } | null) => [
+        ['Trial bookings', s?.total ?? '…', `${s?.cancelled ?? 0} cancelled`],
+        ['Awaiting confirmation', s?.booked ?? '…', `${s?.confirmed ?? 0} confirmed and upcoming`],
+        ['Completed', s?.completed ?? '…', `Allowance: ${s?.allowance ?? 1} trial(s) per student`]],
+      row: (t: TrialRow) => `<tr><td><strong>${esc(t.studentName)}</strong><small>${esc(t.studentCode)}</small></td>
+        <td>${esc(t.classTitle)} · ${esc(t.sessionTitle)}<small>${esc(dateTime(t.sessionStartAtUtc))} · ${esc(t.tutorName)}</small></td>
+        <td>${opsPill(t.status, TRIAL_STATUS)}</td><td>${esc(date(t.createdAtUtc))}</td><td>${viewButton('', t.id)}</td></tr>`,
+      id: (t: TrialRow) => t.id,
+      open: id => this.openTrial(id),
+      csv: { headers: ['Trial ID', 'Student ID', 'Student', 'Class', 'Session', 'Session start (UTC)', 'Tutor', 'Status', 'Note', 'Booked'],
+        row: (t: TrialRow) => [t.id, t.studentCode, t.studentName, t.classTitle, t.sessionTitle, t.sessionStartAtUtc, t.tutorName, t.status,
+          t.note ?? '', t.createdAtUtc] },
+    },
+  };
+
+  /** Rows of the currently loaded page for a list (used by drawers that have no detail endpoint). */
+  private loadedRow<T>(key: string, id: string, idOf: (row: T) => string): T | undefined {
+    return (this.state(key).data?.items as T[] | undefined)?.find(r => idOf(r) === id);
+  }
+
+  private drawer(eyebrow: string, title: string, subtitle: string, statusPill: string, body: string, footer: string) {
+    return this.overlay(`<section class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head"><div class="row space"><span class="eyebrow">${esc(eyebrow)}</span>
+        <button class="btn btn-ghost btn-icon" data-live-close aria-label="Close details">${ICON_CLOSE}</button></div>
+        <h2 id="drawer-title" style="margin-top:14px">${esc(title)}</h2><p>${esc(subtitle)}</p>
+        <div style="margin-top:12px">${statusPill}</div></div>
+      <div class="drawer-body">${body}</div>
+      <div class="drawer-footer" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${footer}</div></section>`, 'drawer');
+  }
+
+  private grid(pairs: [string, string][]) {
+    return `<dl class="detail-grid" style="margin:17px 0 0">${pairs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
