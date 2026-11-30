@@ -63,6 +63,6 @@ export class WelcomeRoleComponent {
   }
 
   continueAsTeacher(): void {
-    this.router.navigate(['/teacher/dashboard']);
+    this.router.navigate(['/teacher/login']);
   }
 }

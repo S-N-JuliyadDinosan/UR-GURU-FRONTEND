@@ -1,4 +1,14 @@
-import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-teacher-xact-reports',imports:[FeaturePageComponent],template:`<ur-feature-page title="XACT reports" owner="DEV 5" release="R2" requirement="BR-19" description="View authorized student performance." />`})
-export class XactReportsPageComponent {}
+import { TutorTextPipe } from '../../tutor-text.pipe';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TeacherWorkspace } from '../../workspace';
+@Component({
+  selector: 'ur-teacher-xact-reports',
+  imports: [TutorTextPipe, RouterLink],
+  templateUrl: './xact-reports.component.html',
+  styleUrl: '../../workspace.css',
+})
+export class XactReportsPageComponent {
+  protected readonly workspace = inject(TeacherWorkspace);
+  protected selection = '';
+}

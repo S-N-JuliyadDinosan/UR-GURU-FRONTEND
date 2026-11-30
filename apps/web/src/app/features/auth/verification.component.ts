@@ -13,7 +13,7 @@ import { Router } from '@angular/router';
       <p class="a-sub">Enter the six-digit verification code.</p>
 
       <div class="demo-disclosure" style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 8px; padding: 10px 14px; font-size: 12px; margin: 16px 0;">
-        Prototype only: no SMS is sent. 
+        Prototype only: no SMS is sent.
         <button *ngIf="!demoRevealed" type="button" (click)="demoRevealed = true" style="background:none; border:none; color:#2563eb; text-decoration:underline; font-size:12px; cursor:pointer; padding:0; margin-left:4px;">
           Reveal demo code
         </button>
@@ -21,11 +21,11 @@ import { Router } from '@angular/router';
       </div>
 
       <div class="field otp-field" style="margin: 28px 0;">
-        <input 
-          type="text" 
-          inputmode="numeric" 
-          maxlength="6" 
-          [(ngModel)]="otpCode" 
+        <input
+          type="text"
+          inputmode="numeric"
+          maxlength="6"
+          [(ngModel)]="otpCode"
           placeholder="Enter 6-digit code"
           style="width: 100%; box-sizing: border-box; text-align: center; letter-spacing: 8px; font-size: 24px; font-weight: 700; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px;">
       </div>

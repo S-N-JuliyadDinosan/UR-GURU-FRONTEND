@@ -1,0 +1,67 @@
+@if (preview() !== 'teacher') {
+  <h1>{{ 'Tutor Inbox' | tutorText }}</h1>
+  <p>{{ 'Live messaging is currently unavailable.' | tutorText }}</p>
+} @else if (selected(); as thread) {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/inbox"
+    [aria-label]="'Back to Tutor Inbox' | tutorText"
+    [title]="'Back to Tutor Inbox' | tutorText"
+  ></a>
+  <section class="card">
+    <h1>{{ 'Conversation with' | tutorText }} {{ thread.name }}</h1>
+    <p>{{ 'Preview messages stay in this browser.' | tutorText }}</p>
+    <div class="chat" role="log" [attr.aria-label]="'Conversation with ' + thread.name | tutorText">
+      @if (thread.opening) {
+        <div class="bubble">
+          <strong>{{ thread.name }}</strong>
+          <div>{{ thread.opening }}</div>
+        </div>
+      }
+      @for (reply of visibleReplies(); track reply.id) {
+        <div class="bubble mine">
+          <strong>{{ 'Tutor' | tutorText }}</strong>
+          <div>{{ reply.text }}</div>
+        </div>
+      } @empty {
+        @if (!thread.opening) {
+          <p>{{ 'No messages yet.' | tutorText }}</p>
+        }
+      }
+    </div>
+    <form (submit)="send($event, message)">
+      <label for="message">{{ 'Message to' | tutorText }} {{ thread.name }}</label>
+      <textarea
+        #message
+        id="message"
+        rows="2"
+        maxlength="1000"
+        required
+        [placeholder]="'Write a message...' | tutorText"
+        (input)="message.setCustomValidity('')"
+      ></textarea>
+      <button type="submit">{{ 'Send Message' | tutorText }}</button>
+    </form>
+  </section>
+} @else {
+  <h1>{{ 'Tutor Inbox' | tutorText }}</h1>
+  <section class="card">
+    <p class="policy-note">
+      {{
+        'Direct student-teacher messaging is prohibited by platform safety policy. Official communication is permitted exclusively with platform administration.'
+          | tutorText
+      }}
+    </p>
+    <a class="action" routerLink="/teacher/inbox" [queryParams]="{ conversation: 'admin' }">{{
+      'Message Admin' | tutorText
+    }}</a>
+    @for (thread of threads; track thread.id) {
+      <a class="thread" routerLink="/teacher/inbox" [queryParams]="{ conversation: thread.id }">
+        <strong>{{ thread.name }}</strong><span>{{ latest(thread.id, thread.opening) }}</span>
+      </a>
+    }
+  </section>
+}
+@if (error()) {
+  <p role="alert">{{ error() | tutorText }}</p>
+}

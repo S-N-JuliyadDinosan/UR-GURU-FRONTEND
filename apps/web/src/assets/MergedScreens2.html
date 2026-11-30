@@ -1,4 +1,4 @@
- 
+
 
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -224,7 +224,3 @@ window.addEventListener('message',e=>{
 window.addEventListener('hashchange',()=>{let id=decodeURIComponent(location.hash.slice(1));if(/^(student|teacher|admin):/.test(id)){const [r,...parts]=id.split(':');if(role!==r){role=r;openGroup=null;$('search').value=''}id=parts.join(':')}if(validScreen(id)&&id!==current)selectScreen(id);else if(!frameReady&&loadedRole!==role)reloadFrame()});
 selectScreen(current);
 </script></body></html>
-
-
-
-

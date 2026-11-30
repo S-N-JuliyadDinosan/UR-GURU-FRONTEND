@@ -1,0 +1,91 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.choices,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+.choices a[aria-current='page'] {
+  background: #dceaff;
+  border-color: #1849e4;
+}
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.card {
+  margin: 20px 0;
+}
+.session {
+  border: 1px solid #d5e4fa;
+  border-radius: 16px;
+  padding: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notice {
+  padding: 16px;
+  background: #eef5ff;
+  border: 1px solid #bfd5ff;
+  border-radius: 12px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: normal;
+}
+input,
+select {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.actions > * {
+  max-width: 100%;
+  white-space: normal;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid #63a1ff;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .schedule-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #d6e4f5;
+  border-radius: 18px;
+  background: #fff;
+}
+.button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #bdd2f5;
+  border-radius: 11px;
+  background: #1649e8;
+  color: #fff;
+  font-weight: 650;
+}
+.button.secondary {
+  background: #f3f7ff;
+  color: #174591;
+}
+.session h3 {
+  margin: 8px 0;
+}
+.choices .button {
+  font-size: 0.95rem;
+}
+.choices {
+  align-items: stretch;
+}

@@ -186,7 +186,7 @@ export class RoleSelectionComponent {
   }
 
   chooseTeacher(): void {
-    this.router.navigate(['/teacher/register']);
+    this.router.navigate(['/teacher/login']);
   }
 
   goToLogin(): void {

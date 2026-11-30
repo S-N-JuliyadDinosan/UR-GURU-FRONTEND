@@ -24,12 +24,12 @@ import { AuthService } from '@ur/core/auth/auth.service';
         <form (ngSubmit)="onVerify()" class="verify-form">
           <div class="field-group">
             <label for="otpToken">{{ 'verificationCode' | transloco }} <span class="req">*</span></label>
-            <input 
-              id="otpToken" 
-              type="text" 
-              [(ngModel)]="token" 
+            <input
+              id="otpToken"
+              type="text"
+              [(ngModel)]="token"
               name="otpToken"
-              [placeholder]="'codeExample' | transloco" 
+              [placeholder]="'codeExample' | transloco"
               autocomplete="one-time-code"
               inputmode="numeric"
               maxlength="6"
@@ -45,9 +45,9 @@ import { AuthService } from '@ur/core/auth/auth.service';
             {{ successMessage }}
           </div>
 
-          <button 
-            type="submit" 
-            class="btn-submit" 
+          <button
+            type="submit"
+            class="btn-submit"
             [disabled]="!token.trim() || isSubmitting">
             <span *ngIf="!isSubmitting">{{ 'verifyContinue' | transloco }}</span>
             <span *ngIf="isSubmitting">{{ 'verifying' | transloco }}</span>
@@ -57,11 +57,11 @@ import { AuthService } from '@ur/core/auth/auth.service';
             <span *ngIf="countdown > 0" class="timer-text">
               {{ 'countdown' | transloco: { seconds: countdown } }}
             </span>
-            <button 
-              *ngIf="countdown === 0" 
-              type="button" 
-              class="btn-resend" 
-              [disabled]="isResending" 
+            <button
+              *ngIf="countdown === 0"
+              type="button"
+              class="btn-resend"
+              [disabled]="isResending"
               (click)="onResend()">
               <span *ngIf="!isResending">{{ 'resendCode' | transloco }}</span>
               <span *ngIf="isResending">{{ 'sendingCode' | transloco }}</span>
