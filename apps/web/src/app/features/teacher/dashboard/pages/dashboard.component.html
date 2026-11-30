@@ -231,11 +231,9 @@
             metrics()[3].value | tutorText
           }}</strong>
         </div>
-        @if (account.preview()) {
-          <span>{{ 'Development preview data' | tutorText }}</span>
-        }
+        <span>{{ finance.query().from }} — {{ finance.query().to }}</span>
       </div>
-      @if (!account.preview() && !account.dashboard()?.earnings) {
+      @if (!finance.report()?.summary?.gross) {
         <p>{{ 'Earnings unavailable. No confirmed amount has been received.' | tutorText }}</p>
       }
       <div class="activity-row">

@@ -1,268 +1,382 @@
-@if (previewRole() !== 'teacher') {
-  <h1>{{ 'Earnings' | tutorText }}</h1>
-  <p>{{ 'Live earnings and payout data are currently unavailable.' | tutorText }}</p>
-} @else if (page() === 'payout') {
-  <a
-    class="tutor-back-icon"
-    routerLink="/teacher/earnings"
-    [aria-label]="'Back to Earnings' | tutorText"
-    [title]="'Back to Earnings' | tutorText"
-  ></a>
-  <h1>{{ 'Payout Details' | tutorText }}</h1>
-  <form class="card" (submit)="savePayout($event)" autocomplete="off">
-    <p>
-      {{
-        'Payout details are stored only in this tab until you log out. No payment is processed.'
-          | tutorText
-      }}
-    </p>
-    <div class="fields">
-      <label
-        >{{ 'Bank Name' | tutorText
-        }}<input
-          name="bank"
-          [placeholder]="'Enter bank name' | tutorText"
-          [value]="payout.bank"
-          pattern=".*\S.*"
-          required
-      /></label>
-      <label
-        >{{ 'Account Holder Name' | tutorText
-        }}<input
-          name="holder"
-          [placeholder]="'Full legal name' | tutorText"
-          [value]="payout.holder"
-          pattern=".*\S.*"
-          required
-      /></label>
-      <label
-        >{{ 'Bank Account Number' | tutorText
-        }}<input
-          name="account"
-          [placeholder]="'Account number' | tutorText"
-          [value]="payout.account"
-          inputmode="numeric"
-          pattern="[0-9]+"
-          required
-      /></label>
-      <label
-        >{{ 'Branch' | tutorText
-        }}<input
-          name="branch"
-          [placeholder]="'Branch name' | tutorText"
-          [value]="payout.branch"
-          pattern=".*\S.*"
-          required
-      /></label>
-    </div>
-    <div class="links">
-      <button>{{ 'Save Payout Details' | tutorText }}</button
-      ><a routerLink="/teacher/earnings">{{ 'Cancel' | tutorText }}</a>
-    </div>
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [aria-label]="'Back to Dashboard' | tutorText"
+></a>
+<header class="finance-heading">
+  <div>
+    <p class="eyebrow">{{ 'Read-only financial report' | tutorText }}</p>
+    <h1>{{ 'Earnings & Payouts' | tutorText }}</h1>
+    <p>{{ 'Authoritative earnings, adjustments and manual settlements.' | tutorText }}</p>
+  </div>
+  <span class="finance-badge">{{ 'Manual payouts' | tutorText }}</span>
+</header>
+<div class="finance-notice" role="status" aria-live="polite">{{ message() | tutorText }}</div>
+@if (finance.state() === 'error' || finance.state() === 'invalid') {
+  <button type="button" (click)="finance.refresh()">{{ 'Refresh report' | tutorText }}</button>
+}
+<section class="card" [attr.aria-label]="'Reporting period' | tutorText">
+  <header>
+    <h2>{{ 'Reporting period' | tutorText }}</h2>
+    <label
+      >{{ 'Month' | tutorText
+      }}<input
+        #monthPicker
+        type="month"
+        [value]="finance.query().from.slice(0, 7)"
+        [disabled]="
+          !finance.capabilities.dates || finance.state() === 'loading' || !finance.authorized()
+        "
+        (change)="month(monthPicker.value)"
+    /></label>
+  </header>
+  <form class="finance-filters" (submit)="apply($event)">
+    <label
+      >{{ 'From date' | tutorText
+      }}<input
+        name="from"
+        type="date"
+        [value]="finance.query().from"
+        [readOnly]="!finance.capabilities.dates"
+        required
+    /></label>
+    <label
+      >{{ 'To date' | tutorText
+      }}<input
+        name="to"
+        type="date"
+        [value]="finance.query().to"
+        [readOnly]="!finance.capabilities.dates"
+        required
+    /></label>
+    <label
+      >{{ 'Currency' | tutorText
+      }}<select
+        name="currency"
+        [disabled]="!finance.capabilities.currency"
+        [value]="finance.query().currency ?? ''"
+      >
+        <option value="">{{ 'Report currency' | tutorText }}</option>
+        @for (code of finance.report()?.filters?.currencies ?? []; track code) {
+          <option [value]="code">{{ code }}</option>
+        }
+      </select></label
+    >
+    <label
+      >{{ 'Class or batch' | tutorText
+      }}<select
+        name="scope"
+        [disabled]="!finance.capabilities.scope"
+        [value]="finance.query().scope ?? ''"
+      >
+        <option value="">{{ 'All authorized classes' | tutorText }}</option>
+        @for (s of finance.report()?.filters?.scopes ?? []; track s.reference) {
+          <option [value]="s.reference">{{ s.label }}</option>
+        }
+      </select></label
+    >
+    <label
+      >{{ 'Transaction status' | tutorText
+      }}<select
+        name="status"
+        [disabled]="!finance.capabilities.status"
+        [value]="finance.query().status ?? ''"
+      >
+        <option value="">{{ 'All statuses' | tutorText }}</option>
+        @for (s of finance.report()?.filters?.statuses ?? []; track s) {
+          <option [value]="s">{{ status(s) | tutorText }}</option>
+        }
+      </select></label
+    >
+    <button
+      [disabled]="
+        !finance.available ||
+        !finance.authorized() ||
+        finance.state() === 'loading' ||
+        finance.state() === 'denied'
+      "
+    >
+      {{ 'Apply filters' | tutorText }}
+    </button>
   </form>
-} @else {
-  @if (page() === 'transactions') {
-    <a
-      class="tutor-back-icon"
-      routerLink="/teacher/earnings"
-      [aria-label]="'Back to Earnings' | tutorText"
-      [title]="'Back to Earnings' | tutorText"
-    ></a>
-  } @else {
-    <a
-      class="tutor-back-icon"
-      routerLink="/teacher/dashboard"
-      [aria-label]="'Back to Dashboard' | tutorText"
-      [title]="'Back to Dashboard' | tutorText"
-    ></a>
+  @if (validation()) {
+    <p role="alert">{{ validation() | tutorText }}</p>
   }
-  <h1>{{ (page() === 'transactions' ? 'Transaction History' : 'Earnings') | tutorText }}</h1>
-  <p>{{ 'Amounts in LKR · based on your transaction records.' | tutorText }}</p>
-  @if (page() !== 'transactions') {
-    <section class="metrics" [aria-label]="'Earnings overview' | tutorText">
-      <div class="card">
-        <header>
-          <h2>{{ 'Gross Earnings' | tutorText }}</h2>
-          <svg
-            class="metric-picture"
-            aria-hidden="true"
-            width="48"
-            height="48"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 64 64"
-          >
-            <defs>
-              <linearGradient id="earnings-money" x2=".75" y2="1">
-                <stop stop-color="#ffe08c" />
-                <stop offset="1" stop-color="#dc8319" />
-              </linearGradient>
-            </defs>
-            <path fill="#bb7933" d="M20 6h24l-7 13H27z" />
-            <path
-              fill="url(#earnings-money)"
-              d="M25 20h14c7 7 18 19 16 29-2 9-12 11-23 11S9 58 8 49c-2-11 10-24 17-29Z"
-            />
-            <path stroke="#985a24" stroke-width="4" d="M24 19h16" />
-            <path
-              d="M38 32c-8-6-17 3-6 6s6 13-5 8m5-19v23"
-              stroke="#96541c"
-              stroke-width="3.3"
-              fill="none"
-              stroke-linecap="round"
-            />
-          </svg>
-        </header>
-        <strong>{{ 'LKR' | tutorText }} {{ gross() | number | tutorText }}</strong>
-        <p>{{ '100% of earnings' | tutorText }}</p>
-      </div>
-      <div class="card">
-        <header>
-          <h2>{{ 'Platform Commission' | tutorText }}</h2>
-          <svg
-            class="metric-picture"
-            aria-hidden="true"
-            width="48"
-            height="48"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 64 64"
-          >
-            <defs>
-              <linearGradient id="earnings-chart" x2=".75" y2="1">
-                <stop stop-color="#b5d6ff" />
-                <stop offset="1" stop-color="#597ed1" />
-              </linearGradient>
-            </defs>
-            <rect x="6" y="8" width="52" height="48" rx="6" fill="url(#earnings-chart)" />
-            <path fill="#e5eefe" d="M10 12h43v39H10z" />
-            <path fill="#fa71a7" d="M14 31h9v20h-9z" />
-            <path fill="#53ccab" d="M27 23h9v28h-9z" />
-            <path fill="#5977ec" d="M40 16h9v35h-9z" />
-          </svg>
-        </header>
-        <strong>{{ commissionPercent | tutorText }}%</strong>
-        <p>
-          {{ 'LKR' | tutorText }} {{ commission() | number | tutorText }}
-          {{ 'of gross earnings' | tutorText }}
-        </p>
-      </div>
-      <div class="card">
-        <header>
-          <h2>{{ 'Tutor Share' | tutorText }}</h2>
-          <svg
-            class="metric-picture"
-            aria-hidden="true"
-            width="48"
-            height="48"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 64 64"
-          >
-            <defs>
-              <linearGradient id="earnings-bank" x2=".75" y2="1">
-                <stop stop-color="#c9c6da" />
-                <stop offset="1" stop-color="#736d92" />
-              </linearGradient>
-            </defs>
-            <path fill="url(#earnings-bank)" d="m32 5 27 16v5H5v-5z" />
-            <circle cx="32" cy="17" r="4" fill="#716d90" />
-            <path d="M12 28h8v21h-8zm16 0h8v21h-8zm16 0h8v21h-8z" fill="url(#earnings-bank)" />
-            <path fill="#87809d" d="M8 49h48v5H8z" />
-            <rect x="4" y="54" width="56" height="5" rx="2" fill="#77718c" />
-          </svg>
-        </header>
-        <strong>{{ 100 - commissionPercent | tutorText }}%</strong>
-        <p>{{ 'LKR' | tutorText }} {{ gross() - commission() | number | tutorText }}</p>
-      </div>
-      <div class="card">
-        <header>
-          <h2>{{ 'Pending Payout' | tutorText }}</h2>
-          <svg
-            class="metric-picture"
-            aria-hidden="true"
-            width="48"
-            height="48"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 64 64"
-          >
-            <defs>
-              <linearGradient id="earnings-hourglass" x2=".75" y2="1">
-                <stop stop-color="#fff2b7" />
-                <stop offset="1" stop-color="#e4a032" />
-              </linearGradient>
-            </defs>
-            <path
-              fill="#cce9ff"
-              stroke="#86adc7"
-              stroke-width="2"
-              d="M15 9h34c0 12-7 18-14 23 8 5 14 12 14 23H15c0-11 7-18 14-23-8-5-14-12-14-23Z"
-            />
-            <path
-              fill="url(#earnings-hourglass)"
-              d="M20 18h24c-1 6-8 10-12 15-5-5-11-9-12-15Zm12 20 13 15H19z"
-            />
-            <path d="M13 8h38M13 56h38" stroke="#588db2" stroke-width="6" stroke-linecap="round" />
-          </svg>
-        </header>
-        <strong>{{ 'LKR' | tutorText }} {{ activity.pendingPayout() | number | tutorText }}</strong>
-        <p>{{ 'Awaiting payout' | tutorText }}</p>
-      </div>
-    </section>
+  @if (!finance.available) {
+    <p class="muted">{{ 'Filters require approved financial API support.' | tutorText }}</p>
   }
-  <section class="card">
-    @if (page() !== 'transactions') {
+  <p>
+    {{ date(finance.query().from) }} — {{ date(finance.query().to) }} ·
+    {{ 'Asia/Colombo' | tutorText }}
+  </p>
+  @if (finance.report(); as report) {
+    <p>
+      {{ 'Currency' | tutorText }}: {{ report.currency }} · {{ 'Updated' | tutorText }}:
+      {{ date(report.asOf) }}
+    </p>
+  }
+</section>
+<section
+  class="finance-metrics"
+  [attr.aria-label]="'Earnings overview' | tutorText"
+  [attr.aria-busy]="finance.state() === 'loading'"
+>
+  @for (metric of labels; track metric[0]) {
+    <article class="card">
       <header>
-        <h2>{{ 'Recent Transactions' | tutorText }}</h2>
-        <a routerLink="/teacher/earnings" [queryParams]="{ step: 'transactions' }">{{
-          'View All' | tutorText
-        }}</a>
+        <h2>{{ metric[1] | tutorText }}</h2>
+        <span class="finance-icon" aria-hidden="true">{{ metric[2] }}</span>
       </header>
-    }
-    <div class="table-wrap">
+      @if (finance.state() === 'loading') {
+        <div
+          class="finance-skeleton"
+          [attr.aria-label]="'Loading financial information…' | tutorText"
+        ></div>
+      } @else {
+        <strong class="finance-value">{{
+          amount(finance.report()?.summary?.[metric[0]])
+        }}</strong><small>{{
+          (finance.report()?.summary?.[metric[0]]
+            ? 'Confirmed amount'
+            : finance.state() === 'ready'
+              ? 'Not provided'
+              : 'Unavailable'
+          ) | tutorText
+        }}</small>
+      }
+    </article>
+  }
+</section>
+<section class="card">
+  <h2>{{ 'Commission & adjustments' | tutorText }}</h2>
+  <p>
+    {{
+      'Commission, charges, refunds, chargebacks and reserves follow approved financial policy. Net earnings and settlement eligibility are confirmed separately.'
+        | tutorText
+    }}
+  </p>
+  @if (finance.report()?.breakdown; as items) {
+    <dl class="finance-breakdown">
+      @for (item of items; track $index) {
+        <div>
+          <dt>{{ item.label | tutorText }}</dt>
+          <dd>{{ amount(item.amount) }}</dd>
+        </div>
+      } @empty {
+        <p>{{ 'No confirmed adjustments for this period.' | tutorText }}</p>
+      }
+    </dl>
+  } @else {
+    <p class="muted">{{ 'Breakdown unavailable. No rates or charges are assumed.' | tutorText }}</p>
+  }
+</section>
+<section class="card">
+  <h2>{{ 'Earnings trend' | tutorText }}</h2>
+  <p>{{ 'Full-period totals; never totals calculated from the loaded page.' | tutorText }}</p>
+  @if (finance.report()?.trend; as points) {
+    <div class="finance-table" tabindex="0" [attr.aria-label]="'Earnings trend' | tutorText">
       <table>
+        <caption>
+          {{
+            'Confirmed period totals' | tutorText
+          }}
+        </caption>
         <thead>
           <tr>
-            <th>{{ 'Date' | tutorText }}</th>
-            @if (page() === 'transactions') {
-              <th>{{ 'Reference' | tutorText }}</th>
-            }
-            <th>{{ 'Subject' | tutorText }}</th>
-            <th>{{ 'Gross (LKR)' | tutorText }}</th>
-            <th>{{ 'Commission (LKR)' | tutorText }}</th>
-            <th>{{ 'Status' | tutorText }}</th>
+            <th>{{ 'Reporting period' | tutorText }}</th>
+            <th>{{ 'Gross tuition' | tutorText }}</th>
+            <th>{{ 'Platform Commission' | tutorText }}</th>
+            <th>{{ 'Net earnings' | tutorText }}</th>
+            <th>{{ 'Paid out' | tutorText }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (row of transactions(); track row.reference) {
+          @for (point of points; track point.from) {
             <tr>
-              <td>{{ row.date | tutorText }}</td>
-              @if (page() === 'transactions') {
-                <td>{{ row.reference | tutorText }}</td>
-              }
-              <td>{{ row.subject | tutorText }}</td>
-              <td>{{ row.gross | number | tutorText }}</td>
-              <td>{{ (row.gross * commissionPercent) / 100 | number | tutorText }}</td>
-              <td>{{ row.status | tutorText }}</td>
+              <td>{{ date(point.from) }} — {{ date(point.to) }}</td>
+              <td>{{ amount(point.gross) }}</td>
+              <td>{{ amount(point.commission) }}</td>
+              <td>{{ amount(point.net) }}</td>
+              <td>{{ amount(point.paid) }}</td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="6">{{ 'No transactions for your registered subjects.' | tutorText }}</td>
+              <td colspan="5">{{ 'No confirmed trend records for this period.' | tutorText }}</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
-  </section>
-  @if (page() !== 'transactions') {
-    <section class="card">
-      <h2>{{ 'Payout Details' | tutorText }}</h2>
-      @if (payout.account) {
-        <p role="status">
-          {{ 'Details saved locally ·' | tutorText }} {{ payout.bank | tutorText }}
-          {{ '· account ending' | tutorText }} {{ payout.account.slice(-4) | tutorText }}
-        </p>
-      }
-      <a class="payout-button" routerLink="/teacher/earnings" [queryParams]="{ step: 'payout' }">{{
-        (payout.account ? 'Edit Payout Details' : 'Set Payout Details') | tutorText
-      }}</a>
-    </section>
+  } @else {
+    <p class="muted">
+      {{ 'Trend unavailable. No historical earnings are projected.' | tutorText }}
+    </p>
   }
+</section>
+<section class="card">
+  <h2>{{ 'Transaction History' | tutorText }}</h2>
+  @if (finance.report()?.transactions; as page) {
+    <p>
+      {{ 'Loaded records' | tutorText }}: {{ page.records.length }} ·
+      {{ 'Total matching records' | tutorText }}: {{ page.total ?? ('Not provided' | tutorText) }}
+    </p>
+    <div class="finance-table" tabindex="0" [attr.aria-label]="'Transaction History' | tutorText">
+      <table>
+        <caption>
+          {{
+            'Own authorized earnings and correcting entries' | tutorText
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th>{{ 'Reference' | tutorText }}</th>
+            <th>{{ 'Class or batch' | tutorText }}</th>
+            <th>{{ 'Date' | tutorText }}</th>
+            <th>{{ 'Type' | tutorText }}</th>
+            <th>{{ 'Gross tuition' | tutorText }}</th>
+            <th>{{ 'Platform Commission' | tutorText }}</th>
+            <th>{{ 'Approved deductions' | tutorText }}</th>
+            <th>{{ 'Net earnings' | tutorText }}</th>
+            <th>{{ 'Status' | tutorText }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of page.records; track row.reference) {
+            <tr>
+              <td>
+                {{ row.reference }}
+                @if (row.originalReference) {
+                  <small
+                    >{{ 'Corrects transaction' | tutorText }}: {{ row.originalReference }}</small
+                  >
+                }
+              </td>
+              <td>{{ row.label ?? ('Not provided' | tutorText) }}</td>
+              <td>{{ date(row.date) }}</td>
+              <td>{{ row.type | tutorText }}</td>
+              <td>{{ amount(row.gross) }}</td>
+              <td>{{ amount(row.commission) }}</td>
+              <td>{{ amount(row.deductions) }}</td>
+              <td>{{ amount(row.net) }}</td>
+              <td>
+                <span class="finance-status">{{ status(row.status) | tutorText }}</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9">
+                {{ 'No confirmed transactions match this reporting period.' | tutorText }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <button
+      type="button"
+      [disabled]="!page.next || !finance.capabilities.pagination"
+      (click)="finance.next('transactions')"
+    >
+      {{ 'Next transactions' | tutorText }}
+    </button>
+  } @else {
+    <p class="muted">{{ 'Transaction history unavailable.' | tutorText }}</p>
+  }
+</section>
+<section class="card">
+  <h2>{{ 'Payout history' | tutorText }}</h2>
+  @if (finance.report()?.payouts; as page) {
+    <p>
+      {{ 'Loaded records' | tutorText }}: {{ page.records.length }} ·
+      {{ 'Total matching records' | tutorText }}: {{ page.total ?? ('Not provided' | tutorText) }}
+    </p>
+    <div class="finance-table" tabindex="0" [attr.aria-label]="'Payout history' | tutorText">
+      <table>
+        <caption>
+          {{
+            'Backend-confirmed settlement records' | tutorText
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th>{{ 'Reference' | tutorText }}</th>
+            <th>{{ 'Settlement period' | tutorText }}</th>
+            <th>{{ 'Amount' | tutorText }}</th>
+            <th>{{ 'Settlement date' | tutorText }}</th>
+            <th>{{ 'Masked transfer reference' | tutorText }}</th>
+            <th>{{ 'Status' | tutorText }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of page.records; track row.reference) {
+            <tr>
+              <td>{{ row.reference }}</td>
+              <td>{{ date(row.from) }} — {{ date(row.to) }}</td>
+              <td>{{ amount(row.amount) }}</td>
+              <td>{{ date(row.settledAt) }}</td>
+              <td>
+                {{ row.transferLast4 ? '•••• ' + row.transferLast4 : ('Not provided' | tutorText) }}
+              </td>
+              <td>
+                <span class="finance-status">{{ status(row.status) | tutorText }}</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                {{ 'No confirmed payouts match this reporting period.' | tutorText }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <button
+      type="button"
+      [disabled]="!page.next || !finance.capabilities.pagination"
+      (click)="finance.next('payouts')"
+    >
+      {{ 'Next payouts' | tutorText }}
+    </button>
+  } @else {
+    <p class="muted">{{ 'Payout history unavailable.' | tutorText }}</p>
+  }
+</section>
+@if (finance.canPrevious()) {
+  <button type="button" (click)="finance.back()">{{ 'Previous report page' | tutorText }}</button>
 }
+<section class="card">
+  <h2>{{ 'Masked payout settings' | tutorText }}</h2>
+  @if (finance.report()?.settings; as settings) {
+    <dl class="finance-breakdown">
+      <div>
+        <dt>{{ 'Bank Name' | tutorText }}</dt>
+        <dd>{{ settings.bank }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Account ending' | tutorText }}</dt>
+        <dd>•••• {{ settings.accountLast4 }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Payee verification' | tutorText }}</dt>
+        <dd>{{ settings.payee | tutorText }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Settlement preference' | tutorText }}</dt>
+        <dd>{{ settings.preference ?? 'Not provided' | tutorText }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Approved payout destination' | tutorText }}</dt>
+        <dd>{{ settings.destinationLabel ?? ('Not provided' | tutorText) }}</dd>
+      </div>
+    </dl>
+  } @else {
+    <p class="muted">{{ 'Masked payout settings unavailable.' | tutorText }}</p>
+  }
+  <p>
+    {{
+      'Bank-detail changes require independent approval. Payout execution is managed by authorized Finance staff.'
+        | tutorText
+    }}
+  </p>
+</section>

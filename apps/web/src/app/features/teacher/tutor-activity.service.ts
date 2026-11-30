@@ -15,14 +15,6 @@ export interface TutorStudent {
   attendance: number;
   progress: number;
 }
-export interface TutorTransaction {
-  date: string;
-  reference: string;
-  subject: string;
-  grade: string;
-  gross: number;
-  status: string;
-}
 @Injectable({ providedIn: 'root' })
 export class TutorActivity {
   private readonly clock = inject(TeacherClock);
@@ -30,29 +22,14 @@ export class TutorActivity {
   private readonly tutor = inject(TutorDraftService);
   readonly classes = inject(TeacherClasses);
   readonly students = this.state.field<TutorStudent[]>('students', []);
-  readonly transactions = this.state.field<TutorTransaction[]>('transactions', []);
+  // Compatibility for the existing preview notice only. Finance never uses local ledger records.
+  readonly payments = computed<never[]>(() => []);
   readonly enrolled = computed(() =>
     this.students().filter(
       (row) =>
         this.tutor.subjects().includes(row.subject) &&
         this.tutor.preferences().grades.includes('Grade ' + row.grade),
     ),
-  );
-  readonly payments = computed(() =>
-    this.transactions().filter(
-      (row) =>
-        this.tutor.subjects().includes(row.subject) &&
-        this.tutor.preferences().grades.includes(row.grade),
-    ),
-  );
-  readonly gross = computed(() => this.payments().reduce((total, row) => total + row.gross, 0));
-  // Existing local preview calculation only. Real dashboard finance never consumes these values.
-  readonly commissionPercent = 15;
-  readonly commission = computed(() => (this.gross() * this.commissionPercent) / 100);
-  readonly pendingPayout = computed(() =>
-    this.payments()
-      .filter((row) => row.status === 'Pending')
-      .reduce((total, row) => total + row.gross * 0.85, 0),
   );
   readonly schedule = computed(() =>
     this.classes

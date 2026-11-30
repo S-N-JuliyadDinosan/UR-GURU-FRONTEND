@@ -1,9 +1,11 @@
 // English keys keep UI copy reviewable; user-entered content is not translated.
 import { materialTranslations } from './learning-material-translations';
+import { financeTranslations } from './teacher-finance-translations';
 import { questionBankTranslations } from './xact-question-bank-translations';
 import { paperTranslations } from './xact-paper-translations';
 import { xactAssignmentTranslations } from './xact-assignment-translations';
 export const tutorTranslations: Record<string, readonly [string, string]> = {
+  ...financeTranslations,
   'Your teaching journey starts here.': ['உங்கள் கற்பித்தல் பயணம் இங்கே தொடங்குகிறது.', 'ඔබේ ඉගැන්වීමේ ගමන මෙතැනින් ඇරඹේ.'],
   ...questionBankTranslations,
   ...paperTranslations,
