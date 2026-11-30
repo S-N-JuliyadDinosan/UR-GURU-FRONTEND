@@ -1853,6 +1853,61 @@ export class LiveAdminService {
       }));
   }
 
+  // ------------------------------------------------------------------ payouts
+
+  private async openPayout(id: string) {
+    const p = this.loadedRow<PayoutRow>('payouts', id, x => x.id);
+    if (!p) return;
+    let earnings = '';
+    try {
+      const e = await firstValueFrom(this.api.get<TutorDetail['earnings']>(`/admin/teachers/${p.teacherProfileId}/earnings`));
+      earnings = `<div class="divider"></div><h3>Tutor balance now</h3>${this.grid([['Eligible earnings', esc(money(e.eligibleNetAmount))],
+        ['Paid out', esc(money(e.paidOutAmount))], ['Available balance', esc(money(e.availableBalance))], ['Hours delivered', esc(e.completedHours)]])}`;
+    } catch { earnings = ''; }
+    this.drawer(`Tutor Payouts · ${shortId('PO', p.id)}`, p.teacherName, money(p.amount), opsPill(p.status, PAYOUT_STATUS), `
+      <h3>Payout</h3>${this.grid([['Amount', esc(money(p.amount))], ['Bank reference', esc(p.bankReference ?? '—')],
+        ['Transferred', esc(p.processedAtUtc ? dateTime(p.processedAtUtc) : '—')], ['Recorded', esc(dateTime(p.createdAtUtc))]])}${earnings}`,
+      '<small class="muted">Recorded payouts are final; correct mistakes with an audited follow-up entry.</small>');
+  }
+
+  private async payoutModal() {
+    let balances: { tutorId: string; tutorCode: string; tutorName: string; availableBalance: number }[];
+    try { balances = await firstValueFrom(this.api.get<typeof balances>('/admin/payouts/balances')); }
+    catch (error) { this.toast(this.message(error), 'danger'); return; }
+    if (!balances.length) {
+      this.toast('No tutor has an eligible unpaid balance. Earnings become eligible when a batch is completed.', 'danger');
+      return;
+    }
+    const layer = this.modal('Record tutor payout', 'MANUAL BANK PAYOUT', `
+      ${this.field('live-tutor', 'Tutor', this.select('live-tutor', balances.map(b => ({ value: b.tutorId,
+        label: `${b.tutorName} (${b.tutorCode}) · ${money(b.availableBalance)} available` }))))}
+      <div class="row" style="gap:12px">
+        ${this.field('live-amount', 'Amount (LKR)', this.input('live-amount', String(balances[0].availableBalance), 'number', 'min="0.01" step="0.01"'))}
+        ${this.field('live-when', 'Transferred on', this.input('live-when', localNow(), 'datetime-local'))}
+      </div>
+      ${this.field('live-ref', 'Bank reference <span style="color:#be123c">*</span>', this.input('live-ref', '', 'text', 'maxlength="200"'))}
+      ${this.field('live-notes', 'Notes (optional)', this.input('live-notes', '', 'text', 'maxlength="500"'))}
+      <div class="notice warning">Record the payout only after the bank transfer is done. It cannot exceed the tutor's eligible unpaid balance.</div>`,
+      'Record payout', false, async form => {
+        const v = (n: string) => LiveAdminService.value(form, n);
+        const amount = Number(v('live-amount'));
+        const tutor = balances.find(b => b.tutorId === v('live-tutor'))!;
+        if (!v('live-ref')) return 'Enter the bank reference.';
+        if (!(amount > 0 && amount <= tutor.availableBalance)) return `Amount must be between 0.01 and ${tutor.availableBalance}.`;
+        await firstValueFrom(this.api.post('/admin/payouts', { teacherProfileId: tutor.tutorId, amount, bankReference: v('live-ref'),
+          processedAtUtc: new Date(v('live-when') || Date.now()).toISOString(), notes: v('live-notes') || null }));
+        this.toast('Payout recorded. The tutor has been notified.');
+        void this.loadList('payouts');
+        return null;
+      });
+    const select = layer?.querySelector<HTMLSelectElement>('#live-tutor');
+    select?.addEventListener('change', () => {
+      const amount = layer!.querySelector<HTMLInputElement>('#live-amount');
+      const b = balances.find(x => x.tutorId === select.value);
+      if (amount && b) amount.value = String(b.availableBalance);
+    });
+  }
+
 }
 
 interface RefundRow { id: string; orderId: string; paymentId: string; studentName: string; classTitle: string; amount: number;
