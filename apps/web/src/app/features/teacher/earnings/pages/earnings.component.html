@@ -11,6 +11,7 @@
   </div>
   <span class="finance-badge">{{ 'Manual payouts' | tutorText }}</span>
 </header>
+<a routerLink="/teacher/support">{{ 'Help & Support' | tutorText }}</a>
 <div class="finance-notice" role="status" aria-live="polite">{{ message() | tutorText }}</div>
 @if (finance.state() === 'error' || finance.state() === 'invalid') {
   <button type="button" (click)="finance.refresh()">{{ 'Refresh report' | tutorText }}</button>

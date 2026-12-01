@@ -1,0 +1,467 @@
+<header class="support-heading">
+  <div>
+    <p class="eyebrow">{{ 'Private help. Clear next steps.' | tutorText }}</p>
+    <h1>{{ 'Help & Support Center' | tutorText }}</h1>
+    <p>{{ 'Admin communication is managed through controlled support cases.' | tutorText }}</p>
+  </div>
+</header>
+<nav class="support-grid" [attr.aria-label]="'Support channels' | tutorText">
+  @for (entry of entries; track entry.kind) {
+    <button
+      class="channel"
+      [attr.aria-pressed]="support.kind() === entry.kind"
+      [disabled]="support.locked()"
+      (click)="choose(entry.kind)"
+    >
+      <strong>{{ entry.label | tutorText }}</strong><span>{{ entry.summary | tutorText }}</span>
+    </button>
+  }
+</nav>
+<p class="notice" role="status">{{ stateText(support.state()) | tutorText }}</p>
+<section class="support-card guidance">
+  <strong>{{ 'Protect private information.' | tutorText }}</strong>
+  <p>
+    {{
+      'Never include passwords, OTPs, full NIC numbers, bank details, payment credentials or access tokens. Include only the minimum necessary information.'
+        | tutorText
+    }}
+  </p>
+  @if (support.kind() === 'safety') {
+    <p>
+      <strong>{{ 'Immediate danger requires immediate assistance.' | tutorText }}</strong>
+      {{
+        'Do not rely on an asynchronous ticket. Seek immediate assistance through appropriate local emergency services.'
+          | tutorText
+      }}
+    </p>
+    <p>
+      {{
+        'Safeguarding reports are confidential. Do not upload evidence or disclose unnecessary information about a minor.'
+          | tutorText
+      }}
+    </p>
+    @if (label(support.context()?.safetyAlternative?.labels); as alternative) {
+      <p>{{ 'Approved alternative reporting guidance' | tutorText }}: {{ alternative }}</p>
+    }
+    @if (support.state() !== 'ready' || !support.canCreate()) {
+      <p class="not-sent" role="status">
+        {{
+          (!support.available
+            ? 'The safeguarding report has not been sent. An approved alternative channel is not available unless shown above.'
+            : 'No safeguarding receipt is confirmed. Do not assume delivery. Use approved alternative guidance where available.'
+          ) | tutorText
+        }}
+      </p>
+    }
+  }
+  @if (support.kind() === 'privacy') {
+    <p>
+      {{
+        'A privacy request is a review request. It does not immediately delete an account or override legal retention requirements.'
+          | tutorText
+      }}
+    </p>
+    @if (label(support.context()?.privacyNotice); as privacy) {
+      <p>{{ privacy }}</p>
+    }
+  }
+</section>
+<section class="support-card">
+  <header>
+    <h2>{{ heading() | tutorText }}</h2>
+    <button
+      class="new-request"
+      [disabled]="
+        !support.canCreate() ||
+        support.locked() ||
+        !support.mayRetry() ||
+        (support.kind() === 'privacy' && !label(support.context()?.privacyNotice))
+      "
+      (click)="open($event)"
+    >
+      {{ 'Create private request' | tutorText }}
+    </button>
+  </header>
+  @if (!support.canCreate()) {
+    <p>
+      {{
+        'This request type is unavailable until approved access, categories, content limits and submission contracts are configured.'
+          | tutorText
+      }}
+    </p>
+  }
+  @if (support.message()) {
+    <p role="alert">{{ support.message() | tutorText }}</p>
+  }
+  @if (operationText()) {
+    <p role="status">{{ operationText() | tutorText }}</p>
+  }
+  @if (support.receipt()?.reference; as reference) {
+    <p class="receipt">
+      <strong>{{ 'Confirmed case reference' | tutorText }}</strong>: {{ reference }}
+    </p>
+  }
+  @if (support.operation() === 'uncertain') {
+    @if (support.canReconcile) {
+      <button [disabled]="!support.mayRetry()" (click)="support.reconcile()">
+        {{ 'Reconcile case submission' | tutorText }}
+      </button>
+    } @else {
+      <p>
+        {{
+          'Approved reconciliation is unavailable. Do not resubmit this uncertain request.'
+            | tutorText
+        }}
+      </p>
+    }
+  }
+  <div class="actions">
+    <button
+      class="secondary"
+      [disabled]="
+        !support.available ||
+        !support.authenticated() ||
+        support.state() === 'denied' ||
+        support.locked() ||
+        !support.mayRetry()
+      "
+      (click)="support.refreshContext()"
+    >
+      {{ 'Refresh support access' | tutorText }}
+    </button>
+  </div>
+</section>
+@if (support.kind() !== 'privacy') {
+  <section class="support-card history">
+    <header>
+      <h2>
+        {{
+          (support.kind() === 'safety'
+            ? 'My confidential safety updates'
+            : support.kind() === 'complaint'
+              ? 'My confidential complaints'
+              : 'My support tickets'
+          ) | tutorText
+        }}
+      </h2>
+      <button
+        class="secondary"
+        [disabled]="
+          !support.canRead() ||
+          support.locked() ||
+          !support.mayRetry() ||
+          support.listState() === 'loading'
+        "
+        (click)="support.refreshHistory()"
+      >
+        {{ 'Refresh own cases' | tutorText }}
+      </button>
+    </header>
+    <p role="status">{{ stateText(support.listState()) | tutorText }}</p>
+    @if (support.listState() === 'loading') {
+      <div class="skeleton" aria-hidden="true"></div>
+    }
+    <label
+      >{{ 'Search this loaded case page only' | tutorText
+      }}<input
+        #search
+        type="search"
+        [disabled]="support.listState() !== 'ready'"
+        [value]="support.loadedSearch()"
+        (input)="support.searchLoaded(search.value)" /></label
+    ><small>{{
+      'Search covers loaded references and subjects only, not the full case history.' | tutorText
+    }}</small>
+    @if (support.history(); as page) {
+      <p>
+        {{ 'Loaded cases' | tutorText }}: {{ rows().length }} / {{ page.items.length }} ·
+        {{ 'Matching total' | tutorText }}: {{ page.total ?? ('Not provided' | tutorText) }}
+      </p>
+      @for (row of rows(); track row.id) {
+        <article class="case-row">
+          <div>
+            <strong>{{ row.reference }}</strong>
+            @if (row.kind !== 'safety') {
+              <h3>{{ row.subject }}</h3>
+              <small
+                >{{ 'Issue Category' | tutorText }}:
+                {{ caseCategory(row.categoryKey) || ('Not provided' | tutorText) }}</small
+              >
+            }
+            <p class="status-chip">{{ status(row.status) | tutorText }}</p>
+            <small
+              >{{ 'Created' | tutorText }}: {{ date(row.createdAt) }} · {{ 'Updated' | tutorText }}:
+              {{ date(row.updatedAt) }}</small
+            >
+          </div>
+          <button
+            class="secondary"
+            [disabled]="!row.detailAllowed || support.locked()"
+            (click)="openDetail(row.id, $event)"
+          >
+            {{ 'View permitted case details' | tutorText }}
+          </button>
+        </article>
+      } @empty {
+        <p class="empty">
+          {{
+            (support.loadedSearch()
+              ? 'No loaded cases match this search.'
+              : page.total === 0
+                ? 'No authorized cases match this channel.'
+                : 'No loaded cases. The total may cover other pages.'
+            ) | tutorText
+          }}
+        </p>
+      }
+      <div class="actions">
+        <button
+          class="secondary"
+          [disabled]="!support.hasPrevious() || support.locked() || support.listState() !== 'ready'"
+          (click)="support.previous()"
+        >
+          {{ 'Previous page' | tutorText }}</button><button
+          [disabled]="
+            !page.next || !support.policy()?.pagination || support.locked() || !support.mayRetry()
+          "
+          (click)="support.next()"
+        >
+          {{ 'Next page' | tutorText }}
+        </button>
+      </div>
+    } @else {
+      <p>{{ 'No confirmed case history is available.' | tutorText }}</p>
+    }
+  </section>
+} @else {
+  <p class="notice">
+    {{
+      'Privacy-request history is outside this MVP. A receipt does not confirm a privacy decision.'
+        | tutorText
+    }}
+  </p>
+}
+<section class="support-card">
+  <h2>{{ 'Teaching help' | tutorText }}</h2>
+  <nav class="actions">
+    <a routerLink="/teacher/verification">{{ 'Verification' | tutorText }}</a><a
+      routerLink="/teacher/classes"
+      >{{ 'Classes' | tutorText }}</a
+    ><a routerLink="/teacher/resources">{{ 'Resources' | tutorText }}</a
+    ><a routerLink="/teacher/xact">{{ 'XACT paper builder' | tutorText }}</a
+    ><a routerLink="/teacher/earnings">{{ 'Earnings' | tutorText }}</a
+    ><a routerLink="/teacher/community">{{ 'Community Forum' | tutorText }}</a>
+  </nav>
+  <small>{{
+    'Forum content reports remain separate. No duplicate safety case is created here.' | tutorText
+  }}</small>
+</section>
+<dialog #compose aria-labelledby="support-compose-heading" (close)="closed()">
+  <header>
+    <h2 id="support-compose-heading">{{ heading() | tutorText }}</h2>
+    <button class="secondary" (click)="close()">{{ 'Close' | tutorText }}</button>
+  </header>
+  @if (!reviewing()) {
+    <p>
+      {{
+        'Never include passwords, OTPs, full NIC numbers, bank details, payment credentials or access tokens. Include only the minimum necessary information.'
+          | tutorText
+      }}
+    </p>
+    <form (submit)="review($event)">
+      <label
+        >{{ 'Approved request category' | tutorText
+        }}<select
+          #category
+          [disabled]="support.locked()"
+          [value]="support.draft().categoryKey"
+          (change)="support.edit({ categoryKey: category.value })"
+          required
+        >
+          <option value="">{{ 'Choose an approved category' | tutorText }}</option>
+          @for (cat of support.policy()?.categories; track cat.key) {
+            <option [value]="cat.key" [disabled]="!label(cat.labels)">
+              {{ label(cat.labels) || ('Category unavailable in selected language' | tutorText) }}
+            </option>
+          }
+        </select></label
+      >
+      @if (support.policy()?.titleRequired) {
+        <label
+          >{{ 'Request subject' | tutorText
+          }}<input
+            #title
+            [readOnly]="support.locked()"
+            [value]="support.draft().title"
+            (input)="support.edit({ title: title.value })"
+            required /></label
+        ><small
+          >{{ 'Approved title length' | tutorText }}: {{ support.policy()?.titleLimit?.minimum }} —
+          {{ support.policy()?.titleLimit?.maximum }} {{ 'characters' | tutorText }}</small
+        >
+      }
+      <label
+        >{{ 'Private description' | tutorText
+        }}<textarea
+          #description
+          rows="6"
+          [readOnly]="support.locked()"
+          [value]="support.draft().description"
+          (input)="support.edit({ description: description.value })"
+          required
+        ></textarea></label
+      ><small
+        >{{ 'Approved content length' | tutorText }}:
+        {{ support.policy()?.descriptionLimit?.minimum }} —
+        {{ support.policy()?.descriptionLimit?.maximum }} {{ 'characters' | tutorText }}</small
+      >
+      @if (support.policy()?.references?.length) {
+        <label
+          >{{ 'Authorized related reference (optional)' | tutorText
+          }}<select
+            #reference
+            [disabled]="support.locked()"
+            [value]="support.draft().referenceId ?? ''"
+            (change)="support.edit({ referenceId: reference.value || null })"
+          >
+            <option value="">{{ 'No related reference' | tutorText }}</option>
+            @for (ref of support.policy()?.references; track ref.id) {
+              <option [value]="ref.id" [disabled]="!label(ref.labels)">
+                {{
+                  label(ref.labels) || ('Reference unavailable in selected language' | tutorText)
+                }}
+              </option>
+            }
+          </select></label
+        >
+      }
+      @if (localError()) {
+        <p role="alert">{{ localError() | tutorText }}</p>
+      }
+      <button [disabled]="support.locked()">{{ 'Review private request' | tutorText }}</button>
+    </form>
+  } @else {
+    <section class="request-review">
+      <h3 #reviewHeading tabindex="-1">{{ 'Confirm private case submission' | tutorText }}</h3>
+      <p>{{ categoryLabel() }}</p>
+      @if (support.kind() === 'privacy') {
+        <p>{{ purpose() | tutorText }}</p>
+        <p>{{ label(support.context()?.privacyNotice) }}</p>
+        <p>
+          {{
+            'A privacy request is a review request. It does not immediately delete an account or override legal retention requirements.'
+              | tutorText
+          }}
+        </p>
+      }
+      @if (support.draft().title) {
+        <strong>{{ support.draft().title }}</strong>
+      }
+      <p class="private-text">{{ support.draft().description }}</p>
+      <p>
+        {{
+          'Receipt confirms submission only. Authorized reviewers determine case routing and outcomes.'
+            | tutorText
+        }}
+      </p>
+      @if (support.message()) {
+        <p role="alert">{{ support.message() | tutorText }}</p>
+      }
+      @if (operationText()) {
+        <p role="status">{{ operationText() | tutorText }}</p>
+      }
+      @if (support.receipt()?.reference; as ref) {
+        <p>{{ 'Confirmed case reference' | tutorText }}: {{ ref }}</p>
+      }
+      <div class="actions">
+        <button
+          [disabled]="
+            !support.canCreate() ||
+            support.locked() ||
+            !support.mayRetry() ||
+            support.operation() === 'confirmed'
+          "
+          (click)="confirm()"
+        >
+          {{ 'Confirm request submission' | tutorText }}</button><button
+          class="secondary"
+          [disabled]="support.locked() || support.operation() === 'confirmed'"
+          (click)="reviewing.set(false)"
+        >
+          {{ 'Edit private draft' | tutorText }}
+        </button>
+      </div>
+    </section>
+  }
+  @if (support.operation() === 'uncertain') {
+    @if (support.canReconcile) {
+      <button [disabled]="!support.mayRetry()" (click)="support.reconcile()">
+        {{ 'Reconcile case submission' | tutorText }}
+      </button>
+    } @else {
+      <p>
+        {{
+          'Approved reconciliation is unavailable. Do not resubmit this uncertain request.'
+            | tutorText
+        }}
+      </p>
+    }
+  }
+  <div class="actions">
+    <button class="secondary" [disabled]="support.locked()" (click)="close(true)">
+      {{ 'Discard private draft' | tutorText }}
+    </button>
+  </div>
+</dialog>
+<dialog #caseDetail aria-labelledby="support-case-heading" (close)="detailClosed()">
+  <header>
+    <h2 id="support-case-heading">{{ 'Permitted case details' | tutorText }}</h2>
+    <button class="secondary" (click)="closeDetail()">{{ 'Close' | tutorText }}</button>
+  </header>
+  @if (support.selected(); as row) {
+    <p>
+      <strong>{{ row.reference }}</strong> · {{ status(row.status) | tutorText }}
+    </p>
+    @if (row.kind === 'safety') {
+      <p role="status">{{ stateText(support.safetyState()) | tutorText }}</p>
+      @if (support.detail(); as detail) {
+        <p>{{ status(detail.status) | tutorText }} · {{ date(detail.updatedAt) }}</p>
+        @for (update of detail.updates; track $index) {
+          <p class="private-text">{{ update.text }}</p>
+          <small>{{ date(update.createdAt) }}</small>
+        } @empty {
+          <p>{{ 'No permitted status update was provided.' | tutorText }}</p>
+        }
+      }
+      <button
+        class="secondary"
+        [disabled]="support.locked() || !support.mayRetry()"
+        (click)="support.loadSafety()"
+      >
+        {{ 'Refresh permitted safety status' | tutorText }}
+      </button>
+    } @else {
+      <h3>{{ row.subject }}</h3>
+      @if (row.details; as detail) {
+        <p class="private-text">{{ detail.description }}</p>
+        <h3>{{ 'Authorized Support responses' | tutorText }}</h3>
+        @for (response of detail.responses; track $index) {
+          <p class="private-text">{{ response.text }}</p>
+          <small>{{ date(response.createdAt) }}</small>
+        } @empty {
+          <p>{{ 'No authorized Support response was provided.' | tutorText }}</p>
+        }
+        @if (detail.resolution) {
+          <h3>{{ 'Permitted resolution summary' | tutorText }}</h3>
+          <p class="private-text">{{ detail.resolution }}</p>
+        }
+      }
+    }
+    <p>
+      {{
+        'Follow-up messages, reopening and case decisions are unavailable without approved operations.'
+          | tutorText
+      }}
+    </p>
+  }
+</dialog>

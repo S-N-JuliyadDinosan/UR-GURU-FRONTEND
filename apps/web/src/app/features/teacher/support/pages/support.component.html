@@ -136,14 +136,21 @@
         </div>
       </div>
       <div class="links">
-        <button>{{ 'tutor.Update Password' | transloco }}</button
-        ><a routerLink="/teacher/settings">{{ 'tutor.Cancel' | transloco }}</a>
+        <button>{{ 'tutor.Update Password' | transloco }}</button><a
+          routerLink="/teacher/settings"
+          >{{ 'tutor.Cancel' | transloco }}</a
+        >
       </div>
     </form>
   }
   @case ('preferences') {
     <h1>{{ 'tutor.Language & Preferences' | transloco }}</h1>
-    <a class="btn secondary" routerLink="/teacher/notifications" fragment="notification-preferences">{{ 'Notification preferences' | tutorText }}</a>
+    <a
+      class="btn secondary"
+      routerLink="/teacher/notifications"
+      fragment="notification-preferences"
+      >{{ 'Notification preferences' | tutorText }}</a
+    >
     <form class="card" (submit)="savePreferences($event, language.value)">
       <label
         >{{ 'tutor.Preferred Language' | transloco
@@ -164,90 +171,18 @@
         </select></label
       >
       <div class="links">
-        <button>{{ 'tutor.Save Preferences' | transloco }}</button
-        ><a routerLink="/teacher/settings">{{ 'tutor.Cancel' | transloco }}</a>
+        <button>{{ 'tutor.Save Preferences' | transloco }}</button><a
+          routerLink="/teacher/settings"
+          >{{ 'tutor.Cancel' | transloco }}</a
+        >
       </div>
     </form>
   }
   @case ('help') {
-    <h1>{{ 'tutor.Help & Support' | transloco }}</h1>
-    <div class="grid">
-      <section class="card faq">
-        <h2>{{ 'Frequently Asked Questions' | tutorText }}</h2>
-        <a routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">{{
-          'How do I verify my profile?' | tutorText
-        }}</a>
-        <p>{{ 'Review the documents and status of your tutor application.' | tutorText }}</p>
-        <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">{{
-          'How do I create a subject?' | tutorText
-        }}</a>
-        <p>
-          {{ 'Enter subject details, add learning resources and review your subject.' | tutorText }}
-        </p>
-        <a routerLink="/teacher/earnings">{{ 'Where can I see earnings?' | tutorText }}</a>
-        <p>{{ 'Open Earnings to view your summary and transaction history.' | tutorText }}</p>
-      </section>
-      <section class="card">
-        <h2>{{ 'Need more help?' | tutorText }}</h2>
-        <p>{{ 'Use the support form to describe an issue.' | tutorText }}</p>
-        <a
-          routerLink="/teacher/settings"
-          [queryParams]="{ step: 'report' }"
-          (click)="notice.set('')"
-          >{{ 'tutor.Report a Problem' | transloco }}</a
-        >
-        @if (report(); as item) {
-          <h3>{{ 'Latest demo report' | tutorText }}</h3>
-          <strong>{{ item.title }}</strong>
-          <p>{{ item.category }} · {{ item.description }}</p>
-        }
-      </section>
-    </div>
+    <ur-teacher-support-center />
   }
   @case ('report') {
-    <h1>{{ 'tutor.Report a Problem' | transloco }}</h1>
-    <form #form class="card" (submit)="submitReport($event, form)">
-      <p>
-        {{
-          'Preview reports stay in this session. Live support ticket delivery is unavailable.'
-            | tutorText
-        }}
-      </p>
-      <label
-        >{{ 'Issue Title' | tutorText
-        }}<input
-          name="title"
-          [placeholder]="'Briefly describe the problem' | tutorText"
-          pattern=".*\S.*"
-          required
-      /></label>
-      <label
-        >{{ 'Issue Category' | tutorText
-        }}<select name="category" required>
-          <option value="">{{ 'Select category' | tutorText }}</option>
-          <option value="Account">{{ 'Account' | tutorText }}</option>
-          <option value="Subject">{{ 'Subject' | tutorText }}</option>
-          <option value="Live Class">{{ 'Live Class' | tutorText }}</option>
-          <option value="Payment">{{ 'Payment' | tutorText }}</option>
-          <option value="Other">{{ 'Other' | tutorText }}</option>
-        </select></label
-      >
-      <label
-        >{{ 'Description' | tutorText
-        }}<textarea
-          name="description"
-          rows="4"
-          [placeholder]="'Explain what happened' | tutorText"
-          required
-        ></textarea>
-      </label>
-      <div class="links">
-        <button>{{ 'Submit Demo Report' | tutorText }}</button
-        ><a routerLink="/teacher/settings" [queryParams]="{ step: 'help' }">{{
-          'tutor.Cancel' | transloco
-        }}</a>
-      </div>
-    </form>
+    <ur-teacher-support-center />
   }
   @default {
     <h1>{{ 'tutor.Settings Dashboard' | transloco }}</h1>

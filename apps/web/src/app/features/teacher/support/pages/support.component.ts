@@ -1,5 +1,5 @@
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
-import { TutorSessionState } from '../../session-state.service';
+import { SupportCenterComponent } from '../center/support-center.component';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -10,7 +10,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 
 @Component({
   selector: 'ur-teacher-support',
-  imports: [TutorTextPipe, RouterLink, TranslocoPipe, A11yModule],
+  imports: [TutorTextPipe, RouterLink, TranslocoPipe, A11yModule, SupportCenterComponent],
   templateUrl: './support.component.html',
   styleUrl: './support.component.css',
 })
@@ -20,7 +20,7 @@ export class SupportPageComponent {
   private readonly session = inject(SessionService);
   protected readonly languages = inject(TranslocoService);
   private readonly preference = inject(LanguagePreference);
-  private readonly state = inject(TutorSessionState);
+
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly page = computed(
     () => this.params().get('step') ?? this.route.snapshot.data['step'],
@@ -33,11 +33,6 @@ export class SupportPageComponent {
   ];
   protected readonly notice = signal('');
   protected readonly confirmingLogout = signal(false);
-  protected readonly report = this.state.field<{
-    title: string;
-    category: string;
-    description: string;
-  } | null>('support-report', null);
 
   protected checkPassword(
     event: SubmitEvent,
@@ -66,22 +61,6 @@ export class SupportPageComponent {
     this.preference.set(language);
     this.languages.setActiveLang(language);
     document.documentElement.lang = language;
-  }
-
-  protected submitReport(event: SubmitEvent, form: HTMLFormElement): void {
-    event.preventDefault();
-    const fields = new FormData(form);
-    const value = (name: string) => String(fields.get(name) ?? '').trim();
-    if (!value('description')) {
-      this.notice.set('Enter a description of the problem.');
-      return;
-    }
-    this.report.set({
-      title: value('title'),
-      category: value('category'),
-      description: value('description'),
-    });
-    this.finish('Demo report saved for this visit.', 'help');
   }
 
   private finish(message: string, step?: string): void {
