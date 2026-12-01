@@ -161,7 +161,7 @@ ur-teacher-layout .topbar .btn.secondary {
 }
 ur-teacher-layout .content > .notice,
 ur-teacher-layout .content .data-notice,
-ur-teacher-layout .content > router-outlet + * > :is(.publish-note, .profile-notice, .notice) {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > :is(.publish-note, .profile-notice, .notice) {
   padding: 12px 16px;
   border: 1px solid #6eaeff45;
   border-radius: 12px;
@@ -169,20 +169,20 @@ ur-teacher-layout .content > router-outlet + * > :is(.publish-note, .profile-not
   color: #d8e8ff;
   font-size: 14px;
 }
-ur-teacher-layout .content > router-outlet + * {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * {
   color: var(--teacher-ink);
 }
-ur-teacher-layout .content > router-outlet + * > :is(h1, h2, h3),
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > :is(h1, h2, h3),
 ur-teacher-layout .content .dashboard-section > h2 {
   color: #f1f7ff;
   letter-spacing: -0.035em;
 }
-ur-teacher-layout .content > router-outlet + * > h1 {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > h1 {
   font-size: clamp(26px, 3vw, 36px);
   font-weight: 760;
   margin: 18px 0 8px;
 }
-ur-teacher-layout .content > router-outlet + * > p {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > p {
   color: #c1d3ee;
   line-height: 1.7;
 }
@@ -677,7 +677,7 @@ ur-tutor-portal .access-screen .teacher-auth-layout .registration-steps li[aria-
 }
 
 /* Specificity here intentionally exceeds Angular's existing emulated form rules. */
-ur-teacher-layout .content > router-outlet + :not(ur-teacher-dashboard) > h1 {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1 {
   display: flex;
   align-items: center;
   min-height: 90px;
@@ -699,7 +699,7 @@ ur-teacher-layout ur-teacher-notifications li img {
   border: 1px solid #cbdcf8;
 }
 @media (max-width: 540px) {
-  ur-teacher-layout .content > router-outlet + :not(ur-teacher-dashboard) > h1 {
+  ur-teacher-layout .content .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1 {
     min-height: 72px;
     padding-inline-end: 82px;
     background-size: 74px auto;
@@ -713,10 +713,10 @@ ur-teacher-layout .tutor-workspace .content .topbar select {
   color: #fff;
   border-color: #779cda;
 }
-ur-teacher-layout .content > router-outlet + * > header :is(h1, h2) {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > header :is(h1, h2) {
   color: #f1f7ff;
 }
-ur-teacher-layout .content > router-outlet + * > header p {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > header p {
   color: #bfd4f5;
 }
 ur-tutor-portal .access-screen .teacher-auth-layout .portal-content #registration-heading {
@@ -1135,4 +1135,31 @@ ur-teacher-layout :is(.academic li,.academic p) {white-space:normal;overflow-wra
  ur-teacher-layout .tutor-workspace .content>.topbar>.actions{display:grid;grid-template-columns:auto minmax(0,1fr);}
  ur-teacher-layout .tutor-workspace .content>.topbar>.actions>.btn{grid-column:1/-1;width:100%;}
  ur-teacher-layout .tutor-workspace .content>.topbar label{justify-content:flex-end;min-width:0;flex-wrap:wrap;}
+}
+
+/* Keep workspace controls outside the page scroll surface. */
+ur-teacher-layout .tutor-workspace .content {display:flex;flex-direction:column;overflow:hidden;margin-block:0;}
+ur-teacher-layout .tutor-workspace .content > .topbar {position:relative;flex:0 0 auto;margin-bottom:0;padding-bottom:18px;}
+ur-teacher-layout .tutor-workspace .teacher-page-scroll {display:block;flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:24px 4px 40px;scroll-padding-block:24px;}
+ur-teacher-layout .content .portal-page-scroll > .notice {margin-bottom:24px;}
+ur-teacher-layout .content ur-teacher-profile .profile-card {max-width:none;padding:0;border-radius:24px;background:#f8fbff;box-shadow:0 18px 60px #020c3033;}
+ur-teacher-layout .content ur-teacher-profile .profile-card > header {min-height:170px;padding:32px 40px;justify-content:space-between;border-radius:0;}
+ur-teacher-layout .content ur-teacher-profile .profile-card .portrait :is(img,.avatar) {width:128px;height:128px;border-radius:50%;border:5px solid #ffffffd9;box-shadow:0 10px 30px #061a5140;object-fit:cover;object-position:center 25%;}
+ur-teacher-layout .content ur-teacher-profile .profile-heading {padding:28px 32px 16px;border-bottom:1px solid #dce7f4;}
+ur-teacher-layout .content ur-teacher-profile .profile-heading h2 {color:#102b58;font-size:clamp(24px,3vw,32px);letter-spacing:-.025em;}
+ur-teacher-layout .content ur-teacher-profile .photo-guidance {margin:20px 32px;padding:16px 20px;border:1px solid #d7e6f7;border-radius:14px;background:#edf5ff;}
+ur-teacher-layout .content ur-teacher-profile .photo-guidance p {margin:0 0 4px;}
+ur-teacher-layout .content ur-teacher-profile form {margin:24px 32px;padding:24px;border:1px solid #dae6f5;border-radius:18px;background:#fff;}
+ur-teacher-layout .content ur-teacher-profile form > h3 {font-size:20px;font-weight:700;color:#153664;}
+ur-teacher-layout .content ur-teacher-profile form > label {display:block;margin-block:20px;}
+ur-teacher-layout .content ur-teacher-profile .details {gap:18px;padding:8px 32px 32px;}
+ur-teacher-layout .content ur-teacher-profile .details > section {padding:22px;border:1px solid #dbe6f5;border-radius:16px;background:white;}
+ur-teacher-layout .content ur-teacher-profile .details h3 {color:#526b8b;font-size:13px;font-weight:700;letter-spacing:.025em;margin-bottom:12px;}
+ur-teacher-layout .content ur-teacher-profile .details p {color:#17365f;}
+@media(max-width:600px){
+ ur-teacher-layout .content ur-teacher-profile .profile-card > header {padding:24px;gap:24px;}
+ ur-teacher-layout .content ur-teacher-profile .profile-card .portrait :is(img,.avatar) {width:96px;height:96px;}
+ ur-teacher-layout .content ur-teacher-profile .profile-heading {padding:24px 20px 16px;}
+ ur-teacher-layout .content ur-teacher-profile :is(form,.photo-guidance) {margin:16px;padding:18px;}
+ ur-teacher-layout .content ur-teacher-profile .details {padding:8px 16px 24px;grid-template-columns:1fr;}
 }

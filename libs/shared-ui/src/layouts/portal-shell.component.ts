@@ -11,6 +11,7 @@ export interface NavItem {
 }
 @Component({
   selector: 'ur-portal-shell',
+  styles: ['.portal-page-scroll { display: contents; }'],
   imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
   template: ` <div class="shell">
     <aside class="sidebar">
@@ -33,6 +34,7 @@ export interface NavItem {
       </nav>
     </aside>
     <main class="content" [attr.id]="mainContentId()" [attr.tabindex]="mainContentId() ? -1 : null">
+      @if (basePath() !== '/teacher') {
       <header class="topbar">
         <span class="eyebrow">{{
           basePath() === '/teacher' ? ('tutor.Tutor Workspace' | transloco) : title()
@@ -51,6 +53,8 @@ export interface NavItem {
           </button>
         </div>
       </header>
+      }
+      <div class="portal-page-scroll" [class.teacher-page-scroll]="basePath() === '/teacher'">
       @if (session.previewRole()) {
         <div class="notice">
           {{
@@ -64,6 +68,7 @@ export interface NavItem {
         <div class="notice" role="alert">{{ statusMessage() }}</div>
       }
       <router-outlet />
+      </div>
     </main>
   </div>`,
 })
