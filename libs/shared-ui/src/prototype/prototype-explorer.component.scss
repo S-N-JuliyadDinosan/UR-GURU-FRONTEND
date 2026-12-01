@@ -1,0 +1,7 @@
+:host{display:block;min-height:100dvh;color:#101a33;background:#eef2fa;font-family:Inter,'Noto Sans Tamil','Noto Sans Sinhala',system-ui,sans-serif}
+.main{height:100dvh;overflow:auto;padding:12px 15px;background:radial-gradient(ellipse at 52% 26%,#e8f3ff 0%,#f3f9ff 48%,#edf6ff 100%)}
+.canvas{min-height:calc(100dvh - 24px);overflow:hidden;border-radius:8px;background:#fff;box-shadow:0 3px 18px #17234218}
+.boot{display:grid;place-items:center;align-content:center;min-height:100dvh}
+.boot img{width:110px}
+.boot p{font-weight:700}
+@media(max-width:760px){.main{padding:9px}}
