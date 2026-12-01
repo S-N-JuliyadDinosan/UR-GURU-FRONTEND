@@ -32,7 +32,7 @@ export interface NavItem {
         }
       </nav>
     </aside>
-    <main class="content">
+    <main class="content" [attr.id]="mainContentId()" [attr.tabindex]="mainContentId() ? -1 : null">
       <header class="topbar">
         <span class="eyebrow">{{
           basePath() === '/teacher' ? ('tutor.Tutor Workspace' | transloco) : title()
@@ -73,6 +73,8 @@ export class PortalShellComponent {
   items = input.required<NavItem[]>();
   brandLogo = input<string>();
   statusMessage = input('');
+  /** Optional accessible skip destination; omitted callers retain their current markup. */
+  mainContentId = input<string | null>(null);
   readonly session = inject(SessionService);
   private router = inject(Router);
   protected readonly i18n = inject(TranslocoService);

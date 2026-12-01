@@ -13,7 +13,11 @@ import { NotificationBellComponent } from './notification-bell.component';
   selector: 'ur-teacher-layout',
   providers: [TeacherWorkspace],
   imports: [PortalShellComponent, TutorTextPipe, SessionNoticeComponent, NotificationBellComponent],
-  template: `<ur-teacher-session-notice /><ur-portal-shell
+  template: `<a class="teacher-skip-link" href="#teacher-main" (click)="skipToMain($event)">{{
+      'Skip to main content' | tutorText
+    }}</a
+    ><ur-teacher-session-notice /><ur-portal-shell
+      mainContentId="teacher-main"
       class="tutor-workspace"
       title="Tutor Workspace"
       basePath="/teacher"
@@ -24,6 +28,11 @@ import { NotificationBellComponent } from './notification-bell.component';
     /></ur-portal-shell>`,
 })
 export class LayoutComponent {
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  skipToMain(event: Event): void {
+    event.preventDefault();
+    this.element.nativeElement.querySelector<HTMLElement>('#teacher-main')?.focus();
+  }
   private readonly navigation = inject(TeacherBackNavigation);
   handleBack(event: MouseEvent): void {
     if (
@@ -47,7 +56,7 @@ export class LayoutComponent {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   constructor() {
-    const host = inject(ElementRef<HTMLElement>).nativeElement;
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const handle = (event: MouseEvent) => this.handleBack(event);
     host.addEventListener('click', handle, true);
     inject(DestroyRef).onDestroy(() => host.removeEventListener('click', handle, true));

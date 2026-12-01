@@ -1109,3 +1109,30 @@ ur-teacher-layout .sidebar .nav a[href$='/community']::before { mask-image:url('
  ur-teacher-layout .tutor-workspace .content > .topbar select { min-width:90px; padding:8px 10px; }
  ur-teacher-layout .tutor-workspace .content > .topbar .btn { padding:9px 12px; font-size:12px; min-height:44px; }
 }
+
+/* T24 quality corrections, scoped to Teacher UI; no additional fonts/network requests. */
+ur-teacher-layout,ur-tutor-portal,ur-teacher-password-recovery {
+ font-family:Inter,'Nirmala UI','Latha','Iskoola Pota','Segoe UI',system-ui,sans-serif;
+ line-height:1.6;
+}
+ur-teacher-layout .teacher-skip-link {position:fixed;top:8px;left:12px;z-index:10000;transform:translateY(-160%);padding:12px 18px;background:#fff;color:#123b83;border:2px solid #123b83;border-radius:10px;font-weight:700;}
+ur-teacher-layout .teacher-skip-link:focus {transform:none;outline:3px solid #18b7df;outline-offset:2px;}
+ur-teacher-layout #teacher-main {scroll-padding-block-start:140px;}
+ur-teacher-layout #teacher-main :is(a,button,input,select,textarea,[tabindex]) {scroll-margin-block:150px 24px;}
+ur-teacher-layout :is(.finance-table,.table-scroll,.table-wrap) {max-width:100%;overflow-x:auto;}
+ur-teacher-layout :is(button,input,select,textarea) {font-family:inherit;line-height:1.5;}
+ur-teacher-layout :is(th,td) {overflow-wrap:anywhere;}
+ur-teacher-layout dialog {max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);}
+ur-teacher-layout :is(.academic,.equation) {max-width:100%;overflow-x:auto;overflow-wrap:anywhere;}
+ur-teacher-layout :is(.academic li,.academic p) {white-space:normal;overflow-wrap:anywhere;}
+@media(prefers-reduced-motion:reduce){
+ :is(ur-teacher-layout,ur-tutor-portal,ur-teacher-password-recovery) *,
+ :is(ur-teacher-layout,ur-tutor-portal,ur-teacher-password-recovery) *::before,
+ :is(ur-teacher-layout,ur-tutor-portal,ur-teacher-password-recovery) *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}
+}
+@media(max-width:360px){
+ ur-teacher-layout .tutor-workspace .content{padding-inline:12px;}
+ ur-teacher-layout .tutor-workspace .content>.topbar>.actions{display:grid;grid-template-columns:auto minmax(0,1fr);}
+ ur-teacher-layout .tutor-workspace .content>.topbar>.actions>.btn{grid-column:1/-1;width:100%;}
+ ur-teacher-layout .tutor-workspace .content>.topbar label{justify-content:flex-end;min-width:0;flex-wrap:wrap;}
+}

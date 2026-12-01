@@ -1,3 +1,4 @@
+import { teacherQualityTranslations } from './teacher-quality-translations';
 import { usabilityTranslations } from './workspace-usability-translations';
 import { supportTranslations } from './teacher-support-translations';
 // English keys keep UI copy reviewable; user-entered content is not translated.
@@ -9,6 +10,7 @@ import { questionBankTranslations } from './xact-question-bank-translations';
 import { paperTranslations } from './xact-paper-translations';
 import { xactAssignmentTranslations } from './xact-assignment-translations';
 export const tutorTranslations: Record<string, readonly [string, string]> = {
+  ...teacherQualityTranslations,
   ...usabilityTranslations,
   ...supportTranslations,
   ...communityTranslations,

@@ -1,3 +1,5 @@
+import { LanguagePreference } from '@ur/core/localization/language-preference.service';
+import { teacherUiText } from '../../teacher-ui-text';
 import { ApplicationStatusComponent } from '../../application-status.component';
 import { SessionNoticeComponent } from '../../session-notice.component';
 import { TeacherApplication } from '../../teacher-application.service';
@@ -29,6 +31,7 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
   styleUrl: './tutor-portal.component.css',
 })
 export class TutorPortalComponent implements OnDestroy {
+  private readonly uiLanguage = inject(LanguagePreference);
   protected readonly draft = inject(TutorDraftService);
   protected readonly authService = inject(TeacherAuthService);
   protected readonly application = inject(TeacherApplication);
@@ -253,7 +256,7 @@ export class TutorPortalComponent implements OnDestroy {
   protected checkPasswords(password: HTMLInputElement, confirmation: HTMLInputElement): void {
     const mismatch = !!confirmation.value && password.value !== confirmation.value;
     this.passwordMismatch.set(mismatch);
-    confirmation.setCustomValidity(mismatch ? 'Passwords do not match.' : '');
+    confirmation.setCustomValidity(mismatch ? teacherUiText('Passwords do not match.',this.uiLanguage.current()) : '');
   }
 
   protected continueOtp(event: SubmitEvent, code: string): void {
@@ -312,7 +315,7 @@ export class TutorPortalComponent implements OnDestroy {
     if (!fields.has('subject')) {
       const first = form.querySelector<HTMLInputElement>('input[name=subject]');
       if (first) {
-        first.setCustomValidity('Select at least one teaching subject.');
+        first.setCustomValidity(teacherUiText('Select at least one teaching subject.',this.uiLanguage.current()));
         first.reportValidity();
         first.setCustomValidity('');
       }
@@ -444,7 +447,7 @@ export class TutorPortalComponent implements OnDestroy {
     event.preventDefault();
 
     if (password.value !== confirmation.value) {
-      confirmation.setCustomValidity('Passwords must match.');
+      confirmation.setCustomValidity(teacherUiText('Passwords must match.',this.uiLanguage.current()));
       confirmation.reportValidity();
       confirmation.setCustomValidity('');
       return;

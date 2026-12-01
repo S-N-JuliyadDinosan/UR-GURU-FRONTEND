@@ -642,7 +642,7 @@
                           pattern="[0-9]*"
                           maxlength="1"
                           autocomplete="off"
-                          [attr.aria-label]="'Digit ' + (i + 1) + ' of 6' | tutorText"
+                          [attr.aria-label]="'Verification digit {{digit}} of {{total}}' | tutorText: {digit: i + 1, total: 6}"
                           [value]="otpDigits()[i]"
                           (input)="onDigitInput($event, i)"
                           (keydown)="onDigitKeyDown($event, i)"
