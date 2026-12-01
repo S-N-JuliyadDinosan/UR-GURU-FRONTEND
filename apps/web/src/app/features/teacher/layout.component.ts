@@ -18,6 +18,7 @@ import { NotificationBellComponent } from './notification-bell.component';
     }}</a
     ><ur-teacher-session-notice /><ur-portal-shell
       mainContentId="teacher-main"
+      [showHeader]="false"
       class="tutor-workspace"
       title="Tutor Workspace"
       basePath="/teacher"

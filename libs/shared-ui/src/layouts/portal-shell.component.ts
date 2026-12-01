@@ -34,7 +34,7 @@ export interface NavItem {
       </nav>
     </aside>
     <main class="content" [attr.id]="mainContentId()" [attr.tabindex]="mainContentId() ? -1 : null">
-      @if (basePath() !== '/teacher') {
+      @if (showHeader()) {
       <header class="topbar">
         <span class="eyebrow">{{
           basePath() === '/teacher' ? ('tutor.Tutor Workspace' | transloco) : title()
@@ -77,6 +77,8 @@ export class PortalShellComponent {
   basePath = input.required<string>();
   items = input.required<NavItem[]>();
   brandLogo = input<string>();
+  /** Presentation opt-out; existing consumers retain their header and action slot. */
+  showHeader = input(true);
   statusMessage = input('');
   /** Optional accessible skip destination; omitted callers retain their current markup. */
   mainContentId = input<string | null>(null);

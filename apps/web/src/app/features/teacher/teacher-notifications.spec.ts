@@ -927,10 +927,10 @@ class EmptyShellTest {}
 @Component({
   imports: [PortalShellComponent],
   template: `<ur-portal-shell title="Teacher" basePath="/teacher" [items]="[]"
-    ><span portal-actions>Projected Teacher action</span></ur-portal-shell
+    ><button portal-actions type="button" (click)="clicks = clicks + 1">Projected Teacher action</button></ur-portal-shell
   >`,
 })
-class ProjectedShellTest {}
+class ProjectedShellTest { clicks = 0; }
 it('keeps the shared shell action slot optional and empty for existing consumers', () => {
   setup();
   const empty = TestBed.createComponent(EmptyShellTest);
@@ -942,6 +942,30 @@ it('keeps the shared shell action slot optional and empty for existing consumers
   expect(projected.nativeElement.querySelector('.actions').textContent).toContain(
     'Projected Teacher action',
   );
+});
+it('preserves projected action interaction for default Teacher shell consumers', () => {
+  setup();
+  const fixture = TestBed.createComponent(ProjectedShellTest);
+  fixture.detectChanges();
+  const action = fixture.nativeElement.querySelector('.actions button[portal-actions]') as HTMLButtonElement;
+  expect(action.textContent).toContain('Projected Teacher action');
+  action.click();
+  expect(fixture.componentInstance.clicks).toBe(1);
+});
+it('allows an explicit header opt-out without imposing it on existing consumers', () => {
+  setup();
+  const fixture = TestBed.createComponent(PortalShellComponent);
+  fixture.componentRef.setInput('title', 'Teacher');
+  fixture.componentRef.setInput('basePath', '/teacher');
+  fixture.componentRef.setInput('items', []);
+  fixture.componentRef.setInput('showHeader', false);
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.topbar')).toBeNull();
+  expect(fixture.nativeElement.querySelector('main')).not.toBeNull();
+  expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
+  fixture.componentRef.setInput('showHeader', true);
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.topbar .actions')).not.toBeNull();
 });
 it('treats a timed-out read mutation as unknown and never replays it automatically', () => {
   vi.useFakeTimers();
