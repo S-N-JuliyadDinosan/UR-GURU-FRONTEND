@@ -703,6 +703,7 @@
     "notConfigured": "Login integration is not configured."
   },
   "tutor": {
+    "Community Forum": "Community Forum",
     "Attendance": "Attendance",
     "Tutor Workspace": "Tutor Workspace",
     "Language": "Language",
