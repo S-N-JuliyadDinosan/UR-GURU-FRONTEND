@@ -284,3 +284,13 @@ ur-tutor-portal .tutor-light-auth.access-screen .intro-content {
     height: 220px;
   }
 }
+
+/* Registration artwork fills the viewport after removing its redundant bar. */
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-layout {min-height:100dvh;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual {height:100dvh;min-height:100dvh;align-self:start;background:linear-gradient(150deg,#0759e3,#1042b8);}
+@media(max-width:1000px){
+ ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual {height:auto;min-height:310px;}
+}
+@media(max-width:600px){
+ ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual {min-height:230px;}
+}

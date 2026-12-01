@@ -5,7 +5,7 @@
   [class.otp-screen]="registrationStep() === 3"
 >
   <ur-teacher-session-notice />
-  @if (!showingWelcome()) {
+  @if (!showingWelcome() && !registrationStep() && !verificationPage()) {
     <header class="portal-header">
       <a
         class="tutor-back-icon"

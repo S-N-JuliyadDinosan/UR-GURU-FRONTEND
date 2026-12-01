@@ -1163,3 +1163,58 @@ ur-teacher-layout .content ur-teacher-profile .details p {color:#17365f;}
  ur-teacher-layout .content ur-teacher-profile :is(form,.photo-guidance) {margin:16px;padding:18px;}
  ur-teacher-layout .content ur-teacher-profile .details {padding:8px 16px 24px;grid-template-columns:1fr;}
 }
+
+/* Soft blue workspace surfaces. Sidebar intentionally retains its existing theme. */
+ur-teacher-layout .tutor-workspace .content {
+ --teacher-ink:#102b55;
+ --teacher-muted:#526b8d;
+ --teacher-glass:linear-gradient(145deg,#fff,#f5f9ff);
+ color:var(--teacher-ink);
+ background:radial-gradient(ellipse at 100% 100%,#d9ecff 0,transparent 48%),linear-gradient(135deg,#f5f9ff,#eaf3ff);
+ scrollbar-color:#afc9ec #edf5ff;
+}
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > :is(h1,h2,h3),
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > header :is(h1,h2),
+ur-teacher-layout .content .dashboard-section > h2 {color:#102b55;}
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > p,
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > header p {color:#526b8d;}
+ur-teacher-layout .content :is(.data-notice,.profile-notice,.publish-note),
+ur-teacher-layout .content .portal-page-scroll > .notice,
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > .notice {
+ background:#e8f2ff;color:#355782;border-color:#cbdff7;
+}
+ur-teacher-layout .content :is(.card,.panel,.dashboard-card,.profile-card,.subject-card,.class-card,.batch-card) {
+ background:linear-gradient(145deg,#fff,#f7faff);
+ border-color:#dae7f8;
+ box-shadow:0 4px 18px #28549a0c,0 1px 3px #28549a08;
+}
+ur-teacher-layout .content .dashboard-hero {
+ background:linear-gradient(105deg,#deefff,#c1dfff 70%,#d6ebff);
+ color:#102b55;border:1px solid #c8dff7;box-shadow:0 6px 22px #28549a0c;
+}
+ur-teacher-layout .content .dashboard-hero :is(h2,p) {color:#173c6c;}
+ur-teacher-layout .content .dashboard-hero .welcome-label {color:#0756be;}
+ur-teacher-layout .content .dashboard-hero .hero-landscape {opacity:.3;mix-blend-mode:multiply;}
+ur-teacher-layout .content .metrics .metric {position:relative;background:linear-gradient(145deg,#fff,#eaf4ff);border-color:#d8e7fa;}
+ur-teacher-layout .content .metrics .metric:nth-child(2n) {background:linear-gradient(145deg,#fff,#edf8f8);}
+ur-teacher-layout .content .metrics .metric .tile-icon {background:#dcecff;color:#0863d3;}
+ur-teacher-layout .content .quick-actions-card {background:linear-gradient(135deg,#fff,#eff6ff);border:1px solid #d8e7fa;box-shadow:0 4px 18px #28549a0c;}
+ur-teacher-layout .content .quick-actions-card .card-heading h2 {color:#102b55;}
+ur-teacher-layout .content .quick-actions-card .card-heading h2::before {color:#1680ef;}
+ur-teacher-layout .content .action-grid .action-tile {min-height:135px;box-shadow:none;border-color:#e0ecfb;border-radius:16px;}
+ur-teacher-layout .content .action-grid .action-tile:nth-child(n) {background:linear-gradient(145deg,#edf6ff,#e1efff);}
+ur-teacher-layout .content .action-grid .action-tile:nth-child(3n+2) {background:linear-gradient(145deg,#f2f4ff,#e9ecff);}
+ur-teacher-layout .content :is(.schedule-list,.activity-list) > li {background:#f2f7ff;border-color:#dce8f7;}
+ur-teacher-layout .content table th {background:#eaf3ff;color:#234b7e;}
+ur-teacher-layout .content tbody tr:nth-child(even) {background:#f5f9ff;}
+ur-teacher-layout .content :is(.resource-picker,.document-picker,.picker) {background:#f3f8ff;border-color:#bed6f4;}
+ur-teacher-layout .content dialog {background:#fff;border-color:#d0e2f7;box-shadow:0 20px 80px #254f8933;}
+ur-teacher-layout .content dialog::backdrop {background:#18345b66;}
+ur-teacher-layout .content .profile-card > header {background:linear-gradient(110deg,#dcecffed,#b6d6ffdd),url('/teacher-premium/highlands.png') center/cover;border-color:#c4dcf8;}
+ur-teacher-layout .content .profile-card > header .ratings small {color:#254f80;}
+ur-teacher-layout .content .profile-card > header .ratings span {color:#926312;}
+ur-teacher-layout .content :is(button.secondary,.dashboard-link,.tutor-back-icon) {background:#eef6ff;color:#1359b4;border-color:#c5dcf7;}
+ur-teacher-layout .content .dashboard-hero::after {background:linear-gradient(90deg,#e0f0fff5 0%,#d4e9ffdb 48%,#d8ebff33 100%);}
+ur-teacher-layout .content :is(.finance-heading,.page-heading) {color:#102b55;}
+ur-teacher-layout .content .finance-badge {background:#e3f0ff;color:#24558c;border-color:#c2d9f5;}
+ur-teacher-layout .content ur-teacher-xact .xact-guidance {background:#e9f3ff;color:#355982;border-color:#cbdff7;}
