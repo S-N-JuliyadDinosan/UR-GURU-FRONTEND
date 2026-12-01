@@ -28,7 +28,9 @@ import { SessionService } from '@ur/core/auth/session.service';
             <input
               id="otpToken"
               type="text"
-              [(ngModel)]="token"
+              [ngModel]="token"
+              (ngModelChange)="onCodeChange($event)"
+              (paste)="onCodePaste($event)"
               name="otpToken"
               [placeholder]="'codeExample' | transloco"
               autocomplete="one-time-code"
