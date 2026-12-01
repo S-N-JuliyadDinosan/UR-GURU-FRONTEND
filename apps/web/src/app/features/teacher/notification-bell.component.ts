@@ -1,5 +1,5 @@
 import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 import { TutorTextPipe } from './tutor-text.pipe';
 import { TeacherNotifications } from './teacher-notifications.service';
@@ -32,9 +32,9 @@ import { noticeStateText } from './notification-presentation';
       >
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
       </svg>
-      <span class="notice-count" aria-hidden="true">{{
-        notices.state() === 'loading' ? '…' : (notices.unreadCount() ?? '—')
-      }}</span>
+      @if (notices.unreadCount() !== null) {
+        <span class="notice-count" aria-hidden="true">{{ notices.unreadCount() }}</span>
+      }
     </button>
     <dialog #preview [attr.aria-labelledby]="headingId" (close)="opened.set(false)">
       <header>
@@ -166,6 +166,7 @@ export class NotificationBellComponent {
   private static nextId = 0;
   readonly headingId = 'notice-preview-' + ++NotificationBellComponent.nextId;
   readonly notices = inject(TeacherNotifications);
+  private readonly router = inject(Router);
   private readonly language = inject(LanguagePreference);
   readonly opened = signal(false);
   @ViewChild('preview', { static: true }) private preview!: ElementRef<HTMLDialogElement>;
@@ -189,12 +190,16 @@ export class NotificationBellComponent {
     return noticeCopy(n, this.language.current());
   }
   open(): void {
+    if (!this.notices.available || !this.notices.authorized()) {
+      void this.router.navigate(['/teacher/notifications']);
+      return;
+    }
     this.notices.ensure();
     this.preview.nativeElement.showModal();
     this.opened.set(true);
   }
   close(): void {
-    if(this.preview?.nativeElement.open)this.preview.nativeElement.close();
+    if (this.preview?.nativeElement.open) this.preview.nativeElement.close();
     this.opened.set(false);
   }
 }

@@ -882,7 +882,7 @@ describe('Notification UI, shared bell and accessibility', () => {
     notices.refresh();
     const b = TestBed.createComponent(NotificationBellComponent);
     b.detectChanges();
-    expect(b.nativeElement.querySelector('.notice-count').textContent).toBe('—');
+    expect(b.nativeElement.querySelector('.notice-count')).toBeNull();
     expect(b.nativeElement.querySelector('button').getAttribute('aria-label')).toContain(
       'unavailable',
     );

@@ -1,3 +1,4 @@
+import { PasswordChangeComponent } from '../../password-change.component';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 import { SupportCenterComponent } from '../center/support-center.component';
 import { TutorTextPipe } from '../../tutor-text.pipe';
@@ -10,7 +11,14 @@ import { A11yModule } from '@angular/cdk/a11y';
 
 @Component({
   selector: 'ur-teacher-support',
-  imports: [TutorTextPipe, RouterLink, TranslocoPipe, A11yModule, SupportCenterComponent],
+  imports: [
+    TutorTextPipe,
+    RouterLink,
+    TranslocoPipe,
+    A11yModule,
+    SupportCenterComponent,
+    PasswordChangeComponent,
+  ],
   templateUrl: './support.component.html',
   styleUrl: './support.component.css',
 })
@@ -33,22 +41,6 @@ export class SupportPageComponent {
   ];
   protected readonly notice = signal('');
   protected readonly confirmingLogout = signal(false);
-
-  protected checkPassword(
-    event: SubmitEvent,
-    password: HTMLInputElement,
-    confirmation: HTMLInputElement,
-  ): void {
-    event.preventDefault();
-    if (password.value !== confirmation.value) {
-      confirmation.setCustomValidity('Passwords must match.');
-      confirmation.reportValidity();
-      confirmation.setCustomValidity('');
-      return;
-    }
-    (event.currentTarget as HTMLFormElement).reset();
-    this.finish('Sample password passed validation. Your account password is unchanged.');
-  }
 
   protected savePreferences(event: SubmitEvent, language: string): void {
     event.preventDefault();

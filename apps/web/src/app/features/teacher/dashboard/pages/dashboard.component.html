@@ -21,8 +21,8 @@
   <a
     class="tutor-back-icon"
     routerLink="/teacher/dashboard"
-    [aria-label]="'Back to Dashboard' | tutorText"
-    [title]="'Back to Dashboard' | tutorText"
+    [aria-label]="'Back' | tutorText"
+    [title]="'Back' | tutorText"
   ></a>
   <h1>{{ 'Class Schedule' | tutorText }}</h1>
   <section class="dashboard-card" aria-labelledby="scheduled-classes">
@@ -86,8 +86,8 @@
   <a
     class="tutor-back-icon"
     routerLink="/teacher/dashboard"
-    [aria-label]="'Back to Dashboard' | tutorText"
-    [title]="'Back to Dashboard' | tutorText"
+    [aria-label]="'Back' | tutorText"
+    [title]="'Back' | tutorText"
   ></a>
   <h1>{{ 'Quick Actions' | tutorText }}</h1>
   <ng-container *ngTemplateOutlet="actionCards"></ng-container>
@@ -96,8 +96,8 @@
     <a
       class="tutor-back-icon"
       routerLink="/teacher/portal"
-      [aria-label]="'Back to Tutor Portal' | tutorText"
-      [title]="'Back to Tutor Portal' | tutorText"
+      [aria-label]="'Back' | tutorText"
+      [title]="'Back' | tutorText"
     ></a>
     <ur-teacher-notification-bell />
   </header>

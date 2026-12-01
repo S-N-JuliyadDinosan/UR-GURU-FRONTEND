@@ -1,8 +1,8 @@
 <a
   class="tutor-back-icon"
   routerLink="/teacher/dashboard"
-  [aria-label]="'Back to dashboard' | tutorText"
-  [title]="'Back to dashboard' | tutorText"
+  [aria-label]="'Back' | tutorText"
+  [title]="'Back' | tutorText"
 ></a>
 <h1>{{ 'XACT Paper Builder' | tutorText }}</h1>
 <details>
@@ -81,4 +81,5 @@
     </section>
   </div>
 </details>
+<p class="xact-guidance">{{ 'Past papers from your XACT provider appear here when connected.' | tutorText }}</p>
 <ur-teacher-paper-manager />

@@ -51,13 +51,7 @@ it('navigates settings, validates passwords, applies preferences and gates the c
   expect(passwords[0].type).toBe('text');
   expect(passwords[1].type).toBe('password');
   toggle.click();
-  ['Example1!', 'Example2!', 'mismatch'].forEach((value, i) => (passwords[i].value = value));
-  view().querySelector('form')!.requestSubmit();
-  expect(TestBed.inject(Router).url).toContain('step=security');
-  passwords[2].value = passwords[1].value;
-  view().querySelector('form')!.requestSubmit();
-  await harness.fixture.whenStable();
-  expect(TestBed.inject(Router).url).toBe(base);
+  expect(view().querySelector('button[type=submit]')?.hasAttribute('disabled')).toBe(true);
   await harness.navigateByUrl(base + '?step=preferences');
   for (const [code, heading] of [
     ['si', 'භාෂාව සහ මනාප'],

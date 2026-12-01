@@ -12,145 +12,17 @@
     class="tutor-back-icon"
     routerLink="/teacher/settings"
     (click)="notice.set('')"
-    [aria-label]="'Back to Settings Dashboard' | tutorText"
-    [title]="'Back to Settings Dashboard' | tutorText"
+    [aria-label]="'Back' | tutorText"
+    [title]="'Back' | tutorText"
   ></a>
 }
 @switch (page()) {
   @case ('security') {
-    <h1>{{ 'tutor.Account & Security' | transloco }}</h1>
-    <form class="card" (submit)="checkPassword($event, password, confirmation)">
-      <p>
-        {{
-          'Try the form with sample passwords. Password updates are currently unavailable.'
-            | tutorText
-        }}
-      </p>
-      <div class="password-field">
-        <label for="security-current">{{ 'tutor.Current Password' | transloco }}</label>
-        <div class="password-control">
-          <input
-            id="security-current"
-            #current
-            type="password"
-            autocomplete="off"
-            required
-          /><button
-            type="button"
-            [attr.aria-label]="
-              (current.type === 'password' ? 'Show ' : 'Hide ') + 'current password' | tutorText
-            "
-            (click)="current.type = current.type === 'password' ? 'text' : 'password'"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              @if (current.type !== 'password') {
-                <path d="M3 3l18 18" />
-              }
-            </svg>
-          </button>
-        </div>
-      </div>
-      <div class="password-field">
-        <label for="security-password">{{ 'tutor.New Password' | transloco }}</label>
-        <div class="password-control">
-          <input
-            id="security-password"
-            #password
-            type="password"
-            autocomplete="new-password"
-            required
-            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
-            aria-describedby="rules"
-          /><button
-            type="button"
-            [attr.aria-label]="
-              (password.type === 'password' ? 'Show ' : 'Hide ') + 'new password' | tutorText
-            "
-            (click)="password.type = password.type === 'password' ? 'text' : 'password'"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              @if (password.type !== 'password') {
-                <path d="M3 3l18 18" />
-              }
-            </svg>
-          </button>
-        </div>
-      </div>
-      <small id="rules">{{
-        'Use at least 8 characters, including uppercase, lowercase, a number and a symbol.'
-          | tutorText
-      }}</small>
-      <div class="password-field">
-        <label for="security-confirmation">{{ 'tutor.Confirm New Password' | transloco }}</label>
-        <div class="password-control">
-          <input
-            id="security-confirmation"
-            #confirmation
-            type="password"
-            autocomplete="new-password"
-            required
-          /><button
-            type="button"
-            [attr.aria-label]="
-              (confirmation.type === 'password' ? 'Show ' : 'Hide ') + 'confirm new password'
-                | tutorText
-            "
-            (click)="confirmation.type = confirmation.type === 'password' ? 'text' : 'password'"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              @if (confirmation.type !== 'password') {
-                <path d="M3 3l18 18" />
-              }
-            </svg>
-          </button>
-        </div>
-      </div>
-      <div class="links">
-        <button>{{ 'tutor.Update Password' | transloco }}</button><a
-          routerLink="/teacher/settings"
-          >{{ 'tutor.Cancel' | transloco }}</a
-        >
-      </div>
-    </form>
+    <h1>{{ 'Account & Security' | tutorText }}</h1>
+    <ur-teacher-password-change />
   }
   @case ('preferences') {
     <h1>{{ 'tutor.Language & Preferences' | transloco }}</h1>
-    <a
-      class="btn secondary"
-      routerLink="/teacher/notifications"
-      fragment="notification-preferences"
-      >{{ 'Notification preferences' | tutorText }}</a
-    >
     <form class="card" (submit)="savePreferences($event, language.value)">
       <label
         >{{ 'tutor.Preferred Language' | transloco

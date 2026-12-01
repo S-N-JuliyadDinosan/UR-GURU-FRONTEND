@@ -1,8 +1,4 @@
-<a
-  class="tutor-back-icon"
-  routerLink="/teacher/dashboard"
-  [aria-label]="'Back to Dashboard' | tutorText"
-></a>
+<a class="tutor-back-icon" routerLink="/teacher/dashboard" [aria-label]="'Back' | tutorText"></a>
 <header class="inbox-heading">
   <div>
     <p class="eyebrow">{{ 'Your in-app inbox' | tutorText }}</p>
@@ -35,74 +31,80 @@
   </button>
 }
 <section class="inbox-card">
-  <form class="notice-filters" (submit)="filter($event)">
-    <label
-      >{{ 'Read status' | tutorText
-      }}<select
-        name="read"
-        [value]="notices.query().read"
-        [disabled]="!notices.capabilities.readFilter || notices.readLocked()"
+  <details class="optional-filters">
+    <summary>{{ 'Filter notifications (optional)' | tutorText }}</summary>
+    <p class="muted">
+      {{ 'Read notifications without filters, or narrow the list when needed.' | tutorText }}
+    </p>
+    <form class="notice-filters" (submit)="filter($event)">
+      <label
+        >{{ 'Read status' | tutorText
+        }}<select
+          name="read"
+          [value]="notices.query().read"
+          [disabled]="!notices.capabilities.readFilter || notices.readLocked()"
+        >
+          <option value="all">{{ 'All notifications' | tutorText }}</option>
+          <option value="unread">{{ 'Unread' | tutorText }}</option>
+          <option value="read">{{ 'Read' | tutorText }}</option>
+        </select></label
       >
-        <option value="all">{{ 'All notifications' | tutorText }}</option>
-        <option value="unread">{{ 'Unread' | tutorText }}</option>
-        <option value="read">{{ 'Read' | tutorText }}</option>
-      </select></label
-    >
-    <label
-      >{{ 'Category' | tutorText
-      }}<select
-        name="category"
-        [value]="notices.query().category ?? ''"
-        [disabled]="!notices.capabilities.categoryFilter || notices.readLocked()"
+      <label
+        >{{ 'Category' | tutorText
+        }}<select
+          name="category"
+          [value]="notices.query().category ?? ''"
+          [disabled]="!notices.capabilities.categoryFilter || notices.readLocked()"
+        >
+          <option value="">{{ 'All categories' | tutorText }}</option>
+          @for (c of notices.inbox()?.categories ?? []; track c) {
+            <option [value]="c">{{ categoryLabels[c] | tutorText }}</option>
+          }
+        </select></label
       >
-        <option value="">{{ 'All categories' | tutorText }}</option>
-        @for (c of notices.inbox()?.categories ?? []; track c) {
-          <option [value]="c">{{ categoryLabels[c] | tutorText }}</option>
-        }
-      </select></label
-    >
-    <label
-      >{{ 'From date' | tutorText
-      }}<input
-        name="from"
-        type="date"
-        [value]="notices.query().from ?? ''"
-        [readOnly]="!notices.capabilities.dates || notices.readLocked()"
-    /></label>
-    <label
-      >{{ 'To date' | tutorText
-      }}<input
-        name="to"
-        type="date"
-        [value]="notices.query().to ?? ''"
-        [readOnly]="!notices.capabilities.dates || notices.readLocked()"
-    /></label>
-    <button
-      [disabled]="
-        !notices.available ||
-        !notices.authorized() ||
-        notices.readLocked() ||
-        notices.state() === 'loading' ||
-        notices.state() === 'denied'
-      "
-    >
-      {{ 'Apply filters' | tutorText }}
-    </button>
-    <button
-      type="button"
-      class="secondary"
-      [disabled]="
-        !notices.available ||
-        !notices.authorized() ||
-        notices.readLocked() ||
-        notices.state() === 'loading' ||
-        notices.state() === 'denied'
-      "
-      (click)="notices.refresh()"
-    >
-      {{ 'Refresh inbox' | tutorText }}
-    </button>
-  </form>
+      <label
+        >{{ 'From date' | tutorText
+        }}<input
+          name="from"
+          type="date"
+          [value]="notices.query().from ?? ''"
+          [readOnly]="!notices.capabilities.dates || notices.readLocked()"
+      /></label>
+      <label
+        >{{ 'To date' | tutorText
+        }}<input
+          name="to"
+          type="date"
+          [value]="notices.query().to ?? ''"
+          [readOnly]="!notices.capabilities.dates || notices.readLocked()"
+      /></label>
+      <button
+        [disabled]="
+          !notices.available ||
+          !notices.authorized() ||
+          notices.readLocked() ||
+          notices.state() === 'loading' ||
+          notices.state() === 'denied'
+        "
+      >
+        {{ 'Apply filters' | tutorText }}
+      </button>
+      <button
+        type="button"
+        class="secondary"
+        [disabled]="
+          !notices.available ||
+          !notices.authorized() ||
+          notices.readLocked() ||
+          notices.state() === 'loading' ||
+          notices.state() === 'denied'
+        "
+        (click)="notices.refresh()"
+      >
+        {{ 'Refresh inbox' | tutorText }}
+      </button>
+    </form>
+  </details>
   @if (validation()) {
     <p role="alert">{{ validation() | tutorText }}</p>
   }
@@ -136,8 +138,9 @@
           <span class="category-icon" aria-hidden="true">{{ icons[n.category] }}</span>
           <div class="notice-copy">
             <div class="notice-meta">
-              <span>{{ categoryLabels[n.category] | tutorText }}</span
-              ><span class="read-pill">{{ (n.readAt ? 'Read' : 'Unread') | tutorText }}</span>
+              <span>{{ categoryLabels[n.category] | tutorText }}</span><span class="read-pill">{{
+                (n.readAt ? 'Read' : 'Unread') | tutorText
+              }}</span>
             </div>
             <h2>
               <button type="button" class="notice-title" (click)="open(n.id, $event)">
@@ -178,8 +181,7 @@
         [disabled]="!notices.canBack()"
         (click)="notices.back()"
       >
-        {{ 'Previous page' | tutorText }}</button
-      ><button
+        {{ 'Previous page' | tutorText }}</button><button
         type="button"
         [disabled]="!inbox.next || !notices.capabilities.pagination || notices.readLocked()"
         (click)="notices.next()"
@@ -243,8 +245,7 @@
             !notices.changes().length || notices.saveLocked() || !notices.preferencesSaveAvailable
           "
         >
-          {{ 'Save notification preferences' | tutorText }}</button
-        ><button
+          {{ 'Save notification preferences' | tutorText }}</button><button
           type="button"
           class="secondary"
           [disabled]="notices.saveLocked()"
