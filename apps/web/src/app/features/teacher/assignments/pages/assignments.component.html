@@ -5,6 +5,7 @@
   <h1>{{ 'Assignments' | tutorText }}</h1>
   <p>{{ 'Live assignment data is currently unavailable.' | tutorText }}</p>
 } @else if (page() === 'create') {
+  <div class="assignment-create-layout">
   <a
     class="tutor-back-icon"
     routerLink="/teacher/assignments"
@@ -61,6 +62,7 @@
       >
     </div>
   </form>
+  </div>
 } @else if (page() === 'review') {
   <a
     class="tutor-back-icon"
@@ -224,4 +226,6 @@
     </div>
   </section>
 }
-<ur-teacher-xact-assignments />
+@if (page() !== 'create') {
+  <ur-teacher-xact-assignments />
+}
