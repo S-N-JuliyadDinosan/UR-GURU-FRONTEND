@@ -217,7 +217,7 @@
                   <p class="portal-status" id="qualifications-status">
                     {{ 'Add your qualification and supporting certificate.' | tutorText }}
                   </p>
-                  <div class="form-grid">
+                  <div class="form-grid qualification-form-grid">
                     <div class="portal-field">
                       <label for="qualification-title">{{
                         'Qualification Title' | tutorText
@@ -256,17 +256,6 @@
                       </select>
                     </div>
                     <div class="portal-field">
-                      <label>{{ 'Supporting Certificate' | tutorText }}</label>
-                      <ur-identity-document
-                        id="supporting-certificate"
-                        category="Qualification Certificate"
-                      />
-                      <small id="certificate-hint">{{
-                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                          | tutorText
-                      }}</small>
-                    </div>
-                    <div class="portal-field">
                       <label for="teaching-experience">{{
                         'Years of Teaching Experience' | tutorText
                       }}</label>
@@ -285,7 +274,7 @@
                         '0 is valid for eligible new tutors.' | tutorText
                       }}</small>
                     </div>
-                    <div class="portal-field">
+                    <div class="portal-field full-width-field">
                       <label for="experience-summary">{{ 'Experience Summary' | tutorText }}</label>
                       <textarea
                         id="experience-summary"
@@ -295,6 +284,17 @@
                         [placeholder]="'Describe your teaching experience' | tutorText"
                         required
                       ></textarea>
+                    </div>
+                    <div class="portal-field full-width-field">
+                      <label>{{ 'Supporting Certificate' | tutorText }}</label>
+                      <ur-identity-document
+                        id="supporting-certificate"
+                        category="Qualification Certificate"
+                      />
+                      <small id="certificate-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
                     </div>
                   </div>
                   <div class="form-actions">
@@ -461,7 +461,7 @@
                         | tutorText
                     }}
                   </p>
-                  <div class="form-grid">
+                  <div class="form-grid identity-form-grid">
                     <div class="portal-field">
                       <label for="full-name">{{ 'Full Name' | tutorText }}</label>
                       <input
@@ -495,22 +495,6 @@
                       />
                     </div>
                     <div class="portal-field">
-                      <label>{{ 'NIC Front' | tutorText }}</label>
-                      <ur-identity-document id="nic-front" category="NIC Front" />
-                      <small id="nic-front-hint">{{
-                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                          | tutorText
-                      }}</small>
-                    </div>
-                    <div class="portal-field">
-                      <label>{{ 'NIC Back' | tutorText }}</label>
-                      <ur-identity-document id="nic-back" category="NIC Back" />
-                      <small id="nic-back-hint">{{
-                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                          | tutorText
-                      }}</small>
-                    </div>
-                    <div class="portal-field">
                       <label for="district">{{ 'District' | tutorText }}</label>
                       <select
                         #districtInput
@@ -525,7 +509,7 @@
                         }
                       </select>
                     </div>
-                    <div class="portal-field">
+                    <div class="portal-field full-width-field">
                       <label for="address">{{ 'Address' | tutorText }}</label>
                       <textarea
                         #address
@@ -544,6 +528,22 @@
                           {{ 'Select a district to complete your address.' | tutorText }}
                         }
                       </small>
+                    </div>
+                    <div class="portal-field">
+                      <label>{{ 'NIC Front' | tutorText }}</label>
+                      <ur-identity-document id="nic-front" category="NIC Front" />
+                      <small id="nic-front-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
+                    </div>
+                    <div class="portal-field">
+                      <label>{{ 'NIC Back' | tutorText }}</label>
+                      <ur-identity-document id="nic-back" category="NIC Back" />
+                      <small id="nic-back-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
                     </div>
                   </div>
                   <div class="form-actions">
