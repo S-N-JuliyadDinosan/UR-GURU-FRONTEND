@@ -470,3 +470,68 @@ a:focus-visible {
     justify-self: start;
   }
 }
+
+/* Reference dashboard composition, using the existing data and actions. */
+.dashboard-reference {display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:20px;align-items:start;}
+.dashboard-reference > .dashboard-columns {display:contents;}
+.dashboard-reference > .dashboard-section {margin:0;min-width:0;}
+.dashboard-reference > .dashboard-section > h2 {font-size:14px;margin-bottom:10px;color:#476487;}
+.dashboard-reference .dashboard-hero {margin:0;min-height:220px;padding:28px;border-radius:20px;background:#a8cdf6;}
+.dashboard-reference .dashboard-hero::after {background:linear-gradient(90deg,#b2d3f8fa 0%,#a4c8efeb 46%,#8eb8e633 80%);}
+.dashboard-reference .dashboard-hero .hero-landscape {opacity:1;mix-blend-mode:normal;width:65%;object-position:right center;}
+.dashboard-reference .dashboard-hero > div {width:65%;max-width:510px;}
+.dashboard-reference .dashboard-hero h2 {font-size:clamp(24px,2.8cqi,34px);color:#102d59;}
+.dashboard-reference .dashboard-hero .welcome-label {color:#0755b7;font-size:12px;letter-spacing:.09em;}
+.dashboard-reference .dashboard-card {padding:22px;min-width:0;border-radius:19px;}
+.dashboard-reference .approval-card {position:relative;padding:24px;}
+.approval-symbol {display:grid;place-items:center;float:left;margin:0 12px 12px 0;width:40px;height:44px;border-radius:14px;background:#d9ecff;color:#176dd7;font-size:25px;font-weight:800;}
+.approval-card h2 {font-size:17px;margin-bottom:14px;}
+.approval-card p[role=status] {clear:both;padding:12px;border-radius:12px;background:#eaf4ff;font-weight:700;color:#244f82;}
+.approval-card .dashboard-link {width:100%;box-sizing:border-box;text-align:center;}
+.dashboard-reference .metrics {margin:0;gap:14px;}
+.dashboard-reference .metric {display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:12px;row-gap:5px;min-height:116px;padding:18px;align-content:center;}
+.dashboard-reference .metric .tile-icon {grid-row:1 / 3;width:46px;height:46px;align-self:center;}
+.dashboard-reference .metric h3 {grid-column:2;font-size:12px;line-height:1.4;}
+.dashboard-reference .metric strong {grid-column:2;font-size:25px;line-height:1.2;}
+.dashboard-reference .metric p {grid-column:1 / -1;margin:6px 0 0;font-size:11px;}
+.dashboard-reference .schedule-list {display:grid;gap:10px;margin-top:18px;}
+.dashboard-reference .schedule-list li {border:0;border-left:5px solid #58a6f4;border-radius:12px;padding:16px;background:#eef6ff;line-height:1.6;}
+.dashboard-reference .quick-actions-card .action-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.dashboard-reference .quick-actions-card .action-tile {min-height:114px;padding:14px 10px;border-radius:14px;}
+.dashboard-reference .quick-actions-card .action-tile strong {font-size:13px;}
+.dashboard-reference .quick-actions-card .action-tile small {font-size:11px;line-height:1.4;}
+.dashboard-reference .quick-actions-card .tile-icon {width:34px;height:34px;margin:0;}
+.dashboard-reference .activity-row {padding:15px 0;border-bottom:1px solid #e5edf8;}
+.dashboard-reference .activity-row:last-child {border-bottom:0;}
+.dashboard-reference .earnings-total {padding:16px 0;}
+.dashboard-decoration {display:none;}
+@container(min-width:700px){
+ .dashboard-reference {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .dashboard-reference > :is(.dashboard-hero,.dashboard-section,.approval-card) {grid-column:1 / -1;}
+ .dashboard-reference .summary-cards > :first-child {grid-column:1 / -1;}
+ .dashboard-reference .quick-actions-card .action-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@container(min-width:1080px){
+ .dashboard-reference {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(240px,.72fr);grid-template-areas:'hero hero approval' 'metrics metrics earnings' 'upcoming quick earnings' 'subjects subjects decor' 'activity activity decor';}
+ .dashboard-reference > .dashboard-hero {grid-area:hero;}
+ .dashboard-reference > .approval-card {grid-area:approval;}
+ .dashboard-reference > .dashboard-section {grid-area:metrics;}
+ .dashboard-reference .dashboard-main-cards > :nth-child(1) {grid-area:subjects;}
+ .dashboard-reference .dashboard-main-cards > :nth-child(2) {grid-area:upcoming;}
+ .dashboard-reference .dashboard-main-cards > :nth-child(3) {grid-area:quick;}
+ .dashboard-reference .summary-cards > :nth-child(1) {grid-area:activity;}
+ .dashboard-reference .summary-cards > :nth-child(2) {grid-area:earnings;}
+ .dashboard-reference .dashboard-decoration {display:block;grid-area:decor;align-self:end;overflow:hidden;}
+ .dashboard-decoration img {display:block;width:100%;height:auto;}
+}
+@container(max-width:500px){
+ .dashboard-reference {gap:16px;}
+ .dashboard-reference .dashboard-hero > div {width:100%;}
+ .dashboard-reference .dashboard-hero {padding:24px;}
+ .dashboard-reference .dashboard-hero .hero-landscape {width:100%;opacity:.16;}
+ .dashboard-reference .dashboard-hero::after {background:#aacdf2c9;}
+ .dashboard-reference .metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+ .dashboard-reference .metric {grid-template-columns:1fr;padding:14px;}
+ .dashboard-reference .metric :is(h3,strong) {grid-column:1;}
+ .dashboard-reference .metric .tile-icon {grid-row:auto;}
+}

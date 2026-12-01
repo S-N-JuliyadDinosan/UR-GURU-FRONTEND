@@ -1189,12 +1189,12 @@ ur-teacher-layout .content :is(.card,.panel,.dashboard-card,.profile-card,.subje
  box-shadow:0 4px 18px #28549a0c,0 1px 3px #28549a08;
 }
 ur-teacher-layout .content .dashboard-hero {
- background:linear-gradient(105deg,#deefff,#c1dfff 70%,#d6ebff);
+ background:linear-gradient(105deg,#c5e0ff,#91bdef 70%,#b0d1f7);
  color:#102b55;border:1px solid #c8dff7;box-shadow:0 6px 22px #28549a0c;
 }
 ur-teacher-layout .content .dashboard-hero :is(h2,p) {color:#173c6c;}
-ur-teacher-layout .content .dashboard-hero .welcome-label {color:#0756be;}
-ur-teacher-layout .content .dashboard-hero .hero-landscape {opacity:.3;mix-blend-mode:multiply;}
+ur-teacher-layout .content .dashboard-hero .welcome-label {color:#0750aa;}
+ur-teacher-layout .content .dashboard-hero .hero-landscape {opacity:.52;mix-blend-mode:multiply;}
 ur-teacher-layout .content .metrics .metric {position:relative;background:linear-gradient(145deg,#fff,#eaf4ff);border-color:#d8e7fa;}
 ur-teacher-layout .content .metrics .metric:nth-child(2n) {background:linear-gradient(145deg,#fff,#edf8f8);}
 ur-teacher-layout .content .metrics .metric .tile-icon {background:#dcecff;color:#0863d3;}
@@ -1214,7 +1214,15 @@ ur-teacher-layout .content .profile-card > header {background:linear-gradient(11
 ur-teacher-layout .content .profile-card > header .ratings small {color:#254f80;}
 ur-teacher-layout .content .profile-card > header .ratings span {color:#926312;}
 ur-teacher-layout .content :is(button.secondary,.dashboard-link,.tutor-back-icon) {background:#eef6ff;color:#1359b4;border-color:#c5dcf7;}
-ur-teacher-layout .content .dashboard-hero::after {background:linear-gradient(90deg,#e0f0fff5 0%,#d4e9ffdb 48%,#d8ebff33 100%);}
+ur-teacher-layout .content .dashboard-hero::after {background:linear-gradient(90deg,#c8e1fff5 0%,#b4d3f4db 48%,#a2c8ef33 100%);}
 ur-teacher-layout .content :is(.finance-heading,.page-heading) {color:#102b55;}
 ur-teacher-layout .content .finance-badge {background:#e3f0ff;color:#24558c;border-color:#c2d9f5;}
 ur-teacher-layout .content ur-teacher-xact .xact-guidance {background:#e9f3ff;color:#355982;border-color:#cbdff7;}
+
+/* Consistent clear chevron on every Teacher back control. */
+ur-teacher-layout .content a.tutor-back-icon {width:52px;height:52px;min-height:52px;padding:0;box-sizing:border-box;border-radius:15px;border:1px solid #c2dbff;background:#eef6ff;color:#075bd1;}
+ur-teacher-layout .content a.tutor-back-icon::before {width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(2px) rotate(45deg);}
+ur-teacher-layout .content a.tutor-back-icon:hover {background:#dfedff;}
+
+:is(ur-tutor-portal,ur-teacher-password-recovery) .access-screen a.tutor-back-icon {display:inline-grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;box-sizing:border-box;border-radius:15px;border:1px solid #c2dbff;background:#eef6ff;color:#075bd1;}
+:is(ur-tutor-portal,ur-teacher-password-recovery) .access-screen a.tutor-back-icon::before {content:'';width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(2px) rotate(45deg);}

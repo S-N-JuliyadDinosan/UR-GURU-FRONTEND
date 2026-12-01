@@ -104,6 +104,7 @@
   <h1>{{ 'Tutor Dashboard' | tutorText }}</h1>
   <p>{{ 'Your personal teaching workspace' | tutorText }}</p>
 
+  <div class="dashboard-reference">
   <section class="dashboard-hero" aria-labelledby="welcome-heading">
     <div>
       <strong class="welcome-label">{{ 'Welcome back, tutor' | tutorText }}</strong>
@@ -111,6 +112,12 @@
         {{ greeting() | tutorText }}, {{ account.profile()?.displayName || ('Tutor' | tutorText) }}!
         👋
       </h2>
+      <p>{{ 'Your personal teaching workspace' | tutorText }}</p>
+    </div>
+    <img class="hero-landscape" src="teacher-premium/workspace-desk.svg" alt="" width="1536" height="1024" decoding="async" />
+  </section>
+
+  <aside class="dashboard-card approval-card"><span class="approval-symbol" aria-hidden="true">◇</span><h2>{{ 'Application status' | tutorText }}</h2>
       <p role="status">{{ application.label() | tutorText }}</p>
       <p>{{ application.guidance() | tutorText }}</p>
       <a
@@ -128,9 +135,7 @@
           >{{ 'Review requested corrections' | tutorText }}</a
         >
       }
-    </div>
-    <img class="hero-landscape" src="teacher-premium/highlands.png" alt="" width="1536" height="1024" decoding="async" />
-  </section>
+  </aside>
 
   <section class="dashboard-section" aria-labelledby="overview-heading">
     <h2 id="overview-heading">{{ 'Tutor Overview' | tutorText }}</h2>
@@ -150,7 +155,7 @@
     </div>
   </section>
 
-  <div class="dashboard-columns">
+  <div class="dashboard-columns dashboard-main-cards">
     <section class="dashboard-card">
       <h2>{{ 'My Subjects' | tutorText }}</h2>
       @for (draft of data.classes.offerings(); track draft.localId) {
@@ -247,6 +252,9 @@
       <a class="dashboard-link" routerLink="/teacher/earnings">{{ 'View Earnings' | tutorText }}</a>
     </section>
   </div>
+  <div class="dashboard-decoration" aria-hidden="true"><img src="teacher-premium/workspace-books.svg" alt="" width="380" height="300" loading="lazy" /></div>
+  </div>
+
 }
 
 <ng-template #actionCards>
