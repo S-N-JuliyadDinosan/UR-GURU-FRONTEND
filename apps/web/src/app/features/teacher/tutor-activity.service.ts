@@ -22,8 +22,6 @@ export class TutorActivity {
   private readonly tutor = inject(TutorDraftService);
   readonly classes = inject(TeacherClasses);
   readonly students = this.state.field<TutorStudent[]>('students', []);
-  // Compatibility for the existing preview notice only. Finance never uses local ledger records.
-  readonly payments = computed<never[]>(() => []);
   readonly enrolled = computed(() =>
     this.students().filter(
       (row) =>

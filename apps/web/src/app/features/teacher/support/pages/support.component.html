@@ -143,6 +143,7 @@
   }
   @case ('preferences') {
     <h1>{{ 'tutor.Language & Preferences' | transloco }}</h1>
+    <a class="btn secondary" routerLink="/teacher/notifications" fragment="notification-preferences">{{ 'Notification preferences' | tutorText }}</a>
     <form class="card" (submit)="savePreferences($event, language.value)">
       <label
         >{{ 'tutor.Preferred Language' | transloco

@@ -99,13 +99,7 @@
       [aria-label]="'Back to Tutor Portal' | tutorText"
       [title]="'Back to Tutor Portal' | tutorText"
     ></a>
-    <a
-      class="dashboard-link"
-      routerLink="/teacher/notifications"
-      [aria-label]="'Notifications' | tutorText"
-      [title]="'Notifications' | tutorText"
-      ><lucide-icon [img]="bell" [size]="22" aria-hidden="true"></lucide-icon
-    ></a>
+    <ur-teacher-notification-bell />
   </header>
   <h1>{{ 'Tutor Dashboard' | tutorText }}</h1>
   <p>{{ 'Your personal teaching workspace' | tutorText }}</p>

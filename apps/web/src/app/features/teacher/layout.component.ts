@@ -7,10 +7,11 @@ import { TutorSessionState } from './session-state.service';
 import { TutorTextPipe } from './tutor-text.pipe';
 import { PortalShellComponent } from '@ur/ui/layouts/portal-shell.component';
 import { navigation } from './navigation';
+import { NotificationBellComponent } from './notification-bell.component';
 @Component({
   selector: 'ur-teacher-layout',
   providers: [TeacherWorkspace],
-  imports: [PortalShellComponent, TutorTextPipe, SessionNoticeComponent],
+  imports: [PortalShellComponent, TutorTextPipe, SessionNoticeComponent, NotificationBellComponent],
   template: `<ur-teacher-session-notice /><ur-portal-shell
       class="tutor-workspace"
       title="Tutor Workspace"
@@ -18,7 +19,7 @@ import { navigation } from './navigation';
       brandLogo="branding/ur-guru-logo-clean.png"
       [items]="items"
       [statusMessage]="state.error() | tutorText"
-    />`,
+    ><ur-teacher-notification-bell portal-actions /></ur-portal-shell>`,
 })
 export class LayoutComponent {
   private readonly session = inject(SessionService);

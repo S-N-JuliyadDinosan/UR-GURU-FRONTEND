@@ -38,6 +38,7 @@ export interface NavItem {
           basePath() === '/teacher' ? ('tutor.Tutor Workspace' | transloco) : title()
         }}</span>
         <div class="actions">
+          <ng-content select="[portal-actions]" />
           <label
             >{{ basePath() === '/teacher' ? ('tutor.Language' | transloco) : 'Language' }}
             <select #lang [value]="preference.current()" (change)="setLanguage(lang.value)">

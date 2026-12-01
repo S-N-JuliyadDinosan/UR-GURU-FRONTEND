@@ -1,4 +1,5 @@
 import { TeacherFinance } from '../../teacher-finance.service';
+import { NotificationBellComponent } from '../../notification-bell.component';
 import { formatMoney } from '../../teacher-finance.model';
 import { TeacherApplication } from '../../teacher-application.service';
 import { TutorTextPipe } from '../../tutor-text.pipe';
@@ -23,7 +24,7 @@ import { LanguagePreference } from '@ur/core/localization/language-preference.se
 
 @Component({
   selector: 'ur-teacher-dashboard',
-  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet, LucideAngularModule],
+  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet, LucideAngularModule, NotificationBellComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
