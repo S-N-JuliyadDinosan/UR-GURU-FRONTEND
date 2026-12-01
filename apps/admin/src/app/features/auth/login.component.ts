@@ -13,57 +13,76 @@ import { PortalRole } from '@ur/models/session';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslocoPipe],
   template: `
-    <main class="login">
-      <p class="eyebrow">UR GURU · Administration</p>
-      <h1>{{ 'welcome' | transloco }}</h1>
-      <p>Sign in with your staff or administrator account to access live backend workflows.</p>
+    <main class="login-shell">
+      <section class="login-hero">
+        <div class="hero-brand">
+          <img src="assets/ur-guru-logo-clean.png" alt="UR GURU" width="48" height="48" />
+          <div>
+            <span class="eyebrow">UR GURU · Administration</span>
+            <h1>{{ 'welcome' | transloco }}</h1>
+          </div>
+        </div>
+        <p class="hero-copy">
+          Secure staff portal for teacher identity verification, class &amp; demo moderation, manual refund &amp; payout operations, and user oversight.
+        </p>
+      </section>
 
-      <section class="panel">
+      <section class="adm-card login-card">
         <h2>Staff Sign In</h2>
         <form class="auth-form" (ngSubmit)="signIn()">
           <label>
             <span>Email</span>
-            <input type="email" [(ngModel)]="email" name="email" required autocomplete="email" placeholder="admin@urguru.lk" />
+            <input class="adm-input" type="email" [(ngModel)]="email" name="email" required autocomplete="email" placeholder="admin@urguru.lk" />
           </label>
           <label>
             <span>Password</span>
-            <input type="password" [(ngModel)]="password" name="password" required autocomplete="current-password" />
+            <input class="adm-input" type="password" [(ngModel)]="password" name="password" required autocomplete="current-password" />
           </label>
+
           @if (errorMessage()) {
-            <p class="error-msg" role="alert">{{ errorMessage() }}</p>
+            <div class="err-box" role="alert">{{ errorMessage() }}</div>
           }
-          <button type="submit" class="btn primary" [disabled]="loading()">
+
+          <button type="submit" class="adm-btn primary" [disabled]="loading()">
             {{ loading() ? 'Signing in...' : 'Sign in' }}
           </button>
         </form>
 
+        <p class="recovery-note">
+          Need password recovery? Contact your primary platform administrator or use the API recovery workflow.
+        </p>
+
         @if (settings.previewEnabled && !settings.production) {
-          <div class="divider">Development preview (no backend token)</div>
-          <div class="actions">
-            <button type="button" class="btn" (click)="preview('admin')">Admin preview</button>
-            <button type="button" class="btn" (click)="preview('academic-reviewer')">Academic Reviewer preview</button>
-            <button type="button" class="btn" (click)="preview('finance-reviewer')">Finance Reviewer preview</button>
-            <button type="button" class="btn" (click)="preview('operations')">Operations preview</button>
+          <div class="preview-zone">
+            <div class="preview-title">Development preview (no backend token — read-only UI inspection)</div>
+            <div class="preview-actions">
+              <button type="button" class="adm-btn" (click)="preview('admin')">Admin preview</button>
+              <button type="button" class="adm-btn" (click)="preview('operations')">Operations preview</button>
+              <button type="button" class="adm-btn" (click)="preview('academic-reviewer')">Academic preview</button>
+              <button type="button" class="adm-btn" (click)="preview('finance-reviewer')">Finance preview</button>
+            </div>
           </div>
         }
       </section>
     </main>
   `,
   styles: [`
-    .login { max-width: 520px; margin: 48px auto; padding: 24px; display: grid; gap: 12px; }
-    .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #0d47ff; margin: 0; }
-    h1 { margin: 0; font-size: 26px; color: #0f172a; }
-    .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; display: grid; gap: 14px; }
-    .panel h2 { margin: 0; font-size: 16px; color: #0f172a; }
-    .auth-form { display: grid; gap: 10px; }
-    .auth-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #334155; }
-    .auth-form input { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-    .btn { padding: 9px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-weight: 600; cursor: pointer; }
-    .btn.primary { background: #0d47ff; border-color: #0d47ff; color: #fff; }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .error-msg { margin: 0; color: #b91c1c; font-size: 13px; }
-    .divider { font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .login-shell { min-height: 100vh; display: grid; align-content: center; justify-items: center; gap: 20px; padding: 24px 16px; background: linear-gradient(180deg, #0b1a3d 0%, #102a63 38%, #f4f7fb 38%); }
+    .login-hero { width: min(520px, 100%); color: #fff; display: grid; gap: 10px; }
+    .hero-brand { display: flex; align-items: center; gap: 14px; }
+    .hero-brand img { border-radius: 12px; background: #fff; padding: 4px; object-fit: contain; }
+    .eyebrow { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #67e8f9; }
+    h1 { margin: 2px 0 0; font-size: clamp(22px, 4vw, 28px); font-weight: 800; color: #fff; }
+    .hero-copy { margin: 0; font-size: 14px; color: #cbd5e1; line-height: 1.5; }
+    .login-card { width: min(520px, 100%); display: grid; gap: 16px; }
+    .login-card h2 { margin: 0; font-size: 18px; color: #0f172a; }
+    .auth-form { display: grid; gap: 12px; }
+    .auth-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; }
+    .err-box { padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 13px; }
+    .recovery-note { margin: 0; font-size: 12px; color: #64748b; }
+    .preview-zone { border-top: 1px solid #e2e8f0; padding-top: 14px; display: grid; gap: 10px; }
+    .preview-title { font-size: 12px; font-weight: 600; color: #64748b; }
+    .preview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   `],
 })
 export class LoginComponent {
@@ -83,12 +102,24 @@ export class LoginComponent {
     this.errorMessage.set('');
     this.auth.login({ email: this.email.trim(), password: this.password }).subscribe({
       next: () => {
+        const role = this.session.current()?.role;
         this.loading.set(false);
-        void this.router.navigate(['/admin']);
+        if (role !== 'admin' && role !== 'operations' && role !== 'academic-reviewer' && role !== 'finance-reviewer') {
+          this.session.clear();
+          this.errorMessage.set('This account does not have Admin portal permissions.');
+          return;
+        }
+        void this.router.navigate(['/admin/dashboard']);
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(err?.error?.message || 'Invalid credentials or unauthorized role.');
+        if (err?.status === 401) {
+          this.errorMessage.set('Invalid credentials, or account is suspended/unverified.');
+        } else if (err?.status === 403) {
+          this.errorMessage.set('Access denied for this staff portal.');
+        } else {
+          this.errorMessage.set(err?.error?.detail || err?.error?.message || 'Unable to sign in right now.');
+        }
       },
     });
   }
@@ -96,6 +127,6 @@ export class LoginComponent {
   preview(role: PortalRole): void {
     if (this.settings.production || !this.settings.previewEnabled) return;
     this.session.enterPreview(role);
-    void this.router.navigate(['/admin']);
+    void this.router.navigate(['/admin/dashboard']);
   }
 }

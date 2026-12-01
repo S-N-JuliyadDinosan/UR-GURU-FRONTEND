@@ -1,5 +1,55 @@
 {
   "brand": "UR GURU",
-  "welcome": "Welcome",
-  "preview": "Development preview"
+  "welcome": "Welcome to Operations",
+  "preview": "Development preview",
+  "admin": {
+    "portalTitle": "Admin Workspace",
+    "language": "Language",
+    "signOut": "Sign out",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "readOnlyPreview": "Development preview mode is active. Actions require a live backend Admin session.",
+    "groups": {
+      "overview": "Overview",
+      "people": "People & Verification",
+      "learning": "Learning & Moderation",
+      "finance": "Finance",
+      "oversight": "Oversight & Account",
+      "modules": "Platform Modules"
+    },
+    "nav": {
+      "dashboard": "Operations Dashboard",
+      "notifications": "Notifications",
+      "teacherReviews": "Teacher Reviews",
+      "teachers": "Teacher Directory",
+      "users": "User Directory",
+      "classes": "Class Offerings",
+      "demos": "Demo Moderation",
+      "refunds": "Refunds",
+      "payouts": "Payouts",
+      "auditLogs": "Audit Activity",
+      "account": "My Staff Account",
+      "curriculum": "Curriculum",
+      "questionBank": "Question Bank",
+      "xactReview": "XACT Review",
+      "safetyReports": "Safety Reports",
+      "support": "Support Cases"
+    },
+    "common": {
+      "refresh": "Refresh",
+      "backToQueue": "Back to queue",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "reason": "Reason",
+      "reasonPlaceholder": "Enter required audit reason...",
+      "loading": "Loading data...",
+      "empty": "No records found.",
+      "unavailable": "Data unavailable",
+      "retry": "Retry",
+      "prev": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{total}}",
+      "timezoneNote": "All times shown in Asia/Colombo"
+    }
+  }
 }

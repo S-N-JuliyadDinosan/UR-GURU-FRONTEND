@@ -1,100 +1,145 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ApiClient } from '@ur/api/http/api-client.service';
+import { RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
-
-interface NotificationDto {
-  id: string;
-  type: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  createdAtUtc: string;
-}
+import { AdminApiService, StaffNotificationItem } from '../../shared/admin-api.service';
+import { AdminPageHeaderComponent, AdminPaginationComponent, AdminStatePanelComponent, AdminStatusBadgeComponent } from '../../shared/admin-ui.components';
+import { ColomboTimePipe } from '../../shared/colombo-time.pipe';
 
 @Component({
   selector: 'ur-admin-notifications',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink, AdminPageHeaderComponent, AdminStatePanelComponent, AdminStatusBadgeComponent, AdminPaginationComponent, ColomboTimePipe],
   template: `
-    <section class="page">
-      <header class="head">
-        <div>
-          <h1>Admin Notifications</h1>
-          <p>Unread count: {{ unreadCount() }}</p>
-        </div>
-        <button type="button" class="btn" (click)="load()" [disabled]="isPreviewMode()">Refresh</button>
-      </header>
+    <ur-admin-page-header
+      title="Staff Notifications"
+      subtitle="Account notifications and linked administrative cases."
+    >
+      <button type="button" class="adm-btn" (click)="load()" [disabled]="loading()">Refresh</button>
+    </ur-admin-page-header>
 
-      @if (isPreviewMode()) {
-        <div class="notice">Preview mode is active. Sign in to load live admin notifications.</div>
-      }
-
-      <div class="list">
-        @for (item of items(); track item.id) {
-          <article class="card" [class.unread]="!item.isRead">
-            <div>
-              <strong>{{ item.title }}</strong>
-              <p>{{ item.message }}</p>
-              <small>{{ item.createdAtUtc | date: 'medium' }}</small>
+    @if (stateMode() !== 'ready') {
+      <ur-admin-state-panel
+        [mode]="stateMode() === 'loading' ? 'loading' : stateMode() === 'unavailable' ? 'unavailable' : stateMode() === 'error' ? 'error' : 'empty'"
+        [heading]="stateHeading()"
+        [message]="errorMsg()"
+        [showRetry]="stateMode() === 'error'"
+        (retry)="load()"
+      />
+    } @else {
+      <div class="notif-list">
+        @for (n of items(); track n.id) {
+          <article class="adm-card notif-card" [class.unread]="!n.isRead">
+            <div class="notif-head">
+              <div class="notif-title">
+                <strong>{{ n.title }}</strong>
+                <ur-admin-status-badge [label]="n.isRead ? 'Read' : 'Unread'" [tone]="n.isRead ? 'neutral' : 'info'" />
+              </div>
+              <span class="meta">{{ n.createdAtUtc | colomboTime }}</span>
             </div>
-            @if (!item.isRead) {
-              <button type="button" class="btn" (click)="markRead(item.id)">Mark read</button>
-            }
+            <p class="notif-body">{{ n.message }}</p>
+            <div class="notif-actions">
+              @if (caseRoute(n); as link) {
+                <a class="adm-btn" [routerLink]="link">Open linked case</a>
+              }
+              @if (!n.isRead) {
+                <button type="button" class="adm-btn primary" [disabled]="busyId() === n.id" (click)="markRead(n.id)">
+                  {{ busyId() === n.id ? 'Saving...' : 'Mark as read' }}
+                </button>
+              }
+            </div>
           </article>
-        } @empty {
-          <p class="muted">No notifications available.</p>
         }
       </div>
-    </section>
+
+      <ur-admin-pagination [page]="page()" [totalPages]="totalPages()" [totalCount]="totalCount()" (pageChange)="goToPage($event)" />
+    }
   `,
   styles: [`
-    .page { padding: 20px; display: grid; gap: 16px; max-width: 860px; }
-    .head { display: flex; justify-content: space-between; align-items: center; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; color: #0f172a; }
-    .head p { margin: 0; font-size: 13px; color: #475569; }
-    .list { display: grid; gap: 10px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .card.unread { border-left: 4px solid #0d47ff; }
-    .card p { margin: 4px 0; font-size: 13px; color: #334155; }
-    .card small { font-size: 12px; color: #64748b; }
-    .btn { padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-weight: 600; cursor: pointer; }
-    .notice { background: #fef3c7; color: #92400e; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
-    .muted { color: #64748b; font-size: 13px; }
+    .notif-list { display: grid; gap: 12px; }
+    .notif-card { display: grid; gap: 10px; }
+    .notif-card.unread { border-left: 4px solid #0d47ff; }
+    .notif-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .notif-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .meta { font-size: 12px; color: #64748b; }
+    .notif-body { margin: 0; font-size: 14px; color: #334155; }
+    .notif-actions { display: flex; gap: 10px; flex-wrap: wrap; }
   `],
 })
 export class NotificationsPageComponent implements OnInit {
-  private readonly api = inject(ApiClient);
+  private readonly api = inject(AdminApiService);
   private readonly session = inject(SessionService);
 
-  readonly items = signal<NotificationDto[]>([]);
-  readonly unreadCount = signal(0);
-
-  isPreviewMode(): boolean {
-    return Boolean(this.session.previewRole()) || !this.session.current();
-  }
+  readonly items = signal<StaffNotificationItem[]>([]);
+  readonly page = signal(1);
+  readonly totalPages = signal(0);
+  readonly totalCount = signal(0);
+  readonly loading = signal(false);
+  readonly busyId = signal<string | null>(null);
+  readonly stateMode = signal<'loading' | 'ready' | 'empty' | 'error' | 'unavailable'>('loading');
+  readonly stateHeading = signal('Notifications');
+  readonly errorMsg = signal('');
 
   ngOnInit(): void {
-    if (!this.isPreviewMode()) {
-      this.load();
-    }
+    this.load();
   }
 
   load(): void {
-    this.api.get<{ items: NotificationDto[] }>('/notifications?page=1&pageSize=20').subscribe({
-      next: (res) => this.items.set(res.items ?? []),
-    });
-    this.api.get<{ unreadCount: number }>('/notifications/unread-count').subscribe({
-      next: (res) => this.unreadCount.set(res.unreadCount ?? 0),
+    if (this.session.previewRole()) {
+      this.stateMode.set('unavailable');
+      this.stateHeading.set('Unavailable in preview mode');
+      this.errorMsg.set('Sign in with a live staff account to load notifications.');
+      return;
+    }
+
+    this.loading.set(true);
+    this.stateMode.set('loading');
+    this.api.listNotifications(this.page(), 20).subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        this.items.set(res.items);
+        this.totalPages.set(res.totalPages);
+        this.totalCount.set(res.totalCount);
+        this.stateMode.set(res.items.length === 0 ? 'empty' : 'ready');
+        if (res.items.length === 0) {
+          this.stateHeading.set('No notifications');
+          this.errorMsg.set('You have no staff notifications.');
+        }
+      },
+      error: () => {
+        this.loading.set(false);
+        this.stateMode.set('error');
+        this.stateHeading.set('Unable to load notifications');
+        this.errorMsg.set('Please try again.');
+      },
     });
   }
 
+  goToPage(next: number): void {
+    this.page.set(next);
+    this.load();
+  }
+
   markRead(id: string): void {
-    this.api.patch(`/notifications/${id}/read`, {}).subscribe({
+    this.busyId.set(id);
+    this.api.markNotificationRead(id).subscribe({
       next: () => {
-        this.items.update((curr) => curr.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-        this.unreadCount.update((c) => (c > 0 ? c - 1 : 0));
+        this.busyId.set(null);
+        this.items.update((list) => list.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+      },
+      error: () => {
+        this.busyId.set(null);
+        this.stateMode.set('error');
+        this.errorMsg.set('Failed to update notification status.');
       },
     });
+  }
+
+  caseRoute(n: StaffNotificationItem): string | null {
+    if (!n.relatedEntityId) return null;
+    if (n.relatedEntityType === 'TeacherProfile') return `/admin/teacher-approvals/final/${n.relatedEntityId}`;
+    if (n.relatedEntityType === 'Refund') return `/admin/payments-refunds/${n.relatedEntityId}`;
+    if (n.relatedEntityType === 'DemoVideo') return `/admin/demo-moderation/${n.relatedEntityId}`;
+    return null;
   }
 }
