@@ -1,10 +1,10 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { catchError, EMPTY } from 'rxjs';
 import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
-import { InterfaceLanguageService } from '../../interface-language.service';
 import { StudentSidebarComponent } from './student-sidebar.component';
 
 @Component({
@@ -42,17 +42,6 @@ import { StudentSidebarComponent } from './student-sidebar.component';
           </div>
 
           <div class="header-actions">
-            <select
-              class="lang-switcher"
-              aria-label="Interface language"
-              [ngModel]="langService.active()"
-              (ngModelChange)="changeLanguage($event)"
-            >
-              <option value="en">English</option>
-              <option value="ta">தமிழ்</option>
-              <option value="si">සිංහල</option>
-            </select>
-
             <a routerLink="/student/notifications" class="icon-action" [attr.aria-label]="'notifications' | transloco">
               <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -140,13 +129,33 @@ import { StudentSidebarComponent } from './student-sidebar.component';
     </nav>
   `,
   styles: [`
-    :host { display:block; min-height:100dvh; color:#0e1d44; background:#f2f8fc; }
-    .student-shell { display:flex; min-height:100dvh; }
-    .student-main-region { flex:1; min-width:0; display:flex; flex-direction:column; min-height:100dvh; }
+    :host {
+      display:block;
+      min-height:100dvh;
+      color:#0e1d44;
+      background-color:#f1f8ff;
+    }
+    .student-shell {
+      display:flex;
+      min-height:100dvh;
+      background-color:#f1f8ff;
+    }
+    ur-student-sidebar {
+      background-color:#081638;
+    }
+    .student-main-region {
+      flex:1;
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      min-height:100dvh;
+      background-color:#f1f8ff;
+    }
     .student-header { display:flex; align-items:center; justify-content:space-between; min-height:68px;
       padding:0 24px; border-bottom:1px solid #d6e4f8; background:#fff; gap:12px; }
     .header-left, .header-actions { display:flex; align-items:center; gap:12px; }
     .header-left { flex:1; min-width:0; }
+    .header-actions { margin-inline-start:auto; flex-shrink:0; }
     .student-header a { color:inherit; text-decoration:none; }
     .icon-action { display:grid; place-items:center; min-width:42px; min-height:42px; border-radius:11px;
       border:1px solid #e2ecf9; background:#f8fbff; color:#0e1d44; }
@@ -154,8 +163,6 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       width:min(100%, 360px); border:1px solid #d6e4f8; border-radius:12px; background:#f5f9ff; color:#465b83; }
     .desktop-search input { border:0; outline:0; width:100%; background:transparent; font:inherit;
       font-size:.86rem; color:#0e1d44; }
-    .lang-switcher { min-height:38px; padding:0 10px; border:1px solid #d6e4f8; border-radius:10px;
-      background:#f8fbff; color:#0e1d44; font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; }
     .profile-menu-wrap { position:relative; }
     .profile-trigger { display:flex; align-items:center; gap:9px; padding:4px 10px 4px 5px;
       border:1px solid #d6e4f8; border-radius:13px; background:#f8fbff; cursor:pointer; font:inherit; color:inherit; }
@@ -174,7 +181,11 @@ import { StudentSidebarComponent } from './student-sidebar.component';
     .profile-dropdown .danger-item { color:#b91c1c; }
     .mobile-menu-toggle { display:none; place-items:center; width:44px; height:44px; border:1px solid #d6e4f8;
       border-radius:10px; background:#f5f9ff; color:#0e1d44; font-size:1.1rem; cursor:pointer; }
-    main { flex:1; min-width:0; }
+    main {
+      display:flow-root;
+      flex:1;
+      min-width:0;
+    }
     .preview-note { margin:12px 16px 0; color:#526487; font-size:.8rem; }
     .logout-backdrop { position:fixed; inset:0; z-index:80; background:rgba(8,23,58,.52);
       display:grid; place-items:center; padding:16px; }
@@ -189,12 +200,15 @@ import { StudentSidebarComponent } from './student-sidebar.component';
     .logout-actions .confirm-btn { background:#0d47ff; border:1px solid #0d47ff; color:#fff; }
     .tab-bar { display:none; }
     @media (max-width:760px) {
+      ur-student-sidebar { background-color:transparent; }
       .student-header { min-height:64px; padding:0 14px; }
       .desktop-search, .profile-meta { display:none; }
       .profile-trigger { padding:3px; border:0; background:transparent; }
       .mobile-menu-toggle { display:grid; }
-      .student-main-region { padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
-      main { min-height:calc(100dvh - 126px - env(safe-area-inset-bottom)); }
+      main {
+        min-height:calc(100dvh - 64px);
+        padding-bottom:calc(68px + env(safe-area-inset-bottom));
+      }
       .tab-bar { display:flex; position:fixed; inset:auto 0 0; z-index:10; padding:4px 6px env(safe-area-inset-bottom);
         background:#fff; border-top:1px solid #d6e4f8; }
       .tab-bar a { flex:1; min-width:0; min-height:52px; display:grid; justify-items:center; align-content:center;
@@ -204,9 +218,8 @@ import { StudentSidebarComponent } from './student-sidebar.component';
     }
   `],
 })
-export class LayoutComponent {
+export class LayoutComponent implements OnInit {
   readonly session = inject(SessionService);
-  readonly langService = inject(InterfaceLanguageService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -214,6 +227,13 @@ export class LayoutComponent {
   readonly profileMenuOpen = signal(false);
   readonly logoutConfirmOpen = signal(false);
   searchQuery = '';
+
+  ngOnInit(): void {
+    const current = this.session.current();
+    if (current?.role === 'student' && current.accessToken?.trim() && !current.user?.fullName) {
+      this.auth.getMe().pipe(catchError(() => EMPTY)).subscribe();
+    }
+  }
 
   readonly tabs = [
     { path: 'dashboard', label: 'home', icon: '⌂' },
@@ -250,10 +270,6 @@ export class LayoutComponent {
     void this.router.navigate(['/student/subjects'], {
       queryParams: { screen: 'HO-02', q: q || null },
     });
-  }
-
-  changeLanguage(lang: 'en' | 'ta' | 'si'): void {
-    this.langService.select(lang);
   }
 
   toggleProfileMenu(event: MouseEvent): void {

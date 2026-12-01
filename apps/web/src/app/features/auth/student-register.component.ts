@@ -129,11 +129,11 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
               <!-- Level (Default GCE A/L), Medium, Stream in 3-column row -->
               <div class="three-col-grid">
-                <!-- Default Level: GCE A/L -->
+                <!-- Default Level: GCE A/L (Static Non-Clickable Display) -->
                 <div class="field-group">
-                  <label for="grade">Academic level</label>
-                  <div class="input-box readonly-box">
-                    <input id="grade" type="text" value="GCE A/L" readonly tabindex="-1" aria-readonly="true">
+                  <span id="academicLevelLabel" class="static-field-label">Academic level</span>
+                  <div class="input-box readonly-box" role="textbox" aria-labelledby="academicLevelLabel" aria-readonly="true">
+                    <span class="static-level-value">GCE A/L</span>
                   </div>
                 </div>
 
@@ -480,14 +480,16 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
       min-width: 0;
     }
 
-    label {
+    label,
+    .static-field-label {
       font-size: 13px;
       font-weight: 650;
       color: #1e293b;
       line-height: 1.25;
     }
 
-    .three-col-grid label {
+    .three-col-grid label,
+    .three-col-grid .static-field-label {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -522,12 +524,26 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     .readonly-box {
       background: #e8f1fd;
       border-color: #cfe0f5;
+      pointer-events: none;
+      user-select: none;
+      cursor: default;
     }
 
-    .readonly-box input {
+    .readonly-box:focus-within {
+      background: #e8f1fd;
+      border-color: #cfe0f5;
+      box-shadow: none;
+    }
+
+    .static-level-value {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      font-size: 13.5px;
       font-weight: 600;
       color: #1e3a8a;
-      cursor: default;
+      box-sizing: border-box;
+      line-height: 1.35;
     }
 
     .lead-icon {
@@ -770,7 +786,8 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
         width: 100%;
       }
 
-      .three-col-grid label {
+      .three-col-grid label,
+      .three-col-grid .static-field-label {
         white-space: normal;
       }
 
@@ -922,6 +939,9 @@ export class StudentRegisterComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   onSubmit(): void {
+    if (this.isSubmitting) {
+      return;
+    }
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
@@ -953,7 +973,7 @@ export class StudentRegisterComponent implements OnInit, AfterViewInit, OnDestro
       },
       error: (err) => {
         this.isSubmitting = false;
-        this.serverError = err.error?.error || err.error?.message || 'Registration failed. Please check inputs and try again.';
+        this.serverError = err.error?.error || err.error?.detail || err.error?.message || 'Registration failed. Please check inputs and try again.';
       }
     });
   }

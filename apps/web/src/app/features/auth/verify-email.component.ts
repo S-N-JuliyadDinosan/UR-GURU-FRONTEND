@@ -1,9 +1,11 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren, inject } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, QueryList, ViewChildren, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@ur/core/auth/auth.service';
+import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
   selector: 'app-verify-email',
@@ -460,6 +462,8 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly sessionService = inject(SessionService);
+  private readonly ngZone = inject(NgZone);
 
   @ViewChildren('otpInput') otpInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
@@ -485,10 +489,16 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
-      if (params['email']) {
-        this.email = params['email'];
+      const paramEmail = typeof params['email'] === 'string' ? params['email'].trim() : '';
+      if (paramEmail) {
+        this.email = paramEmail;
+      } else if (!this.email) {
+        this.email = this.authService.getPendingRegistrationEmail() ?? '';
       }
     });
+    if (!this.email) {
+      this.email = this.authService.getPendingRegistrationEmail() ?? '';
+    }
     this.startCountdown();
   }
 
@@ -588,13 +598,17 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
   startCountdown(): void {
     this.countdown = 60;
     this.clearTimer();
-    this.timerInterval = setInterval(() => {
-      if (this.countdown > 0) {
-        this.countdown--;
-      } else {
-        this.clearTimer();
-      }
-    }, 1000);
+    this.ngZone.runOutsideAngular(() => {
+      this.timerInterval = setInterval(() => {
+        this.ngZone.run(() => {
+          if (this.countdown > 0) {
+            this.countdown--;
+          } else {
+            this.clearTimer();
+          }
+        });
+      }, 1000);
+    });
   }
 
   clearTimer(): void {
@@ -604,7 +618,26 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     }
   }
 
+  onCodeChange(value: string): void {
+    const cleaned = (value || '').replace(/\D/g, '').slice(0, 6);
+    this.digits = ['', '', '', '', '', ''];
+    for (let i = 0; i < cleaned.length; i++) {
+      this.digits[i] = cleaned[i];
+    }
+    this.syncToken();
+    this.hasError = false;
+    this.errorMessage = null;
+    const inputs = this.otpInputs?.toArray() ?? [];
+    inputs.forEach((ref, idx) => {
+      ref.nativeElement.value = this.digits[idx];
+    });
+  }
+
   onVerify(): void {
+    if (this.isSubmitting || this.isResending) {
+      return;
+    }
+
     this.successMessage = null;
     const code = this.token.trim();
     if (!code) {
@@ -619,7 +652,8 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.email) {
+    if (!this.email.trim()) {
+      this.hasError = true;
       this.errorMessage = 'Missing email context. Please register again.';
       return;
     }
@@ -628,45 +662,84 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
     this.errorMessage = null;
     this.hasError = false;
 
-    this.authService.verifyContact({
+    this.authService.verifyStudentEmail({
       email: this.email.trim(),
       code
     }).subscribe({
       next: () => {
+        if (!this.sessionService.hasRole(['student'])) {
+          this.authService.establishVerifiedEmailSession(this.email);
+        }
         this.isSubmitting = false;
-        this.successMessage = 'Email verified successfully! Redirecting to login...';
-        setTimeout(() => {
-          this.router.navigate(['/student/login'], {
-            queryParams: { verified: 'true', email: this.email }
-          });
-        }, 1500);
+        this.successMessage = 'Email verified! Opening your dashboard...';
+        void this.router.navigateByUrl('/student/dashboard', { replaceUrl: true });
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.isSubmitting = false;
         this.hasError = true;
-        this.errorMessage = err.error?.error || err.error?.message || 'Invalid or expired verification token.';
+        this.errorMessage = this.resolveVerificationError(err);
       }
     });
   }
 
   onResend(): void {
-    if (!this.email) return;
+    if (!this.email.trim() || this.isResending || this.isSubmitting || this.countdown > 0) return;
 
     this.isResending = true;
     this.errorMessage = null;
     this.successMessage = null;
+    this.hasError = false;
 
     this.authService.resendVerification(this.email.trim()).subscribe({
       next: () => {
         this.isResending = false;
+        this.digits = ['', '', '', '', '', ''];
+        this.syncToken();
+        const inputs = this.otpInputs?.toArray() ?? [];
+        inputs.forEach((ref) => {
+          ref.nativeElement.value = '';
+        });
+        this.focusIndex(0);
         this.successMessage = 'A new verification code has been sent!';
         this.startCountdown();
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.isResending = false;
-        this.errorMessage = err.error?.error || err.error?.message || 'Failed to resend code. Please try again later.';
+        this.errorMessage = this.resolveResendError(err);
       }
     });
+  }
+
+  private resolveVerificationError(err: unknown): string {
+    if (err instanceof HttpErrorResponse) {
+      if (err.status === 400) {
+        return err.error?.error || err.error?.message || 'Verification code must be a 6-digit number.';
+      }
+      if (err.status === 401) {
+        return err.error?.error || err.error?.message || 'Invalid or expired verification code. Please check the code or request a new one.';
+      }
+      if (err.status === 429) {
+        return 'Too many verification attempts. Please wait a moment and try again.';
+      }
+      if (err.status === 0 || err.status >= 500) {
+        return 'Verification service is temporarily unavailable. Please try again.';
+      }
+      return err.error?.error || err.error?.message || 'Invalid or expired verification code.';
+    }
+    return 'Invalid or expired verification code.';
+  }
+
+  private resolveResendError(err: unknown): string {
+    if (err instanceof HttpErrorResponse) {
+      if (err.status === 429) {
+        return 'Too many requests. Please wait a moment before requesting another code.';
+      }
+      if (err.status === 503 || err.status === 0) {
+        return 'Email delivery is temporarily unavailable. Please try again shortly.';
+      }
+      return err.error?.error || err.error?.message || 'Failed to resend code. Please try again later.';
+    }
+    return 'Failed to resend code. Please try again later.';
   }
 
   goToRegister(): void {

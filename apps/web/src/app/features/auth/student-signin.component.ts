@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -49,6 +49,7 @@ import { SessionService } from '@ur/core/auth/session.service';
                   <input
                     id="email"
                     type="email"
+                    [attr.autocomplete]="hasRememberedCredentials ? 'off' : 'username'"
                     formControlName="email"
                     placeholder="student@example.com">
                 </div>
@@ -70,6 +71,7 @@ import { SessionService } from '@ur/core/auth/session.service';
                   <input
                     id="password"
                     [type]="showPassword ? 'text' : 'password'"
+                    [attr.autocomplete]="hasRememberedCredentials ? 'new-password' : 'current-password'"
                     formControlName="password"
                     placeholder="••••••••••••">
                   <button type="button" class="toggle-pwd" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
@@ -280,7 +282,7 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
   `]
 })
-export class StudentSignInComponent {
+export class StudentSignInComponent implements OnInit, AfterViewInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly sessionService = inject(SessionService);
@@ -289,11 +291,33 @@ export class StudentSignInComponent {
   showPassword = false;
   isSubmitting = false;
   serverError: string | null = null;
+  hasRememberedCredentials = false;
 
   loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]]
   });
+
+  ngOnInit(): void {
+    this.applyRememberedCredentials();
+  }
+
+  ngAfterViewInit(): void {
+    if (this.hasRememberedCredentials) {
+      queueMicrotask(() => this.applyRememberedCredentials());
+    }
+  }
+
+  private applyRememberedCredentials(): void {
+    const remembered = this.authService.getLastStudentSignInCredentials();
+    if (!remembered) return;
+    this.hasRememberedCredentials = !!(remembered.email && remembered.password);
+    this.loginForm.patchValue({
+      email: remembered.email,
+      password: remembered.password
+    });
+    this.loginForm.updateValueAndValidity();
+  }
 
   isInvalid(controlName: string): boolean {
     const control = this.loginForm.get(controlName);

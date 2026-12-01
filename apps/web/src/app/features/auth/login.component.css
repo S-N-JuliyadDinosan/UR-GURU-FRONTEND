@@ -38,11 +38,29 @@ h1 {
 }
 
 .role-card {
-  padding: 15px;
+  padding: 16px;
   border: 1px solid #d4e5fc;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 3px 12px #0c3a890f;
+}
+
+.role-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.role-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #eaf4ff;
+  font-size: 20px;
 }
 
 .role-card h2 {
@@ -50,18 +68,8 @@ h1 {
   font-size: 15px;
 }
 
-.role-card h2 span {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-right: 6px;
-  border-radius: 10px;
-  background: #edf1ff;
-}
-
 .role-card p {
-  margin: 4px 0 12px;
+  margin: 2px 0 0;
 }
 
 .role-card .access-primary {
