@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 import { TutorTextPipe } from '../../tutor-text.pipe';
@@ -11,6 +11,7 @@ import { SupportKind, SupportLabels, CaseStatus } from '../../teacher-support.mo
   styleUrl: './support-center.component.css',
 })
 export class SupportCenterComponent {
+  readonly reportProblem = input(false);
   protected readonly support = inject(TeacherSupport);
   protected readonly language = inject(LanguagePreference);
   protected readonly reviewing = signal(false);
@@ -91,6 +92,7 @@ export class SupportCenterComponent {
     });
   }
   ngOnInit() {
+    if (this.reportProblem()) this.support.choose('support');
     this.support.ensure();
   }
   protected label(labels: SupportLabels | null | undefined) {

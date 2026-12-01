@@ -71,6 +71,10 @@ it('navigates settings, validates passwords, applies preferences and gates the c
   expect(view().querySelector('ur-teacher-support-center')).not.toBeNull();
   expect(view().querySelector('dialog[open]')).toBeNull();
   expect(view().querySelector('button.new-request')?.hasAttribute('disabled')).toBe(true);
+  expect(view().querySelector('.support-grid')).toBeNull();
+  await harness.navigateByUrl(base + '?step=help');
+  expect(view().querySelector('.support-grid')).not.toBeNull();
+  expect(view().querySelector('button.new-request')?.hasAttribute('disabled')).toBe(true);
   await harness.navigateByUrl(base);
   view().querySelector('button')!.click();
   harness.detectChanges();

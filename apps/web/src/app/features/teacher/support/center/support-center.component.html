@@ -1,10 +1,11 @@
 <header class="support-heading">
   <div>
     <p class="eyebrow">{{ 'Private help. Clear next steps.' | tutorText }}</p>
-    <h1>{{ 'Help & Support Center' | tutorText }}</h1>
+    <h1>{{ (reportProblem() ? 'Report a Problem' : 'Help & Support Center') | tutorText }}</h1>
     <p>{{ 'Admin communication is managed through controlled support cases.' | tutorText }}</p>
   </div>
 </header>
+@if (!reportProblem() || support.kind() !== 'support') {
 <nav class="support-grid" [attr.aria-label]="'Support channels' | tutorText">
   @for (entry of entries; track entry.kind) {
     <button
@@ -17,6 +18,7 @@
     </button>
   }
 </nav>
+}
 <p class="notice" role="status">{{ stateText(support.state()) | tutorText }}</p>
 <section class="support-card guidance">
   <strong>{{ 'Protect private information.' | tutorText }}</strong>

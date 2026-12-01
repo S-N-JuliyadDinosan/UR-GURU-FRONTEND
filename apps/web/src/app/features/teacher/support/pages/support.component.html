@@ -18,10 +18,13 @@
 }
 @switch (page()) {
   @case ('security') {
+    <div class="settings-form-layout">
     <h1>{{ 'Account & Security' | tutorText }}</h1>
     <ur-teacher-password-change />
+    </div>
   }
   @case ('preferences') {
+    <div class="settings-form-layout">
     <h1>{{ 'tutor.Language & Preferences' | transloco }}</h1>
     <form class="card" (submit)="savePreferences($event, language.value)">
       <label
@@ -49,12 +52,13 @@
         >
       </div>
     </form>
+    </div>
   }
   @case ('help') {
     <ur-teacher-support-center />
   }
   @case ('report') {
-    <ur-teacher-support-center />
+    <ur-teacher-support-center [reportProblem]="true" />
   }
   @default {
     <h1>{{ 'tutor.Settings Dashboard' | transloco }}</h1>
