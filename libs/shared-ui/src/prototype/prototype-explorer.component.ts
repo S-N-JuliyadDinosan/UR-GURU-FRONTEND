@@ -16,9 +16,6 @@ const START = 'AD-LOGIN';
   template: `
   @if (data()) {
     <main class="main">
-      <header class="top">
-        <div class="heading"><span>UR GURU · ADMIN WORKSPACE</span><h1>{{current().name}}</h1><p>{{current().desc}}</p></div>
-      </header>
       <section class="canvas">
         <exact-prototype-screen [screenId]="current().id" (navigate)="select($event)" (back)="goBack($event)" />
       </section>
@@ -97,7 +94,7 @@ const attrs = (record: Record<string, string>) => Object.entries(record).map(([k
   encapsulation: ViewEncapsulation.ShadowDom,
   template: `<link rel="stylesheet" [href]="cssHref"><div #frame class="ug-frame" (click)="onClick($event)" (change)="onChange($event)" (submit)="onSubmit($event)" (keydown.escape)="closeOverlay($event)" (cancel)="closeOverlay($event)"></div>@if (missing()) { <p class="ug-missing">This screen has not been generated yet. Run <code>node scripts/generate-exact-screens.mjs</code>.</p> }`,
   styles: [`
-    :host{all:initial;display:block;position:relative;height:calc(100dvh - 112px);min-height:570px;overflow:hidden;border-radius:inherit}
+    :host{all:initial;display:block;position:relative;height:calc(100dvh - 24px);min-height:570px;overflow:hidden;border-radius:inherit}
     /* contain:layout makes the frame the containing block for the prototype's position:fixed elements
        (sidebar, drawers, toasts), so they stay inside the screen like they do in the prototype's own frame. */
     .ug-frame{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;container-name:ug-frame;contain:layout;transform:translateZ(0);background:#fff}
