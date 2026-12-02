@@ -367,7 +367,7 @@ export class TeacherAuthService {
         filter(() => generation === this.generation),
         tap((response) => {
           if (
-            response?.verified === false ||
+            response?.verified !== true ||
             (response?.success !== undefined && response.success !== true) ||
             (response?.user && response.user.email?.trim().toLowerCase() !== this.email)
           ) {
