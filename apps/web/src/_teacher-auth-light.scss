@@ -336,3 +336,17 @@ ur-tutor-portal .tutor-light-auth.access-screen .portal-content,
 ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-layout,
 ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content,
 ur-teacher-password-recovery .access-screen .teacher-auth-layout {background:transparent;}
+
+/* Readable, responsive Tutor account choices on large and small screens. */
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content {max-width:680px;padding:clamp(24px,5vw,56px) 24px;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro {width:100%;max-width:none;box-sizing:border-box;background:transparent;padding:clamp(12px,3vw,28px);text-align:center;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro .portal-logo {width:clamp(104px,10vw,136px);height:auto;margin-inline:auto;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro #intro-heading {font-size:clamp(30px,3vw,44px);line-height:1.2;margin:26px 0 18px;overflow-wrap:anywhere;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro > p {font-size:clamp(16px,1.3vw,19px);line-height:1.7;margin-bottom:30px;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .intro-actions {display:grid;gap:14px;width:100%;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .intro-actions > a {font-size:clamp(16px,1.3vw,19px);line-height:1.5;min-height:60px;padding:16px 20px;box-sizing:border-box;white-space:normal;display:flex;align-items:center;justify-content:center;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro > small {display:block;font-size:clamp(13px,1vw,15px);line-height:1.7;margin-top:24px;}
+@media(max-width:480px){
+ ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content {padding:28px 16px;}
+ ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro {padding:8px 0;}
+}
