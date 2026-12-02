@@ -299,3 +299,25 @@ ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth
 ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual {display:none;}
 ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-layout {grid-template-columns:minmax(0,1fr);min-height:100dvh;background:#fff;}
 ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content {max-width:520px;width:100%;margin:auto;padding:40px 24px;background:#fff;}
+
+/* Shared soft-blue presentation for Teacher forgot and reset password routes. */
+ur-teacher-password-recovery .access-screen {min-height:100dvh;background:radial-gradient(ellipse at 0 100%,#d8eaff,transparent 60%),linear-gradient(135deg,#f6faff,#e8f2ff);color:#15335c;}
+ur-teacher-password-recovery .access-screen .portal-header {background:#f8fbff;border-bottom:1px solid #d8e7fa;color:#173c6d;backdrop-filter:none;}
+ur-teacher-password-recovery .access-screen .teacher-auth-layout {align-items:center;gap:clamp(24px,4vw,64px);padding-block:40px;}
+ur-teacher-password-recovery .access-screen .teacher-auth-visual.auth-illustration {background:radial-gradient(ellipse at 50% 85%,#bddcff,transparent 65%),linear-gradient(145deg,#e1efff,#c4ddfa);border:1px solid #c4daf5;box-shadow:0 12px 40px #315c9410;border-radius:26px;min-height:560px;}
+ur-teacher-password-recovery .access-screen .teacher-auth-visual .teacher-auth-copy :is(h2,p),
+ur-teacher-password-recovery .access-screen .teacher-auth-visual .visual-brand {color:#153b70;}
+ur-teacher-password-recovery .access-screen .teacher-auth-visual .visual-brand small {color:#4b6b94;}
+ur-teacher-password-recovery .access-screen .teacher-auth-visual > img {filter:none;max-height:320px;object-fit:contain;}
+ur-teacher-password-recovery .access-screen .portal-content {color:#15335c;min-width:0;}
+ur-teacher-password-recovery .access-screen .portal-panel {background:linear-gradient(145deg,#fff,#f7fbff);border:1px solid #d4e4f8;box-shadow:0 12px 36px #315c9412;border-radius:24px;}
+ur-teacher-password-recovery .access-screen .portal-panel :is(h1,label) {color:#15335c;}
+ur-teacher-password-recovery .access-screen .portal-status {color:#536d91;}
+ur-teacher-password-recovery .access-screen .portal-panel input {background:#f4f8ff;border-color:#bdd4f3;color:#17365f;}
+ur-teacher-password-recovery .access-screen .cancel-link {background:#f0f7ff;border-color:#c4daf7;color:#165dc1;}
+@media(max-width:1000px){
+ ur-teacher-password-recovery .access-screen .teacher-auth-layout {grid-template-columns:minmax(0,1fr);padding:24px 18px;}
+ ur-teacher-password-recovery .access-screen .teacher-auth-visual.auth-illustration {min-height:260px;width:100%;max-width:640px;margin-inline:auto;}
+ ur-teacher-password-recovery .access-screen .teacher-auth-visual > img {height:200px;}
+ ur-teacher-password-recovery .access-screen .portal-content {width:100%;max-width:640px;margin-inline:auto;}
+}
