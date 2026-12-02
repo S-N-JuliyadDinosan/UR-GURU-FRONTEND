@@ -5,23 +5,6 @@
   [class.otp-screen]="registrationStep() === 3"
 >
   <ur-teacher-session-notice />
-  @if (!showingWelcome() && !registrationStep() && !verificationPage()) {
-    <header class="portal-header">
-      <a
-        class="tutor-back-icon"
-        routerLink="/teacher/portal"
-        [queryParams]="{ step: previousStep() }"
-        [aria-label]="'Back' | tutorText"
-        [title]="'Back' | tutorText"
-      ></a>
-      <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32" />
-      <span>{{
-        verificationPage()?.heading ?? (registrationStep() ? 'Tutor Registration' : 'Tutor Portal')
-          | tutorText
-      }}</span>
-    </header>
-  }
-
   <div class="teacher-auth-layout">
     <aside
       class="teacher-auth-visual"
