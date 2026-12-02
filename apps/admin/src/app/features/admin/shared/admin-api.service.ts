@@ -605,4 +605,85 @@ export class AdminApiService {
   logoutAll(): Observable<unknown> {
     return this.http.post(`${this.base}/auth/logout-all`, {});
   }
+
+  // MVP-07-012 & MVP-07-013 Finance Oversight & Immutable Ledger
+  getFinanceSummary(): Observable<AdminFinanceSummary> {
+    return this.http.get<AdminFinanceSummary>(`${this.base}/admin/finance/summary`);
+  }
+
+  getFinanceLedger(filters: {
+    page?: number;
+    pageSize?: number;
+    accountCode?: string;
+    sourceType?: string;
+    entryType?: string;
+    orderId?: string;
+  }): Observable<AdminFinanceLedgerPage> {
+    let params = new HttpParams().set('page', filters.page ?? 1).set('pageSize', filters.pageSize ?? 25);
+    if (filters.accountCode) params = params.set('accountCode', filters.accountCode);
+    if (filters.sourceType) params = params.set('sourceType', filters.sourceType);
+    if (filters.entryType) params = params.set('entryType', filters.entryType);
+    if (filters.orderId) params = params.set('orderId', filters.orderId);
+    return this.http.get<AdminFinanceLedgerPage>(`${this.base}/admin/finance/ledger`, { params });
+  }
+}
+
+export interface AdminFinanceSummary {
+  currencyCode: string;
+  grossMerchandiseVolumeGmv: number;
+  completedPaymentsCount: number;
+  completedPaymentsTotal: number;
+  pendingPaymentsCount: number;
+  failedOrCancelledPaymentsCount: number;
+  reconciliationRequiredCount: number;
+  reconciliationRequiredTotal: number;
+  chargedbackCount: number;
+  chargedbackTotal: number;
+  requestedRefundsCount: number;
+  requestedRefundsTotal: number;
+  approvedRefundsPendingCompletionCount: number;
+  approvedRefundsPendingCompletionTotal: number;
+  processedRefundsCount: number;
+  processedRefundsTotal: number;
+  netCashCollectedAfterRefundsAndChargebacks: number;
+  commissionPolicyConfigured: boolean;
+  recognizedPlatformCommissionRevenue: number | null;
+  unallocatedCustodialGmvLiability: number;
+  unallocatedReconciliationLiability: number;
+  policyStatusNote: string;
+  accruedTeacherEarningsNet: number;
+  eligibleUnheldTeacherEarningsNet: number;
+  refundHeldTeacherEarningsNet: number;
+  voidedTeacherEarningsNet: number;
+  recordedPayoutInstructionsCount: number;
+  recordedPayoutInstructionsTotal: number;
+  processedPayoutsCount: number;
+  processedPayoutsTotal: number;
+}
+
+export interface AdminFinanceLedgerEntry {
+  entryId: string;
+  transactionGroupId: string;
+  relatedTransactionGroupId: string | null;
+  relatedOrderId: string | null;
+  entryType: string;
+  accountCode: string;
+  debitAmount: number;
+  creditAmount: number;
+  currencyCode: string;
+  sourceType: string;
+  sourceId: string;
+  description: string | null;
+  createdAtUtc: string;
+}
+
+export interface AdminFinanceLedgerPage {
+  items: AdminFinanceLedgerEntry[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  totalDebitsInFilter: number;
+  totalCreditsInFilter: number;
+  isBalanced: boolean;
 }

@@ -5,7 +5,10 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
+import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
+import { routes as appRoutes } from '../../app.routes';
+import { ForgotPasswordComponent } from '../auth/forgot-password.component';
 import { routes } from './admin.routes';
 import { ADMIN_NAV_GROUPS } from './navigation';
 import { AdminApiService } from './shared/admin-api.service';
@@ -125,6 +128,12 @@ describe('Admin Portal', () => {
 
     api.changeUserStatus('u1', 'Suspend', 'Policy').subscribe();
     httpMock.expectOne((r) => r.url.endsWith('/admin/users/u1/status') && r.method === 'PATCH').flush({});
+
+    api.getFinanceSummary().subscribe();
+    httpMock.expectOne((r) => r.url.endsWith('/admin/finance/summary') && r.method === 'GET').flush({});
+
+    api.getFinanceLedger({ page: 1, accountCode: 'CASH_CLEARING', sourceType: 'Payment' }).subscribe();
+    httpMock.expectOne((r) => r.url.endsWith('/admin/finance/ledger') && r.params.get('accountCode') === 'CASH_CLEARING').flush({ items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0, totalDebitsInFilter: 0, totalCreditsInFilter: 0, isBalanced: true });
 
     httpMock.verify();
   });
@@ -339,5 +348,48 @@ describe('Admin Portal', () => {
     expect(fixture.componentInstance.isSelf()).toBe(true);
     const suspendBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b: any) => b.textContent?.includes('Suspend Account')) as HTMLButtonElement;
     expect(suspendBtn.disabled).toBe(true);
+  });
+
+  it('exposes /forgot-password without public Admin registration and uses generic non-leaky recovery flow', () => {
+    const rootPaths = appRoutes.map((r) => r.path);
+    expect(rootPaths).toContain('forgot-password');
+    expect(rootPaths).not.toContain('register');
+
+    const authStub = {
+      forgotPassword: vi.fn().mockReturnValueOnce(throwError(() => ({ status: 503 }))).mockReturnValueOnce(of({})),
+      resetPassword: vi.fn().mockReturnValue(of({})),
+    };
+
+    TestBed.configureTestingModule({
+      imports: [ForgotPasswordComponent],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authStub }],
+    });
+
+    const fixture = TestBed.createComponent(ForgotPasswordComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.email = 'staff@urguru.lk';
+
+    // 503 SMTP unavailable shows operator CLI guidance without leaking role
+    fixture.componentInstance.requestReset();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.errorMessage()).toContain('Email delivery is currently unavailable');
+    expect(fixture.componentInstance.step()).toBe('request');
+
+    // 202 Accepted transitions to token entry with generic non-leaky message
+    fixture.componentInstance.requestReset();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.step()).toBe('reset');
+    expect(fixture.nativeElement.textContent).toContain('If an active, email-confirmed account exists');
+
+    fixture.componentInstance.token = 'reset-tok';
+    fixture.componentInstance.newPassword = 'New!StrongPassword123';
+    fixture.componentInstance.submitReset();
+    fixture.detectChanges();
+    expect(authStub.resetPassword).toHaveBeenCalledWith({
+      email: 'staff@urguru.lk',
+      token: 'reset-tok',
+      newPassword: 'New!StrongPassword123',
+    });
+    expect(fixture.componentInstance.step()).toBe('done');
   });
 });

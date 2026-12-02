@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { AuthService } from '@ur/core/auth/auth.service';
@@ -11,7 +11,7 @@ import { PortalRole } from '@ur/models/session';
 @Component({
   selector: 'ur-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslocoPipe],
+  imports: [CommonModule, FormsModule, RouterLink, TranslocoPipe],
   template: `
     <main class="login-shell">
       <section class="login-hero">
@@ -49,7 +49,7 @@ import { PortalRole } from '@ur/models/session';
         </form>
 
         <p class="recovery-note">
-          Need password recovery? Contact your primary platform administrator or use the API recovery workflow.
+          <a routerLink="/forgot-password">Forgot password?</a> · Locked or disabled accounts require server-side operator recovery.
         </p>
 
         @if (settings.previewEnabled && !settings.production) {

@@ -27,9 +27,11 @@ export const routes: Routes = [
   // DEV 4 Preserved Routes (Untouched)
   { path: 'live-class', title: 'UR GURU | Live class', loadComponent: () => import('./live-class/pages/live-class.component').then(m => m.LiveClassPageComponent) },
   { path: 'materials', title: 'UR GURU | Materials', loadComponent: () => import('./materials/pages/materials.component').then(m => m.MaterialsPageComponent) },
-  { path: 'xact', title: 'UR GURU | XACT practice', loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent) },
+  { path: 'xact', title: 'UR GURU | XACT Exams', loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent) },
   { path: 'xact-attempt', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },
+  { path: 'xact-attempt/:attemptId', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },
   { path: 'xact-results', title: 'UR GURU | XACT results', loadComponent: () => import('./xact-results/pages/xact-results.component').then(m => m.XactResultsPageComponent) },
+  { path: 'xact-results/:attemptId', title: 'UR GURU | XACT results', loadComponent: () => import('./xact-results/pages/xact-results.component').then(m => m.XactResultsPageComponent) },
   { path: 'assignments', title: 'UR GURU | Assignments', loadComponent: () => import('./assignments/pages/assignments.component').then(m => m.AssignmentsPageComponent) },
   { path: 'forum', title: 'UR GURU | Forum', loadComponent: () => import('./forum/pages/forum.component').then(m => m.ForumPageComponent) },
   {
