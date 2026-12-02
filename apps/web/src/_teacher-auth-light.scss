@@ -321,3 +321,18 @@ ur-teacher-password-recovery .access-screen .cancel-link {background:#f0f7ff;bor
  ur-teacher-password-recovery .access-screen .teacher-auth-visual > img {height:200px;}
  ur-teacher-password-recovery .access-screen .portal-content {width:100%;max-width:640px;margin-inline:auto;}
 }
+
+/* Reuse the existing role-selection waves on Tutor authentication surfaces. */
+ur-tutor-portal .tutor-light-auth.access-screen,
+ur-teacher-password-recovery .access-screen {
+ background-color:#f1f8ff;
+ background-image:url('/assets/ur-guru-top-wave.svg'),url('/assets/ur-guru-soft-wave.svg'),radial-gradient(ellipse 90% 30% at 100% 0%,#08b8f417,transparent 75%),linear-gradient(180deg,#eef6ff,#f1f8ff);
+ background-position:top right,bottom center,center,center;
+ background-size:100% clamp(140px,22vw,290px),100% clamp(76px,12vw,155px),100% 100%,100% 100%;
+ background-repeat:no-repeat;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-layout,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-content,
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-layout,
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content,
+ur-teacher-password-recovery .access-screen .teacher-auth-layout {background:transparent;}
