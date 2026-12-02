@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -102,6 +104,8 @@ function setup(enabled = true, authenticated = true) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'teacher', children: routes }]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
       TeacherAttendance,
       {
         provide: APP_SETTINGS,

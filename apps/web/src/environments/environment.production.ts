@@ -6,7 +6,7 @@ export const environment = {
   materialAccessOrigins: [] as string[],
   demoUploadOrigins: [] as string[],
   demoPlaybackOrigins: [] as string[],
-  livekitAllowedOrigins: [] as string[],
+  livekitAllowedOrigins: ['wss://ur-guru-dev-we56t21i.livekit.cloud'] as string[],
   livekitDemoAllowedOrigins: [] as string[],
   livekitDemoEnabled: false,
 };

@@ -1,8 +1,9 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
   selector: 'app-parent-guardian',
@@ -50,12 +51,14 @@ import { Router } from '@angular/router';
   `]
 })
 export class ParentGuardianComponent {
+  private readonly session = inject(SessionService);
   guardianName = '';
   guardianMobile = '';
 
   constructor(private router: Router) {}
 
   continueToAcademicSetup(): void {
-    this.router.navigate(['/student/onboarding']);
+    const target = this.session.hasRole(['student']) ? '/student/onboarding' : '/student/login';
+    void this.router.navigate([target]);
   }
 }

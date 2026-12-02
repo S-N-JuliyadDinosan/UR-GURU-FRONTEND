@@ -6,10 +6,11 @@ import { TeacherAttendance } from '../../attendance.service';
 import { AttendanceRecord } from '../../attendance.model';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
+import { TeacherLiveAttendancePanelComponent } from '../components/live-attendance-panel.component';
 @Component({
   selector: 'ur-teacher-attendance',
   providers: [TeacherAttendance],
-  imports: [FormsModule, RouterLink, TutorTextPipe],
+  imports: [FormsModule, RouterLink, TutorTextPipe, TeacherLiveAttendancePanelComponent],
   templateUrl: './attendance.component.html',
   styleUrl: './attendance.component.css',
 })

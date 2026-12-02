@@ -1,4 +1,132 @@
-@if (previewRole() !== 'teacher') {
+@if (isLiveTeacher()) {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/dashboard"
+    [aria-label]="'Back to Dashboard' | tutorText"
+    [title]="'Back to Dashboard' | tutorText"
+  ></a>
+  <h1>{{ 'Earnings & Manual Payouts' | tutorText }}</h1>
+
+  @if (liveLoading()) {
+    <p role="status">Loading verified earnings and manual payout records...</p>
+  } @else if (liveError()) {
+    <div class="card" role="alert">
+      <p>{{ liveError() }}</p>
+      <button type="button" (click)="loadLiveEarnings()">Retry</button>
+    </div>
+  } @else if (liveSummary(); as sum) {
+    <p role="note">{{ sum.policyStatusNote }}</p>
+
+    <section class="metrics" aria-label="Live teacher earnings overview">
+      <div class="card">
+        <header><h2>Verified Tuition GMV</h2></header>
+        <strong>{{ sum.currencyCode }} {{ sum.verifiedTuitionGmv | number:'1.2-2' }}</strong>
+        <p>{{ sum.activePaidEnrollmentsCount }} active paid enrollments</p>
+      </div>
+
+      <div class="card">
+        <header><h2>Platform Commission</h2></header>
+        @if (sum.commissionPolicyConfigured && sum.configuredCommissionPercentage !== null) {
+          <strong>{{ sum.configuredCommissionPercentage | number:'1.0-2' }}%</strong>
+          <p>{{ sum.currencyCode }} {{ sum.recordedCommissionAmount ?? 0 | number:'1.2-2' }}</p>
+        } @else {
+          <strong>Pending Policy</strong>
+          <p>Awaiting OD-03 commission & tax approval</p>
+        }
+      </div>
+
+      <div class="card">
+        <header><h2>Net Teacher Earnings</h2></header>
+        @if (sum.eligibleUnheldNetEarnings !== null || sum.accruedNetEarnings !== null) {
+          <strong>{{ sum.currencyCode }} {{ (sum.eligibleUnheldNetEarnings ?? 0) + (sum.accruedNetEarnings ?? 0) | number:'1.2-2' }}</strong>
+          <p>
+            Eligible: {{ sum.currencyCode }} {{ sum.eligibleUnheldNetEarnings ?? 0 | number:'1.2-2' }}
+            @if (sum.refundHeldNetEarnings) {
+              · Held by refund: {{ sum.currencyCode }} {{ sum.refundHeldNetEarnings | number:'1.2-2' }}
+            }
+          </p>
+        } @else {
+          <strong>Pending Policy</strong>
+          <p>Calculated once commission rules are configured</p>
+        }
+      </div>
+
+      <div class="card">
+        <header><h2>Manual Payouts</h2></header>
+        <strong>{{ sum.currencyCode }} {{ sum.paidOutTotal | number:'1.2-2' }}</strong>
+        <p>Recorded instructions: {{ sum.currencyCode }} {{ sum.pendingPayoutInstructionsTotal | number:'1.2-2' }}</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <header><h2>Verified Class Earning Records</h2></header>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Class / Batch</th>
+              <th>Hours</th>
+              <th>Gross</th>
+              <th>Commission</th>
+              <th>Net</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of sum.recentEarnings; track item.earningId) {
+              <tr>
+                <td>{{ item.calculatedAtUtc | date:'mediumDate' }}</td>
+                <td>{{ item.classTitle }} ({{ item.batchName }})</td>
+                <td>{{ item.eligibleCompletedHours | number:'1.1-2' }}</td>
+                <td>{{ sum.currencyCode }} {{ item.grossAmount | number:'1.2-2' }}</td>
+                <td>{{ sum.currencyCode }} {{ item.commissionAmount | number:'1.2-2' }}</td>
+                <td>{{ sum.currencyCode }} {{ item.netAmount | number:'1.2-2' }}</td>
+                <td>{{ item.status }}{{ item.heldByRefundOrDispute ? ' (Refund Hold)' : '' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">No calculated teacher earning records yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <header><h2>Manual Payout History (MVP-07-011)</h2></header>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Created</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Bank Reference</th>
+              <th>Processed At</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (po of livePayouts(); track po.payoutId) {
+              <tr>
+                <td>{{ po.createdAtUtc | date:'mediumDate' }}</td>
+                <td>{{ po.currencyCode }} {{ po.amount | number:'1.2-2' }}</td>
+                <td>{{ po.status }}</td>
+                <td>{{ po.bankReference || '—' }}</td>
+                <td>{{ po.processedAtUtc ? (po.processedAtUtc | date:'mediumDate') : 'Pending external transfer' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">No manual payout instructions recorded yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+} @else if (previewRole() !== 'teacher') {
   <h1>{{ 'Earnings' | tutorText }}</h1>
   <p>{{ 'Live earnings and payout data are currently unavailable.' | tutorText }}</p>
 } @else if (page() === 'payout') {

@@ -1,6 +1,8 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiClient } from '@ur/api/http/api-client.service';
+import { SessionService } from '@ur/core/auth/session.service';
 
 type NotificationFilter = 'All' | 'Unread' | 'Classes' | 'Payments';
 
@@ -11,7 +13,24 @@ interface NotificationItem {
   readonly icon: string;
   readonly titleKey: string;
   readonly descKey: string;
+  readonly titleText?: string;
+  readonly descText?: string;
   readonly route: string;
+}
+
+interface NotificationDto {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  relatedEntityType?: string | null;
+  relatedEntityId?: string | null;
+  isRead: boolean;
+  createdAtUtc: string;
+}
+
+interface NotificationPagedDto {
+  items: NotificationDto[];
 }
 
 const ITEMS: readonly NotificationItem[] = [
@@ -88,8 +107,8 @@ const ITEMS: readonly NotificationItem[] = [
             <div class="row-start">
               <span class="icon-round" aria-hidden="true">{{ item.icon }}</span>
               <div>
-                <b>{{ item.titleKey | transloco }}</b>
-                <p>{{ item.descKey | transloco }}</p>
+                <b>{{ item.titleText ?? (item.titleKey | transloco) }}</b>
+                <p>{{ item.descText ?? (item.descKey | transloco) }}</p>
               </div>
             </div>
             @if (!readIds()[item.id]) {
@@ -111,8 +130,8 @@ const ITEMS: readonly NotificationItem[] = [
             <div class="row-start">
               <span class="icon-round" aria-hidden="true">{{ item.icon }}</span>
               <div>
-                <b>{{ item.titleKey | transloco }}</b>
-                <p>{{ item.descKey | transloco }}</p>
+                <b>{{ item.titleText ?? (item.titleKey | transloco) }}</b>
+                <p>{{ item.descText ?? (item.descKey | transloco) }}</p>
               </div>
             </div>
             @if (!readIds()[item.id]) {
@@ -163,15 +182,20 @@ const ITEMS: readonly NotificationItem[] = [
     </div>
   `,
 })
-export class NotificationsPageComponent {
+export class NotificationsPageComponent implements OnInit {
+  private readonly api = inject(ApiClient);
+  private readonly session = inject(SessionService);
+
   readonly filter = signal<NotificationFilter>('All');
+  readonly items = signal<readonly NotificationItem[]>(ITEMS);
   readonly readIds = signal<Record<string, boolean>>({ n3: true });
+  readonly unreadCount = signal<number | null>(null);
   readonly showPrefs = signal<boolean>(false);
 
   private readonly filteredItems = computed(() => {
     const f = this.filter();
     const read = this.readIds();
-    return ITEMS.filter((item) => {
+    return this.items().filter((item) => {
       if (f === 'Unread') return !read[item.id];
       if (f === 'Classes') return item.category === 'Classes';
       if (f === 'Payments') return item.category === 'Payments';
@@ -182,11 +206,65 @@ export class NotificationsPageComponent {
   readonly todayItems = computed(() => this.filteredItems().filter((i) => i.group === 'today'));
   readonly earlierItems = computed(() => this.filteredItems().filter((i) => i.group === 'earlier'));
 
+  ngOnInit(): void {
+    if (this.session.previewRole() || !this.session.current()) {
+      return;
+    }
+
+    this.api.get<NotificationPagedDto>('/notifications?page=1&pageSize=20').subscribe({
+      next: (res) => {
+        const nowDay = new Date().toDateString();
+        const mapped: NotificationItem[] = (res.items ?? []).map((n) => {
+          const isToday = new Date(n.createdAtUtc).toDateString() === nowDay;
+          const isPayment = (n.type || '').toLowerCase().includes('payment');
+          return {
+            id: n.id,
+            group: isToday ? 'today' : 'earlier',
+            category: isPayment ? 'Payments' : 'Classes',
+            icon: isPayment ? '▤' : '◷',
+            titleKey: '',
+            descKey: '',
+            titleText: n.title,
+            descText: n.message,
+            route: isPayment ? '/student/payments' : '/student/classes',
+          };
+        });
+        this.items.set(mapped);
+        const readMap: Record<string, boolean> = {};
+        for (const n of res.items ?? []) {
+          readMap[n.id] = n.isRead;
+        }
+        this.readIds.set(readMap);
+      },
+    });
+
+    this.api.get<{ unreadCount: number }>('/notifications/unread-count').subscribe({
+      next: (res) => this.unreadCount.set(res.unreadCount),
+    });
+  }
+
   markRead(id: string): void {
+    const wasRead = this.readIds()[id];
     this.readIds.update((curr) => ({ ...curr, [id]: true }));
+    if (!wasRead && !this.session.previewRole() && this.session.current()) {
+      this.api.patch(`/notifications/${id}/read`, {}).subscribe();
+      this.unreadCount.update((c) => (c !== null && c > 0 ? c - 1 : c));
+    }
   }
 
   markAllRead(): void {
-    this.readIds.set({ n1: true, n2: true, n3: true });
+    const curr = this.readIds();
+    const unread = this.items().filter((i) => !curr[i.id]);
+    const nextMap: Record<string, boolean> = { ...curr };
+    for (const item of this.items()) {
+      nextMap[item.id] = true;
+    }
+    this.readIds.set(nextMap);
+    if (!this.session.previewRole() && this.session.current()) {
+      for (const item of unread) {
+        this.api.patch(`/notifications/${item.id}/read`, {}).subscribe();
+      }
+      this.unreadCount.set(0);
+    }
   }
 }
