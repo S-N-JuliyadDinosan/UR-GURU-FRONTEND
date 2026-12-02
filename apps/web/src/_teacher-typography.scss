@@ -1,0 +1,31 @@
+/* Tutor-only type scale. Font-size overrides reconcile older component-local
+   pixel rules; icon dimensions, layout, sidebar and other portals stay scoped out. */
+ur-teacher-layout .tutor-workspace .content .portal-page-scroll,
+ur-tutor-portal .access-screen .portal-content,
+ur-teacher-password-recovery .access-screen .portal-content {
+ font-size:16px;line-height:1.65;
+ :is(h1:not(#intro-heading)) {font-size:clamp(28px,2.5vw,38px)!important;line-height:1.25;overflow-wrap:anywhere;}
+ h2 {font-size:clamp(20px,1.6vw,25px)!important;line-height:1.35;overflow-wrap:anywhere;}
+ h3 {font-size:clamp(17px,1.2vw,20px)!important;line-height:1.4;}
+ :is(p,li,dd,label,legend) {font-size:16px!important;line-height:1.65;}
+ :is(small,.hint,.portal-status,.status,.eyebrow,.source-label,.welcome-label) {font-size:14px!important;line-height:1.6;}
+ :is(button,.dashboard-link,.cancel-link,.access-primary,.action-tile strong,.action,.btn) {font-size:16px!important;line-height:1.5;white-space:normal;overflow-wrap:anywhere;}
+ :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) {font-size:16px!important;line-height:1.5;}
+ :is(table,th,td) {font-size:15px!important;line-height:1.6;}
+ :is(th,td) {overflow-wrap:anywhere;}
+ .action-tile small {font-size:14px!important;line-height:1.5;}
+ .metric h3 {font-size:15px!important;}
+ .metric strong {font-size:clamp(26px,2.2vw,34px)!important;line-height:1.25;}
+ .metric p {font-size:14px!important;}
+ :is(.review-meta,.finance-badge,.badge,.chip) {font-size:14px!important;line-height:1.5;}
+ :is(.action-tile,.metric,.card,.panel) {min-width:0;}
+}
+@media(max-width:480px){
+ ur-teacher-layout .tutor-workspace .content .portal-page-scroll,
+ ur-tutor-portal .access-screen .portal-content,
+ ur-teacher-password-recovery .access-screen .portal-content {
+  :is(h1:not(#intro-heading)) {font-size:28px!important;}
+  :is(th,td) {font-size:14px!important;}
+  :is(.actions,.form-actions,.links,.profile-actions) {flex-wrap:wrap;}
+ }
+}
