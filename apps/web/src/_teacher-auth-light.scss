@@ -294,3 +294,8 @@ ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth
 @media(max-width:600px){
  ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual {min-height:230px;}
 }
+
+/* Role selection opens a focused account-choice screen. */
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual {display:none;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-layout {grid-template-columns:minmax(0,1fr);min-height:100dvh;background:#fff;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content {max-width:520px;width:100%;margin:auto;padding:40px 24px;background:#fff;}

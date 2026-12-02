@@ -28,13 +28,13 @@ describe('Student interface language', () => {
       expect(service.translate('tutor.Language', {}, language)).toBe(translations.tutor.Language);
     },
   );
-  it('opens direct Teacher sign-in and preserves the Student entry route', async () => {
+  it('opens Tutor account choices and preserves the Student entry route', async () => {
     const harness = await RouterTestingHarness.create('/auth/welcome');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const tutor = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.teacher-join')!;
     expect(tutor.textContent?.trim()).toBe(en.continueTeacher);
     tutor.click();
-    expect(navigate).toHaveBeenCalledWith(['/teacher/login']);
+    expect(navigate).toHaveBeenCalledWith(['/teacher/portal'], { queryParams: { step: 'welcome' } });
     const redirect = appRoutes.find((route) => route.path === 'teacher/login')!.redirectTo as RedirectFunction;
     const destination = TestBed.runInInjectionContext(() => redirect({} as Parameters<RedirectFunction>[0]));
     expect(String(destination)).toBe('/teacher/portal?step=sign-in');

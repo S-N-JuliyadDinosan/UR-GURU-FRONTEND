@@ -23,7 +23,7 @@
           <p>{{ 'teacherHint' | transloco }}</p>
         </div>
       </div>
-      <a class="access-primary" routerLink="/teacher/login">{{ 'continueTeacher' | transloco }}</a>
+      <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'welcome' }">{{ 'continueTeacher' | transloco }}</a>
     </section>
   </div>
 </main>
