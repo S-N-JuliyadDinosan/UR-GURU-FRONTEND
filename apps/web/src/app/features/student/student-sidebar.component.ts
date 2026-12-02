@@ -93,7 +93,7 @@ export const STUDENT_SIDEBAR_GROUPS: StudentSidebarGroup[] = [
         icon: Calendar,
       },
       {
-        label: 'Career Counselling',
+        label: 'Academic Guidance',
         path: '/student/extended-services',
         matchPrefixes: ['/student/extended-services'],
         icon: Network,

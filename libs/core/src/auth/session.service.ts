@@ -62,14 +62,15 @@ export class SessionService implements OnDestroy {
   private restoreStudent(): Session | null {
     try {
       if (localStorage.getItem(ROLE_KEY) !== 'student') return null;
-      const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
-      if (!accessToken?.trim()) return null;
-      const user = localStorage.getItem(USER_KEY);
+      const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
+      const userRaw = localStorage.getItem(USER_KEY);
+      const user = userRaw ? JSON.parse(userRaw) : undefined;
+      if (!accessToken.trim() && !user) return null;
       return {
         role: 'student',
         accessToken,
         refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY) ?? undefined,
-        user: user ? JSON.parse(user) : undefined,
+        user,
       };
     } catch {
       return null;
@@ -79,7 +80,8 @@ export class SessionService implements OnDestroy {
   private persistStudent(session: Session): void {
     try {
       localStorage.setItem(ROLE_KEY, session.role);
-      localStorage.setItem(ACCESS_TOKEN_KEY, session.accessToken);
+      if (session.accessToken?.trim()) localStorage.setItem(ACCESS_TOKEN_KEY, session.accessToken);
+      else localStorage.removeItem(ACCESS_TOKEN_KEY);
       if (session.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
       else localStorage.removeItem(REFRESH_TOKEN_KEY);
       if (session.user) localStorage.setItem(USER_KEY, JSON.stringify(session.user));
@@ -87,6 +89,24 @@ export class SessionService implements OnDestroy {
     } catch {
       /* Browser storage is optional. */
     }
+  }
+
+  acceptRegisteredStudent(user: UserMe): void {
+    if (this.current()?.role === 'teacher' || this.previewRole() === 'teacher') {
+      this.clear();
+    } else {
+      this.epoch++;
+      clearTimeout(this.expiryTimer);
+    }
+    const next: Session = {
+      role: 'student',
+      accessToken: '',
+      user,
+    };
+    this.preview.set(null);
+    this.session.set(next);
+    this.state.set('authenticated');
+    this.persistStudent(next);
   }
 
   updateStudentTokens(owner: Session, accessToken: string, refreshToken: string, expiresAtUtc: string): Session | undefined {

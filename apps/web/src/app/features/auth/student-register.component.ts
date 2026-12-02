@@ -1,9 +1,10 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, RegisterStudentPayload } from '@ur/core/auth/auth.service';
+import { StudentRegistrationControlMeta, StudentRegistrationDraftService } from './student-registration-draft.service';
 
 function passwordComplexityValidator(control: AbstractControl): ValidationErrors | null {
   const value = control.value || '';
@@ -126,20 +127,13 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                 <span>Learning preferences</span>
               </div>
 
-              <!-- Grade, Medium, Stream in 3-column row -->
+              <!-- Level (Default GCE A/L), Medium, Stream in 3-column row -->
               <div class="three-col-grid">
-                <!-- Grade -->
+                <!-- Default Level: GCE A/L (Static Non-Clickable Display) -->
                 <div class="field-group">
-                  <label for="grade">A/L grade</label>
-                  <div class="input-box select-box" [class.invalid]="isInvalid('grade')">
-                    <select id="grade" formControlName="grade">
-                      <option [ngValue]="null">Grade</option>
-                      <option [ngValue]="12">{{ 'grade12' | transloco }}</option>
-                      <option [ngValue]="13">{{ 'grade13' | transloco }}</option>
-                    </select>
-                  </div>
-                  <div *ngIf="isInvalid('grade')" class="error-msg">
-                    {{ 'gradeInvalid' | transloco }}
+                  <span id="academicLevelLabel" class="static-field-label">Academic level</span>
+                  <div class="input-box readonly-box" role="textbox" aria-labelledby="academicLevelLabel" aria-readonly="true">
+                    <span class="static-level-value">GCE A/L</span>
                   </div>
                 </div>
 
@@ -175,33 +169,56 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
                 </div>
               </div>
 
-              <!-- School (Optional) and District (Optional) -->
+              <!-- School and District (Required) -->
               <div class="two-col-grid">
                 <div class="field-group">
-                  <label for="school">School <span class="opt">Optional</span></label>
-                  <div class="input-box">
+                  <label for="school">School</label>
+                  <div class="input-box" [class.invalid]="isInvalid('school')">
                     <input id="school" type="text" formControlName="school" placeholder="Your school">
+                  </div>
+                  <div *ngIf="isInvalid('school')" class="error-msg">
+                    School is required.
                   </div>
                 </div>
 
                 <div class="field-group">
-                  <label for="district">District <span class="opt">Optional</span></label>
-                  <div class="input-box select-box">
+                  <label for="district">District</label>
+                  <div class="input-box select-box" [class.invalid]="isInvalid('district')">
                     <select id="district" formControlName="district">
                       <option value="">District</option>
                       <option *ngFor="let d of districts" [value]="d">{{ d }}</option>
                     </select>
                   </div>
+                  <div *ngIf="isInvalid('district')" class="error-msg">
+                    Please select your district.
+                  </div>
                 </div>
               </div>
 
               <!-- Terms Consent Checkbox -->
-              <div class="consent-group">
-                <label class="checkbox-label">
-                  <input type="checkbox" formControlName="termsConsent">
-                  <span>{{ 'terms' | transloco }}</span>
-                </label>
-                <div *ngIf="isInvalid('termsConsent')" class="error-msg">
+              <div class="consent-group" #consentRow tabindex="-1">
+                <div class="consent-row" [class.invalid]="isInvalid('termsConsent')">
+                  <input
+                    #termsCheckbox
+                    id="termsConsent"
+                    type="checkbox"
+                    formControlName="termsConsent"
+                    [attr.aria-describedby]="isInvalid('termsConsent') ? 'termsConsentError guardianConsentNote' : 'guardianConsentNote'">
+                  <div class="consent-copy">
+                    <label for="termsConsent" class="consent-lead">I agree to the </label>
+                    <a
+                      href="/student/register/terms"
+                      class="policy-link"
+                      (click)="openTerms($event)">Terms of Service</a>
+                    <span> and </span>
+                    <a
+                      href="/student/register/terms#privacy"
+                      class="policy-link"
+                      (click)="openPrivacy($event)">Privacy Policy</a><span>. </span>
+                    <span id="guardianConsentNote" class="guardian-note">Guardian consent applies separately for eligible minors.</span>
+                  </div>
+                </div>
+                <div *ngIf="isInvalid('termsConsent')" id="termsConsentError" class="error-msg" role="alert">
                   {{ 'termsRequired' | transloco }}
                 </div>
               </div>
@@ -463,14 +480,16 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
       min-width: 0;
     }
 
-    label {
+    label,
+    .static-field-label {
       font-size: 13px;
       font-weight: 650;
       color: #1e293b;
       line-height: 1.25;
     }
 
-    .three-col-grid label {
+    .three-col-grid label,
+    .three-col-grid .static-field-label {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -500,6 +519,31 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     .input-box.invalid {
       border-color: #ef4444;
       background: #fef2f2;
+    }
+
+    .readonly-box {
+      background: #e8f1fd;
+      border-color: #cfe0f5;
+      pointer-events: none;
+      user-select: none;
+      cursor: default;
+    }
+
+    .readonly-box:focus-within {
+      background: #e8f1fd;
+      border-color: #cfe0f5;
+      box-shadow: none;
+    }
+
+    .static-level-value {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #1e3a8a;
+      box-sizing: border-box;
+      line-height: 1.35;
     }
 
     .lead-icon {
@@ -580,26 +624,76 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
 
     .consent-group {
       margin-top: 2px;
+      outline: none;
     }
 
-    .checkbox-label {
+    .consent-row {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
-      font-size: 12.5px;
-      color: #475569;
+      gap: 9px;
+      padding: 6px 8px;
+      margin: -6px -8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .consent-row:focus-within {
+      background: #f8fbff;
+      border-color: #bfdbfe;
+    }
+
+    .consent-row.invalid {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .consent-row input[type="checkbox"] {
+      margin-top: 2px;
       cursor: pointer;
-      line-height: 1.4;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      accent-color: #1d4ed8;
+    }
+
+    .consent-row input[type="checkbox"]:focus-visible,
+    .policy-link:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    .consent-copy {
+      font-size: 12.8px;
+      color: #475569;
+      line-height: 1.45;
       font-weight: 450;
     }
 
-    .checkbox-label input {
-      margin-top: 2px;
+    .consent-lead {
+      display: inline;
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
       cursor: pointer;
-      width: 15px;
-      height: 15px;
-      flex-shrink: 0;
-      accent-color: #1d4ed8;
+    }
+
+    .policy-link {
+      color: #1d4ed8;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+
+    .policy-link:hover {
+      color: #1e40af;
+    }
+
+    .guardian-note {
+      color: #334155;
+      font-weight: 500;
     }
 
     .alert-box {
@@ -692,7 +786,8 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
         width: 100%;
       }
 
-      .three-col-grid label {
+      .three-col-grid label,
+      .three-col-grid .static-field-label {
         white-space: normal;
       }
 
@@ -711,10 +806,16 @@ function passwordComplexityValidator(control: AbstractControl): ValidationErrors
     }
   `]
 })
-export class StudentRegisterComponent {
+export class StudentRegisterComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly draftService = inject(StudentRegistrationDraftService);
+
+  @ViewChild('termsCheckbox') termsCheckbox?: ElementRef<HTMLInputElement>;
+  @ViewChild('consentRow') consentRow?: ElementRef<HTMLElement>;
+
+  private clearDraftOnDestroy = false;
 
   readonly bioStreamId = '44444444-4444-4444-4444-444444444444';
   readonly mathsStreamId = '55555555-5555-5555-5555-555555555555';
@@ -731,16 +832,106 @@ export class StudentRegisterComponent {
   serverError: string | null = null;
 
   registerForm: FormGroup = this.fb.group({
-    fullName: ['', [Validators.required, Validators.minLength(3)]],
+    fullName: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/.*\S.*/)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, passwordComplexityValidator]],
-    grade: [null, [Validators.required]],
+    grade: [12, [Validators.required]],
     medium: ['', [Validators.required]],
     streamId: ['', [Validators.required]],
-    school: [''],
-    district: [''],
+    school: ['', [Validators.required, Validators.pattern(/.*\S.*/)]],
+    district: ['', [Validators.required]],
     termsConsent: [false, [Validators.requiredTrue]]
   });
+
+  ngOnInit(): void {
+    const saved = this.draftService.getSnapshot();
+    if (saved) {
+      this.registerForm.patchValue(saved.values, { emitEvent: false });
+      for (const [name, meta] of Object.entries(saved.controls)) {
+        const ctrl = this.registerForm.get(name);
+        if (!ctrl) continue;
+        if (meta.dirty) {
+          ctrl.markAsDirty({ onlySelf: true });
+        } else {
+          ctrl.markAsPristine({ onlySelf: true });
+        }
+        if (meta.touched) {
+          ctrl.markAsTouched({ onlySelf: true });
+        } else {
+          ctrl.markAsUntouched({ onlySelf: true });
+        }
+        ctrl.updateValueAndValidity({ onlySelf: true, emitEvent: false });
+      }
+    }
+
+    if (this.draftService.consumePendingTermsAcceptance()) {
+      const consentCtrl = this.registerForm.get('termsConsent');
+      consentCtrl?.setValue(true);
+      consentCtrl?.markAsDirty({ onlySelf: true });
+      consentCtrl?.markAsUntouched({ onlySelf: true });
+      consentCtrl?.updateValueAndValidity({ onlySelf: true });
+    }
+  }
+
+  ngAfterViewInit(): void {
+    if (this.draftService.consumeFocusConsentOnReturn()) {
+      const consentCtrl = this.registerForm.get('termsConsent');
+      consentCtrl?.setValue(true);
+      consentCtrl?.markAsDirty({ onlySelf: true });
+      consentCtrl?.markAsUntouched({ onlySelf: true });
+      consentCtrl?.updateValueAndValidity({ onlySelf: true });
+      const target = this.termsCheckbox?.nativeElement ?? this.consentRow?.nativeElement;
+      target?.focus();
+      queueMicrotask(() => target?.focus());
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.clearDraftOnDestroy) {
+      this.draftService.clear();
+      return;
+    }
+    this.saveDraft();
+  }
+
+  saveDraft(): void {
+    const raw = this.registerForm.getRawValue();
+    const controls: Record<string, StudentRegistrationControlMeta> = {};
+    for (const [name, ctrl] of Object.entries(this.registerForm.controls)) {
+      controls[name] = {
+        dirty: ctrl.dirty,
+        touched: ctrl.touched
+      };
+    }
+    this.draftService.saveSnapshot({
+      values: {
+        fullName: raw.fullName ?? '',
+        email: raw.email ?? '',
+        password: raw.password ?? '',
+        grade: raw.grade ?? 12,
+        medium: raw.medium ?? '',
+        streamId: raw.streamId ?? '',
+        school: raw.school ?? '',
+        district: raw.district ?? '',
+        termsConsent: !!raw.termsConsent
+      },
+      controls
+    });
+  }
+
+  openTerms(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.saveDraft();
+    void this.router.navigate(['/student/register/terms']);
+  }
+
+  openPrivacy(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.saveDraft();
+    void this.router.navigate(['/student/register/terms'], { fragment: 'privacy' });
+  }
 
   isInvalid(controlName: string): boolean {
     const control = this.registerForm.get(controlName);
@@ -748,6 +939,9 @@ export class StudentRegisterComponent {
   }
 
   onSubmit(): void {
+    if (this.isSubmitting) {
+      return;
+    }
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
@@ -761,28 +955,32 @@ export class StudentRegisterComponent {
       fullName: val.fullName.trim(),
       email: val.email.trim(),
       password: val.password,
-      grade: Number(val.grade),
+      grade: Number(val.grade) || 12,
       medium: val.medium,
       streamId: val.streamId,
-      school: val.school?.trim() || undefined,
-      district: val.district || undefined
+      school: val.school.trim(),
+      district: val.district
     };
 
     this.authService.registerStudent(payload).subscribe({
       next: () => {
         this.isSubmitting = false;
-        this.router.navigate(['/student/verify-email'], {
+        this.clearDraftOnDestroy = true;
+        this.draftService.clear();
+        void this.router.navigate(['/student/verify-email'], {
           queryParams: { email: payload.email }
         });
       },
       error: (err) => {
         this.isSubmitting = false;
-        this.serverError = err.error?.error || err.error?.message || 'Registration failed. Please check inputs and try again.';
+        this.serverError = err.error?.error || err.error?.detail || err.error?.message || 'Registration failed. Please check inputs and try again.';
       }
     });
   }
 
   goToLogin(): void {
+    this.clearDraftOnDestroy = true;
+    this.draftService.clear();
     this.router.navigate(['/student/login']);
   }
 }

@@ -1,24 +1,29 @@
 <main class="access-screen welcome">
   <img class="welcome-logo" src="branding/ur-guru-logo-clean.png" alt="UR GURU" width="112" height="112">
-  <h1>A smarter way to learn</h1>
-  <p class="welcome-description">Choose how you want to join UR GURU.</p>
+  <h1>{{ 'welcomeTitle' | transloco }}</h1>
+  <p class="welcome-description">{{ 'welcomeHint' | transloco }}</p>
 
   <div class="roles">
     <section class="role-card">
-      <h2><span aria-hidden="true">🎓</span> Student</h2>
-      <p>Find teachers, attend classes and revise</p>
-      <a class="access-primary" routerLink="/student/login">Student Sign In →</a>
-      @if (studentPreviewEnabled) {
-        <button class="access-primary" type="button" (click)="previewStudent()">Student preview →</button>
-      }
+      <div class="role-head">
+        <span class="role-icon" aria-hidden="true">&#x1F393;</span>
+        <div>
+          <h2>{{ 'student' | transloco }}</h2>
+          <p>{{ 'studentHint' | transloco }}</p>
+        </div>
+      </div>
+      <a class="access-primary" routerLink="/auth/choice">{{ 'continueStudent' | transloco }}</a>
     </section>
 
     <section class="role-card">
-      <h2><span aria-hidden="true">👩‍🏫</span> Teacher</h2>
-      <p>Register, verify your profile, manage classes and earnings</p>
-      <a class="access-primary" routerLink="/teacher/login">
-        Teacher Portal →
-      </a>
+      <div class="role-head">
+        <span class="role-icon" aria-hidden="true">&#x1F469;&#x200D;&#x1F3EB;</span>
+        <div>
+          <h2>{{ 'teacher' | transloco }}</h2>
+          <p>{{ 'teacherHint' | transloco }}</p>
+        </div>
+      </div>
+      <a class="access-primary" routerLink="/teacher/login">{{ 'continueTeacher' | transloco }}</a>
     </section>
   </div>
 </main>

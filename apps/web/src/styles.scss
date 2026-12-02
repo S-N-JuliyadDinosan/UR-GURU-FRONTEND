@@ -12,13 +12,38 @@
 @import './student-prototype.css';
 @import './assets/ur-guru-theme.css';
 
+html,
+body {
+  min-height: 100%;
+  min-height: 100dvh;
+  background-color: #f1f8ff;
+  overscroll-behavior-y: none;
+}
+
+ur-root {
+  display: block;
+  min-height: 100dvh;
+  background-color: #f1f8ff;
+}
+
 .dev3-wave-background {
   color: var(--dev3-ink);
-  background:
-    url('/assets/ur-guru-top-wave.svg') top right / 100% clamp(140px, 22vw, 290px) no-repeat,
-    url('/assets/ur-guru-soft-wave.svg') bottom center / 100% clamp(76px, 12vw, 155px) no-repeat,
+  background-color: #f1f8ff;
+  background-image:
+    url('/assets/ur-guru-top-wave.svg'),
+    url('/assets/ur-guru-soft-wave.svg'),
     radial-gradient(ellipse 90% 30% at 100% 0%, rgba(8, 184, 244, .09), transparent 75%),
-    linear-gradient(180deg, #fbfdff, #f1f8ff);
+    linear-gradient(180deg, #eef6ff, #f1f8ff);
+  background-position: top right, bottom center, center, center;
+  background-size: 100% clamp(140px, 22vw, 290px), 100% clamp(76px, 12vw, 155px), 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* Student pages sit inside the shared .dev3-wave-background shell — keep inner page hosts transparent and full-bleed so no wrapper ends early or shows a white seam. */
+ur-student-layout main.dev3-wave-background > router-outlet + * {
+  display: block;
+  border-radius: 0 !important;
+  background: transparent !important;
 }
 
 .dev3-wave-background :is(.a-title, h1, h2, h3) {

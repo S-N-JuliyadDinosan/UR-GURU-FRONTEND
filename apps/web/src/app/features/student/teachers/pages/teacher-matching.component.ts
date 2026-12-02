@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 
 @Component({
   standalone: true,
@@ -254,7 +254,9 @@ import { RouterModule } from '@angular/router';
     .font-bold { font-weight: 700; color: #0f172a; }
   `]
 })
-export class TeacherMatchingComponent {
+export class TeacherMatchingComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+
   activeTab: 'preferences' | 'suggested' | 'compare' = 'preferences';
 
   districts = ['Colombo', 'Gampaha', 'Kandy', 'Jaffna', 'Batticaloa', 'Galle', 'Matara', 'Kurunegala'];
@@ -303,6 +305,15 @@ export class TeacherMatchingComponent {
 
   constructor() {
     this.compareList = [...this.suggestedList];
+  }
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      const sc = params.get('screen');
+      if (sc === 'DS-06') this.activeTab = 'compare';
+      else if (sc === 'DS-07') this.activeTab = 'preferences';
+      else if (sc === 'DS-08') this.activeTab = 'suggested';
+    });
   }
 
   findMatches() {

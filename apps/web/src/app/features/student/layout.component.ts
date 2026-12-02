@@ -1,12 +1,15 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { catchError, EMPTY } from 'rxjs';
+import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import { StudentSidebarComponent } from './student-sidebar.component';
 
 @Component({
   selector: 'ur-student-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe, StudentSidebarComponent],
+  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe, StudentSidebarComponent],
   template: `
     <div class="student-shell">
       <ur-student-sidebar
@@ -26,19 +29,59 @@ import { StudentSidebarComponent } from './student-sidebar.component';
             >
               ☰
             </button>
-            <a class="desktop-search" routerLink="/student/subjects" [queryParams]="{screen: 'HO-02'}">
-              <span aria-hidden="true">⌕</span> {{ 'searchPortal' | transloco }}
-            </a>
+            <form class="desktop-search" (ngSubmit)="submitHeaderSearch()">
+              <span aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                name="headerQuery"
+                [attr.aria-label]="'searchPortal' | transloco"
+                [placeholder]="'searchPortal' | transloco"
+                [(ngModel)]="searchQuery"
+              />
+            </form>
           </div>
 
           <div class="header-actions">
-            <a routerLink="/student/notifications" [attr.aria-label]="'notifications' | transloco">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-                   stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <a routerLink="/student/notifications" class="icon-action" [attr.aria-label]="'notifications' | transloco">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+                   stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 17h14c-2-2-2-4-2-7a5 5 0 0 0-10 0c0 3 0 5-2 7Zm5 3h4"/>
               </svg>
             </a>
-            <a routerLink="/student/profile" class="avatar" [attr.aria-label]="'profile' | transloco">{{ initials() }}</a>
+
+            <div class="profile-menu-wrap">
+              <button
+                type="button"
+                class="profile-trigger"
+                [attr.aria-label]="'profile' | transloco"
+                [attr.aria-expanded]="profileMenuOpen()"
+                (click)="toggleProfileMenu($event)"
+              >
+                <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+                <span class="profile-meta">
+                  <strong>{{ displayName() }}</strong>
+                  @if (session.current()?.user?.grade; as gr) {
+                    <small>Grade {{ gr }} · {{ session.current()?.user?.medium || 'A/L' }}</small>
+                  } @else {
+                    <small>G.C.E. A/L</small>
+                  }
+                </span>
+              </button>
+
+              @if (profileMenuOpen()) {
+                <div class="profile-dropdown" role="menu">
+                  <a routerLink="/student/profile" role="menuitem" (click)="profileMenuOpen.set(false)">
+                    My profile
+                  </a>
+                  <a routerLink="/student/account-settings" role="menuitem" (click)="profileMenuOpen.set(false)">
+                    Settings
+                  </a>
+                  <button type="button" role="menuitem" class="danger-item" (click)="openLogoutConfirm()">
+                    Log out
+                  </button>
+                </div>
+              }
+            </div>
           </div>
         </header>
 
@@ -51,6 +94,32 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       </div>
     </div>
 
+    @if (logoutConfirmOpen()) {
+      <div class="logout-backdrop" (click)="logoutConfirmOpen.set(false)">
+        <div
+          class="logout-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="urguru-logout-title"
+          aria-describedby="urguru-logout-desc"
+          (click)="$event.stopPropagation()"
+        >
+          <h2 id="urguru-logout-title">Log out?</h2>
+          <p id="urguru-logout-desc">
+            You will return to the sign in screen. Your saved preferences and demo content will stay here.
+          </p>
+          <div class="logout-actions">
+            <button type="button" class="cancel-btn" (click)="logoutConfirmOpen.set(false)">
+              Cancel
+            </button>
+            <button type="button" class="confirm-btn" (click)="confirmLogout()">
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
     <nav class="tab-bar" [attr.aria-label]="'studentNavigation' | transloco">
       @for (tab of tabs; track tab.path) {
         <a [routerLink]="['/student', tab.path]" routerLinkActive="active" ariaCurrentWhenActive="page">
@@ -60,28 +129,86 @@ import { StudentSidebarComponent } from './student-sidebar.component';
     </nav>
   `,
   styles: [`
-    :host { display:block; min-height:100dvh; color:#0e1d44; background:#f2f8fc; }
-    .student-shell { display:flex; min-height:100dvh; }
-    .student-main-region { flex:1; min-width:0; display:flex; flex-direction:column; min-height:100dvh; }
+    :host {
+      display:block;
+      min-height:100dvh;
+      color:#0e1d44;
+      background-color:#f1f8ff;
+    }
+    .student-shell {
+      display:flex;
+      min-height:100dvh;
+      background-color:#f1f8ff;
+    }
+    ur-student-sidebar {
+      background-color:#081638;
+    }
+    .student-main-region {
+      flex:1;
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      min-height:100dvh;
+      background-color:#f1f8ff;
+    }
     .student-header { display:flex; align-items:center; justify-content:space-between; min-height:68px;
-      padding:0 24px; border-bottom:1px solid #d6e4f8; background:#fff; }
+      padding:0 24px; border-bottom:1px solid #d6e4f8; background:#fff; gap:12px; }
     .header-left, .header-actions { display:flex; align-items:center; gap:12px; }
+    .header-left { flex:1; min-width:0; }
+    .header-actions { margin-inline-start:auto; flex-shrink:0; }
     .student-header a { color:inherit; text-decoration:none; }
-    .header-actions a { display:grid; place-items:center; min-width:44px; min-height:44px; }
+    .icon-action { display:grid; place-items:center; min-width:42px; min-height:42px; border-radius:11px;
+      border:1px solid #e2ecf9; background:#f8fbff; color:#0e1d44; }
     .desktop-search { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 14px;
-      border:1px solid #d6e4f8; border-radius:12px; background:#f5f9ff; color:#465b83; font-size:.85rem; }
-    .avatar { background:#c4dcff; border-radius:12px; color:#302a85 !important; font-weight:800; }
+      width:min(100%, 360px); border:1px solid #d6e4f8; border-radius:12px; background:#f5f9ff; color:#465b83; }
+    .desktop-search input { border:0; outline:0; width:100%; background:transparent; font:inherit;
+      font-size:.86rem; color:#0e1d44; }
+    .profile-menu-wrap { position:relative; }
+    .profile-trigger { display:flex; align-items:center; gap:9px; padding:4px 10px 4px 5px;
+      border:1px solid #d6e4f8; border-radius:13px; background:#f8fbff; cursor:pointer; font:inherit; color:inherit; }
+    .avatar { display:grid; place-items:center; width:36px; height:36px; background:#c4dcff;
+      border-radius:10px; color:#302a85; font-weight:800; font-size:.85rem; flex-shrink:0; }
+    .profile-meta { display:grid; text-align:left; line-height:1.2; }
+    .profile-meta strong { font-size:.8rem; color:#0e1d44; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .profile-meta small { font-size:.7rem; color:#526487; }
+    .profile-dropdown { position:absolute; right:0; top:calc(100% + 6px); min-width:176px; padding:6px;
+      background:#fff; border:1px solid #d6e4f8; border-radius:14px; box-shadow:0 14px 36px rgba(9,30,80,.14);
+      display:grid; gap:2px; z-index:45; }
+    .profile-dropdown a, .profile-dropdown button { display:flex; align-items:center; width:100%;
+      padding:9px 12px; border:0; border-radius:9px; background:transparent; color:#0e1d44;
+      font:inherit; font-size:.86rem; font-weight:600; text-align:left; cursor:pointer; text-decoration:none; box-sizing:border-box; }
+    .profile-dropdown a:hover, .profile-dropdown button:hover { background:#eef5ff; }
+    .profile-dropdown .danger-item { color:#b91c1c; }
     .mobile-menu-toggle { display:none; place-items:center; width:44px; height:44px; border:1px solid #d6e4f8;
       border-radius:10px; background:#f5f9ff; color:#0e1d44; font-size:1.1rem; cursor:pointer; }
-    main { flex:1; min-width:0; }
+    main {
+      display:flow-root;
+      flex:1;
+      min-width:0;
+    }
     .preview-note { margin:12px 16px 0; color:#526487; font-size:.8rem; }
+    .logout-backdrop { position:fixed; inset:0; z-index:80; background:rgba(8,23,58,.52);
+      display:grid; place-items:center; padding:16px; }
+    .logout-dialog { width:min(390px, 100%); background:#fff; border:1px solid #d5e4ff;
+      border-radius:18px; padding:24px; box-shadow:0 24px 70px rgba(9,30,80,.22); color:#101b43; }
+    .logout-dialog h2 { margin:0 0 8px; font-size:1.35rem; }
+    .logout-dialog p { margin:0; color:#51627d; font-size:.9rem; line-height:1.55; }
+    .logout-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
+    .logout-actions button { min-height:42px; padding:9px 18px; border-radius:11px; font:inherit;
+      font-size:.88rem; font-weight:700; cursor:pointer; }
+    .logout-actions .cancel-btn { background:#fff; border:1px solid #b9d1fa; color:#0d47ff; }
+    .logout-actions .confirm-btn { background:#0d47ff; border:1px solid #0d47ff; color:#fff; }
     .tab-bar { display:none; }
     @media (max-width:760px) {
-      .student-header { min-height:64px; padding:0 16px; }
-      .desktop-search { display:none; }
+      ur-student-sidebar { background-color:transparent; }
+      .student-header { min-height:64px; padding:0 14px; }
+      .desktop-search, .profile-meta { display:none; }
+      .profile-trigger { padding:3px; border:0; background:transparent; }
       .mobile-menu-toggle { display:grid; }
-      .student-main-region { padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
-      main { min-height:calc(100dvh - 126px - env(safe-area-inset-bottom)); }
+      main {
+        min-height:calc(100dvh - 64px);
+        padding-bottom:calc(68px + env(safe-area-inset-bottom));
+      }
       .tab-bar { display:flex; position:fixed; inset:auto 0 0; z-index:10; padding:4px 6px env(safe-area-inset-bottom);
         background:#fff; border-top:1px solid #d6e4f8; }
       .tab-bar a { flex:1; min-width:0; min-height:52px; display:grid; justify-items:center; align-content:center;
@@ -91,10 +218,23 @@ import { StudentSidebarComponent } from './student-sidebar.component';
     }
   `],
 })
-export class LayoutComponent {
+export class LayoutComponent implements OnInit {
   readonly session = inject(SessionService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
   readonly mobileMenuOpen = signal(false);
+  readonly profileMenuOpen = signal(false);
+  readonly logoutConfirmOpen = signal(false);
+  searchQuery = '';
+
+  ngOnInit(): void {
+    const current = this.session.current();
+    if (current?.role === 'student' && current.accessToken?.trim() && !current.user?.fullName) {
+      this.auth.getMe().pipe(catchError(() => EMPTY)).subscribe();
+    }
+  }
+
   readonly tabs = [
     { path: 'dashboard', label: 'home', icon: '⌂' },
     { path: 'subjects', label: 'explore', icon: '⌕' },
@@ -103,9 +243,54 @@ export class LayoutComponent {
     { path: 'profile', label: 'profile', icon: '◎' },
   ];
 
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.profileMenuOpen()) {
+      this.profileMenuOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.profileMenuOpen.set(false);
+    this.logoutConfirmOpen.set(false);
+  }
+
   initials(): string {
     const name = this.session.current()?.user?.fullName?.trim();
     return name ? name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() : 'S';
+  }
+
+  displayName(): string {
+    return this.session.current()?.user?.fullName?.trim() || 'Student Profile';
+  }
+
+  submitHeaderSearch(): void {
+    const q = this.searchQuery.trim();
+    void this.router.navigate(['/student/subjects'], {
+      queryParams: { screen: 'HO-02', q: q || null },
+    });
+  }
+
+  toggleProfileMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    this.profileMenuOpen.update((v) => !v);
+  }
+
+  openLogoutConfirm(): void {
+    this.profileMenuOpen.set(false);
+    this.logoutConfirmOpen.set(true);
+  }
+
+  confirmLogout(): void {
+    this.logoutConfirmOpen.set(false);
+    this.auth.logout().subscribe({
+      next: () => void this.router.navigate(['/student/login']),
+      error: () => {
+        this.session.clear();
+        void this.router.navigate(['/student/login']);
+      },
+    });
   }
 
   leave(): void {

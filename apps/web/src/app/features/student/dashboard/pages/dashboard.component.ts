@@ -47,6 +47,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       <section aria-labelledby="performance">
         <div class="section-heading feature-title">
           <h2 id="performance"><span aria-hidden="true">▥</span> {{ 'performance' | transloco }}</h2>
+          <a routerLink="/student/progress">View Analytics →</a>
         </div>
         <div class="performance-panel">
           <div class="accuracy" [class.sample]="preview()">
@@ -96,16 +97,29 @@ import { SessionService } from '@ur/core/auth/session.service';
           }
         </section>
         <section class="panel">
-          <h2>{{ 'myProgress' | transloco }}</h2>
+          <div class="section-heading">
+            <h2>{{ 'myProgress' | transloco }}</h2>
+            <a routerLink="/student/progress">View progress →</a>
+          </div>
           <p>{{ (preview() ? 'sampleProgress' : 'progressUnavailable') | transloco }}</p>
         </section>
       </div>
+
+      <section class="forum-banner" aria-labelledby="forum-cta-heading">
+        <div>
+          <span class="forum-kicker">LEARN TOGETHER</span>
+          <h2 id="forum-cta-heading">Stuck on a question?</h2>
+          <p>Ask the anonymous student community and get help from fellow A/L learners.</p>
+        </div>
+        <a class="forum-cta" routerLink="/student/forum">Open Student Forum →</a>
+      </section>
       </div>
       <aside class="home-side" [attr.aria-label]="'learningOverview' | transloco">
         <section class="panel highlight">
           <h2>{{ 'examReadiness' | transloco }}</h2>
           <h3>{{ 'stayOnTrack' | transloco }}</h3>
           <p>{{ 'planRevision' | transloco }}</p>
+          <a class="panel-action" routerLink="/student/exam-readiness">Open Exam Readiness →</a>
         </section>
         <section class="panel">
           <div class="section-heading"><h2>{{ 'myTasks' | transloco }}</h2><a routerLink="/student/assignments">{{ 'viewAll' | transloco }}</a></div>
@@ -121,7 +135,7 @@ import { SessionService } from '@ur/core/auth/session.service';
         <section class="panel assistant">
           <h2>{{ 'aiAssistant' | transloco }}</h2>
           <p>{{ 'askQuestions' | transloco }}</p>
-          <small>{{ 'aiUnavailable' | transloco }}</small>
+          <a class="panel-action" routerLink="/student/ai-assistant">Ask a question →</a>
         </section>
         <section class="panel">
           <div class="section-heading"><h2>{{ 'recommendedTeachers' | transloco }}</h2><a routerLink="/student/teachers">{{ 'findTeachers' | transloco }}</a></div>
@@ -189,6 +203,14 @@ import { SessionService } from '@ur/core/auth/session.service';
     .panel h3 { margin:0 0 8px; }
     .highlight { background:linear-gradient(140deg,#fff,#e5f4ff); }
     .assistant { background:linear-gradient(140deg,#f4efff,#eaf4ff); }
+    .panel-action { display:inline-block; margin-top:10px; color:var(--dev3-blue); font-size:.82rem; font-weight:800; text-decoration:none; }
+    .forum-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;
+      padding:18px 20px; border-radius:18px; background:linear-gradient(125deg,#1e3a8a,#2563eb); color:#fff; }
+    .forum-kicker { display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:.09em; opacity:.88; margin-bottom:4px; }
+    .forum-banner h2 { margin:0 0 4px; font-size:1.1rem; color:#fff; }
+    .forum-banner p { margin:0; font-size:.85rem; color:#dbeafe; }
+    .forum-cta { display:inline-flex; align-items:center; padding:9px 16px; border-radius:11px; background:#fff;
+      color:#1d4ed8; font-size:.84rem; font-weight:800; text-decoration:none; white-space:nowrap; }
     .task { display:flex; align-items:center; gap:8px; padding:8px 0; font-size:.84rem; }
     @media (min-width:761px) {
       .home { padding:28px 32px; gap:20px; }
@@ -217,8 +239,8 @@ export class DashboardPageComponent {
     { label: 'MCQ Practice', icon: 'Xact', color: 'blue', path: '/student/xact' },
     { label: 'Browse Courses', icon: '▧', color: 'green', path: '/student/subjects' },
     { label: 'Assessments', icon: '☑', color: 'orange', path: '/student/assignments' },
-    { label: 'Ask AI', icon: '✧', color: 'sky' },
-    { label: 'My Progress', icon: '▦', color: 'pink' },
+    { label: 'Ask AI', icon: '✧', color: 'sky', path: '/student/ai-assistant' },
+    { label: 'My Progress', icon: '▦', color: 'pink', path: '/student/progress' },
   ];
   readonly courses = [{ name: 'Combined Mathematics' }, { name: 'Physics' }];
   readonly tasks = ['Complete Mathematics revision', 'Submit Science assignment', 'Take English practice test', 'Revise past papers'];
