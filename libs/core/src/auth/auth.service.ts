@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { map, Observable, tap } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { EMPTY, Observable, catchError, defer, finalize, map, of, switchMap, tap, throwError } from 'rxjs';
 import { APP_SETTINGS } from '../config/app-settings';
 import { SessionService } from './session.service';
 import { UserMe } from '@ur/models/session';
@@ -44,33 +44,174 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly settings = inject(APP_SETTINGS);
   private readonly sessionService = inject(SessionService);
+  private pendingRegistration: RegisterStudentPayload | null = null;
+  private lastStudentSignInCredentials: LoginPayload | null = null;
+  private registerInFlight = false;
+  private verifyInFlight = false;
+  private resendInFlight = false;
+
+  getLastStudentSignInCredentials(): LoginPayload | null {
+    return this.lastStudentSignInCredentials ? { ...this.lastStudentSignInCredentials } : null;
+  }
+
+  private rememberStudentSignInCredentials(email: string, password: string): void {
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !password) return;
+    this.lastStudentSignInCredentials = {
+      email: normalizedEmail,
+      password
+    };
+  }
 
   private get baseUrl(): string {
     return this.settings.apiBaseUrl.replace(/\/$/, '');
   }
 
   registerStudent(payload: RegisterStudentPayload): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/auth/register/student`, payload);
+    return defer(() => {
+      if (this.registerInFlight) return EMPTY;
+      this.registerInFlight = true;
+      this.sessionService.clear();
+      const normalizedPayload: RegisterStudentPayload = {
+        ...payload,
+        email: payload.email.trim(),
+        fullName: payload.fullName.trim(),
+        school: payload.school?.trim()
+      };
+      return this.http.post(`${this.baseUrl}/auth/register/student`, normalizedPayload).pipe(
+        tap(() => {
+          this.pendingRegistration = normalizedPayload;
+          this.rememberStudentSignInCredentials(normalizedPayload.email, normalizedPayload.password);
+        }),
+        finalize(() => {
+          this.registerInFlight = false;
+        })
+      );
+    });
+  }
+
+  consumePendingRegistration(email: string): RegisterStudentPayload | null {
+    const pending = this.pendingRegistration;
+    if (pending && pending.email.toLowerCase() === email.trim().toLowerCase()) {
+      this.pendingRegistration = null;
+      return pending;
+    }
+    return null;
+  }
+
+  getPendingRegistration(email?: string): RegisterStudentPayload | null {
+    const pending = this.pendingRegistration;
+    if (!pending) return null;
+    if (!email || pending.email.toLowerCase() === email.trim().toLowerCase()) {
+      return pending;
+    }
+    return null;
+  }
+
+  getPendingRegistrationEmail(): string | null {
+    return this.pendingRegistration?.email ?? null;
   }
 
   verifyContact(payload: VerifyContactPayload): Observable<unknown> {
     return this.http.post(`${this.baseUrl}/auth/verify-contact`, payload);
   }
 
+  verifyStudentEmail(payload: VerifyContactPayload): Observable<UserMe> {
+    return defer(() => {
+      if (this.verifyInFlight) return EMPTY;
+      this.verifyInFlight = true;
+      const email = payload.email.trim();
+      const code = payload.code.trim();
+
+      return this.http.post<TokenResponse | null>(`${this.baseUrl}/auth/verify-student`, { email, code }).pipe(
+        catchError((err: unknown) => {
+          if (err instanceof HttpErrorResponse && (err.status === 404 || err.status === 405)) {
+            return this.http.post<TokenResponse | null>(`${this.baseUrl}/auth/verify-contact`, { email, code });
+          }
+          return throwError(() => err);
+        }),
+        switchMap((tokenRes) => {
+          const pending = this.consumePendingRegistration(email);
+          const fallbackUser: UserMe = pending
+            ? {
+                email: pending.email,
+                fullName: pending.fullName,
+                roles: ['Student'],
+                grade: pending.grade,
+                medium: pending.medium,
+                streamId: pending.streamId,
+                school: pending.school,
+                district: pending.district
+              }
+            : {
+                email,
+                roles: ['Student'],
+                grade: 12
+              };
+
+          if (tokenRes?.accessToken?.trim()) {
+            this.sessionService.acceptBackendSession({
+              role: 'student',
+              accessToken: tokenRes.accessToken,
+              refreshToken: tokenRes.refreshToken,
+              expiresAtUtc: tokenRes.expiresAtUtc,
+              user: fallbackUser
+            });
+            return this.getMe().pipe(
+              catchError(() => {
+                if (!this.sessionService.hasRole(['student'])) {
+                  this.sessionService.acceptRegisteredStudent(fallbackUser);
+                } else {
+                  this.sessionService.updateUserProfile(fallbackUser);
+                }
+                return of(fallbackUser);
+              })
+            );
+          }
+
+          if (pending) {
+            return this.completeStudentRegistrationSession(pending).pipe(
+              map(() => this.sessionService.current()?.user ?? fallbackUser)
+            );
+          }
+
+          this.establishVerifiedEmailSession(email);
+          return of(fallbackUser);
+        }),
+        finalize(() => {
+          this.verifyInFlight = false;
+        })
+      );
+    });
+  }
+
   resendVerification(email: string): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/auth/resend-verification`, { email });
+    return defer(() => {
+      if (this.resendInFlight) return EMPTY;
+      this.resendInFlight = true;
+      return this.http.post(`${this.baseUrl}/auth/resend-verification`, { email: email.trim() }).pipe(
+        finalize(() => {
+          this.resendInFlight = false;
+        })
+      );
+    });
   }
 
   login(payload: LoginPayload): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>(`${this.baseUrl}/auth/login`, payload).pipe(
+    const normalizedEmail = payload.email.trim();
+    return this.http.post<TokenResponse>(`${this.baseUrl}/auth/login`, {
+      email: normalizedEmail,
+      password: payload.password
+    }).pipe(
       tap((res) => {
+        this.rememberStudentSignInCredentials(normalizedEmail, payload.password);
         this.sessionService.acceptBackendSession({
           role: 'student',
           accessToken: res.accessToken,
           refreshToken: res.refreshToken,
           expiresAtUtc: res.expiresAtUtc,
           user: {
-            email: payload.email
+            email: normalizedEmail
           }
         });
       })
@@ -81,7 +222,55 @@ export class AuthService {
     return this.http.post<TokenResponse>(`${this.baseUrl}/auth/refresh`, { refreshToken });
   }
 
+  completeStudentRegistrationSession(payload: RegisterStudentPayload): Observable<unknown> {
+    const fallbackUser: UserMe = {
+      email: payload.email.trim(),
+      fullName: payload.fullName.trim(),
+      roles: ['Student'],
+      grade: payload.grade,
+      medium: payload.medium,
+      streamId: payload.streamId,
+      school: payload.school,
+      district: payload.district
+    };
+
+    return this.login({
+      email: payload.email.trim(),
+      password: payload.password
+    }).pipe(
+      switchMap(() => this.getMe().pipe(catchError(() => {
+        if (!this.sessionService.hasRole(['student'])) {
+          this.sessionService.acceptRegisteredStudent(fallbackUser);
+        } else {
+          this.sessionService.updateUserProfile(fallbackUser);
+        }
+        return of(fallbackUser);
+      }))),
+      catchError(() => {
+        this.sessionService.acceptRegisteredStudent(fallbackUser);
+        return of(fallbackUser);
+      }),
+      tap(() => {
+        if (!this.sessionService.hasRole(['student'])) {
+          this.sessionService.acceptRegisteredStudent(fallbackUser);
+        }
+      })
+    );
+  }
+
+  establishVerifiedEmailSession(email: string): void {
+    this.sessionService.acceptRegisteredStudent({
+      email: email.trim(),
+      roles: ['Student'],
+      grade: 12
+    });
+  }
+
   getMe(): Observable<UserMe> {
+    const cur = this.sessionService.current();
+    if (cur && !cur.accessToken && cur.user) {
+      return of(cur.user);
+    }
     return this.http.get<UserMe & { studentProfile?: Pick<UserMe, 'grade' | 'medium' | 'streamId' | 'school' | 'district' | 'subjectIds'> | null }>(
       `${this.baseUrl}/users/me`
     ).pipe(
@@ -93,6 +282,11 @@ export class AuthService {
   }
 
   updateStudentProfile(payload: UpdateStudentProfilePayload): Observable<unknown> {
+    const cur = this.sessionService.current();
+    if (cur && !cur.accessToken) {
+      this.sessionService.updateUserProfile(payload);
+      return of(payload);
+    }
     return this.http.patch(`${this.baseUrl}/students/me/profile`, payload).pipe(
       tap(() => {
         this.sessionService.updateUserProfile(payload);
@@ -101,6 +295,18 @@ export class AuthService {
   }
 
   logout(): Observable<unknown> {
+    const activeEmail = this.sessionService.current()?.user?.email?.trim();
+    if (
+      activeEmail &&
+      (!this.lastStudentSignInCredentials ||
+        this.lastStudentSignInCredentials.email.toLowerCase() !== activeEmail.toLowerCase())
+    ) {
+      this.lastStudentSignInCredentials = { email: activeEmail, password: '' };
+    }
+    if (!this.sessionService.current()?.accessToken) {
+      this.sessionService.clear();
+      return of(null);
+    }
     return this.http.post(`${this.baseUrl}/auth/logout`, {}).pipe(
       tap(() => {
         this.sessionService.clear();

@@ -11,6 +11,11 @@ export const routes: Routes = [
     title: 'UR GURU | DEV 3 Design Preview',
     loadComponent: () => import('./features/student/shared/design-preview.component').then((m) => m.DesignPreviewComponent),
   },
+  {
+    path: 'student/register/terms',
+    title: 'UR GURU | Student Terms of Service',
+    loadComponent: () => import('./features/auth/student-terms.component').then((m) => m.StudentTermsComponent),
+  },
   { path: 'student/register', loadComponent: () => import('./features/auth/student-register.component').then((m) => m.StudentRegisterComponent) },
   { path: 'student/verify-email', loadComponent: () => import('./features/auth/verify-email.component').then((m) => m.VerifyEmailComponent) },
   { path: 'student/login', loadComponent: () => import('./features/auth/student-signin.component').then((m) => m.StudentSignInComponent) },

@@ -1,13 +1,35 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-type PaymentStep = 'PY-01' | 'PY-02' | 'PY-03' | 'PY-04' | 'PY-05';
+export type PaymentStep =
+  | 'PY-01'
+  | 'PY-02'
+  | 'PY-03'
+  | 'PY-04'
+  | 'PY-05'
+  | 'PY-06'
+  | 'RG-01'
+  | 'RG-02'
+  | 'RG-03';
 type PaymentMethod = 'card' | 'bank' | 'wallet';
+
+const VALID_STEPS: readonly PaymentStep[] = [
+  'PY-01',
+  'PY-02',
+  'PY-03',
+  'PY-04',
+  'PY-05',
+  'PY-06',
+  'RG-01',
+  'RG-02',
+  'RG-03',
+];
 
 @Component({
   selector: 'ur-student-payments',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [FormsModule, RouterLink, TranslocoPipe],
   styleUrl: '../payments.styles.scss',
   template: `
     <div class="payments-page">
@@ -25,6 +47,16 @@ type PaymentMethod = 'card' | 'bank' | 'wallet';
         </button>
         <button type="button" [class.on]="step() === 'PY-05'" (click)="step.set('PY-05')">
           {{ 'payments.tabHistory' | transloco }}
+        </button>
+        <button type="button" [class.on]="step() === 'PY-06'" (click)="step.set('PY-06')">
+          Billing (PY-06)
+        </button>
+        <button
+          type="button"
+          [class.on]="step() === 'RG-01' || step() === 'RG-02' || step() === 'RG-03'"
+          (click)="step.set('RG-01')"
+        >
+          Change / Refund (RG)
         </button>
       </nav>
 
@@ -413,13 +445,301 @@ type PaymentMethod = 'card' | 'bank' | 'wallet';
                 <strong>LKR 0</strong>
               </div>
             </article>
+
+            <button type="button" class="btn secondary" (click)="step.set('PY-06')">
+              Billing &amp; renewal (PY-06) →
+            </button>
+          </div>
+        }
+
+        @case ('PY-06') {
+          <div>
+            <div class="pm-intro">
+              <h2>Class <span>billing</span></h2>
+              <p>Understand the current fee period, renewal options, and cancellation rules.</p>
+            </div>
+
+            <section class="receipt-card">
+              <div class="pr-row">
+                <span>Class</span>
+                <strong>{{ 'payments.classValue' | transloco }}</strong>
+              </div>
+              <div class="pr-row">
+                <span>Billing model</span>
+                <strong>Pay per course / class</strong>
+              </div>
+              <div class="pr-row">
+                <span>Current period</span>
+                <strong>Monthly · Sample</strong>
+              </div>
+              <div class="pr-row">
+                <span>Next payment</span>
+                <strong>Student confirmation required</strong>
+              </div>
+            </section>
+
+            <div class="pm-notice">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v6m0-10h.01" />
+              </svg>
+              <p>Next-period fees and refund terms are always shown clearly before any new charge.</p>
+            </div>
+
+            <div class="stack-actions">
+              <a class="btn" routerLink="/student/continuation" [queryParams]="{ screen: 'CM-01' }">
+                Review continuation →
+              </a>
+              <button type="button" class="btn secondary" (click)="step.set('RG-01')">
+                Change or cancel class →
+              </button>
+              <button type="button" class="btn secondary" (click)="step.set('PY-05')">
+                Payment history
+              </button>
+            </div>
+          </div>
+        }
+
+        @case ('RG-01') {
+          <div>
+            <div class="pm-intro">
+              <h2>Change or <span>cancel class</span></h2>
+              <p>Review your active enrollment and choose how you would like to proceed.</p>
+            </div>
+
+            <section class="receipt-card">
+              <div class="pr-row">
+                <span>Class</span>
+                <strong>{{ 'payments.classValue' | transloco }}</strong>
+              </div>
+              <div class="pr-row">
+                <span>Teacher</span>
+                <strong>Ms. Nirmala S.</strong>
+              </div>
+              <div class="pr-row">
+                <span>Status</span>
+                <strong>Active · Sample</strong>
+              </div>
+            </section>
+
+            <h3 class="rg-section-title">What would you like to do?</h3>
+            <div class="pm-choice-group" role="radiogroup" aria-label="Change or cancel action">
+              <button
+                type="button"
+                role="radio"
+                class="pm-choice"
+                [class.on]="changeAction() === 'switch'"
+                [attr.aria-checked]="changeAction() === 'switch'"
+                (click)="changeAction.set('switch')"
+              >
+                <span class="pm-radio" aria-hidden="true"></span>
+                <span class="pm-choice-copy">
+                  <strong>Switch teacher or batch</strong>
+                  <span>Subject to seat availability and transfer policy</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                class="pm-choice"
+                [class.on]="changeAction() === 'cancel'"
+                [attr.aria-checked]="changeAction() === 'cancel'"
+                (click)="changeAction.set('cancel')"
+              >
+                <span class="pm-radio" aria-hidden="true"></span>
+                <span class="pm-choice-copy">
+                  <strong>Cancel future enrollment</strong>
+                  <span>Stops upcoming renewals; refund eligibility follows policy</span>
+                </span>
+              </button>
+            </div>
+
+            <div class="pm-notice">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v6m0-10h.01" />
+              </svg>
+              <p>Timing, refund eligibility, and teacher-switch conditions are evaluated against platform policy.</p>
+            </div>
+
+            <div class="stack-actions">
+              <button type="button" class="btn" (click)="goToRefundForm()">
+                Continue request →
+              </button>
+              <button type="button" class="btn secondary" (click)="step.set('PY-06')">
+                Back to billing
+              </button>
+            </div>
+          </div>
+        }
+
+        @case ('RG-02') {
+          <div>
+            <div class="pm-intro">
+              <h2>Refund / <span>cancellation request</span></h2>
+              <p>Provide the details required for operations review.</p>
+            </div>
+
+            <section class="receipt-card">
+              <div class="pr-row">
+                <span>Enrollment</span>
+                <strong>DEMO-EN-2401</strong>
+              </div>
+              <div class="pr-row">
+                <span>Payment reference</span>
+                <strong>DEMO-PY-5631</strong>
+              </div>
+              <div class="pr-row">
+                <span>Refund eligibility</span>
+                <strong>Requires policy evaluation</strong>
+              </div>
+            </section>
+
+            <h3 class="rg-section-title">Select a reason *</h3>
+            <div class="pm-choice-group" role="radiogroup" aria-label="Refund or cancellation reason">
+              @for (reason of refundReasons; track reason) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="pm-choice"
+                  [class.on]="refundReason() === reason"
+                  [attr.aria-checked]="refundReason() === reason"
+                  (click)="selectRefundReason(reason)"
+                >
+                  <span class="pm-radio" aria-hidden="true"></span>
+                  <span class="pm-choice-copy">
+                    <strong>{{ reason }}</strong>
+                  </span>
+                </button>
+              }
+            </div>
+
+            <label class="rg-section-title" for="rgNotes" style="display:block;">
+              Additional information
+            </label>
+            <textarea
+              id="rgNotes"
+              class="rg-textarea"
+              rows="3"
+              placeholder="Explain why you are requesting a change or refund…"
+              [(ngModel)]="refundNote"
+            ></textarea>
+
+            @if (refundError()) {
+              <p class="rg-error" role="alert">{{ refundError() }}</p>
+            }
+
+            <p class="ps-disclaimer" style="margin-bottom: 12px;">
+              Submitting a request does not trigger an automatic reversal; all requests undergo operations review.
+            </p>
+
+            <div class="stack-actions">
+              <button type="button" class="btn" (click)="submitRefundRequest()">
+                Submit request →
+              </button>
+              <button type="button" class="btn secondary" (click)="step.set('RG-01')">
+                ← Back
+              </button>
+            </div>
+          </div>
+        }
+
+        @case ('RG-03') {
+          <div>
+            <div class="pm-intro">
+              <h2>Request <span>status</span></h2>
+              <p>Track your change, cancellation, or refund request.</p>
+            </div>
+
+            <section class="receipt-card">
+              <span class="badge-pill warn" style="margin-bottom: 10px;">Under review</span>
+              <div class="pr-row">
+                <span>Request ID</span>
+                <strong>DEMO-RG-0392</strong>
+              </div>
+              <div class="pr-row">
+                <span>Enrollment</span>
+                <strong>{{ 'payments.classValue' | transloco }}</strong>
+              </div>
+              <div class="pr-row">
+                <span>Reason</span>
+                <strong>{{ refundReason() || 'Teacher / schedule change' }}</strong>
+              </div>
+              <div class="pr-row">
+                <span>Next step</span>
+                <strong>Operations review</strong>
+              </div>
+            </section>
+
+            <h3 class="rg-section-title">Status history</h3>
+            <div class="rg-timeline">
+              <div class="rg-timeitem">
+                <span class="rg-dot" aria-hidden="true"></span>
+                <div>
+                  <b>Request submitted</b>
+                  <small>Recorded for review</small>
+                </div>
+              </div>
+              <div class="rg-timeitem">
+                <span class="rg-dot" aria-hidden="true"></span>
+                <div>
+                  <b>Awaiting operations evaluation</b>
+                  <small>Final outcome depends on verified attendance and refund policy.</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack-actions">
+              <a class="btn secondary" routerLink="/student/support" [queryParams]="{ screen: 'SP-02' }">
+                Contact support
+              </a>
+              <button type="button" class="btn secondary" (click)="step.set('PY-05')">
+                Back to payment history
+              </button>
+            </div>
           </div>
         }
       }
     </div>
   `,
 })
-export class PaymentsPageComponent {
+export class PaymentsPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+
   readonly step = signal<PaymentStep>('PY-01');
   readonly selectedMethod = signal<PaymentMethod>('card');
+  readonly changeAction = signal<'switch' | 'cancel'>('switch');
+  readonly refundReasons = ['Teacher / schedule change', 'Unable to attend', 'Other reason'];
+  readonly refundReason = signal<string>('');
+  readonly refundError = signal<string>('');
+  refundNote = '';
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      const sc = params.get('screen') as PaymentStep | null;
+      if (sc && VALID_STEPS.includes(sc)) {
+        this.step.set(sc);
+      }
+    });
+  }
+
+  goToRefundForm(): void {
+    this.refundError.set('');
+    this.step.set('RG-02');
+  }
+
+  selectRefundReason(reason: string): void {
+    this.refundReason.set(reason);
+    this.refundError.set('');
+  }
+
+  submitRefundRequest(): void {
+    if (!this.refundReason()) {
+      this.refundError.set('Select a reason for the request.');
+      return;
+    }
+    this.refundError.set('');
+    this.step.set('RG-03');
+  }
 }

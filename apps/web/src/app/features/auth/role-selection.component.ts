@@ -35,7 +35,7 @@ import { Router } from '@angular/router';
               <h3>I am a Teacher / Tutor</h3>
               <p>Publish course batches, conduct interactive live sessions, upload resources and track student results.</p>
             </div>
-            <button type="button" class="btn btn-secondary">Join as Teacher →</button>
+            <button type="button" class="btn btn-primary">Join as Teacher →</button>
           </div>
         </div>
 

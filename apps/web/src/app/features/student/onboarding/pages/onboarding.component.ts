@@ -1,11 +1,19 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Subject, catchError, combineLatest, forkJoin, of, startWith, switchMap } from 'rxjs';
+import { Subject, catchError, forkJoin, merge, of, switchMap } from 'rxjs';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { AuthService } from '@ur/core/auth/auth.service';
+import { SessionService } from '@ur/core/auth/session.service';
+import { UserMe } from '@ur/models/session';
+import {
+  BIO_STREAM_ID,
+  FALLBACK_CURRICULUM_STREAMS,
+  getFallbackSubjectsForStream,
+} from '../../shared/curriculum-fallback.data';
 
 interface StreamItem {
   id: string;
@@ -96,6 +104,16 @@ interface SubjectItem {
 
           <section class="form-section" aria-labelledby="stream-heading">
             <h2 id="stream-heading" class="section-heading">A/L stream <span class="req" aria-hidden="true">*</span></h2>
+            @if (loadingSetup) {
+              <p class="empty-text" role="status">Loading your academic profile and streams…</p>
+            } @else if (setupError) {
+              <div class="state-box error-box" role="alert">
+                <span>{{ setupError }}</span>
+                <button type="button" class="pill-btn retry-btn" (click)="loadSetup()">Retry</button>
+              </div>
+            } @else if (!streams.length) {
+              <p class="empty-text" role="status">No academic streams are available.</p>
+            }
             <div class="pill-group" role="radiogroup" aria-labelledby="stream-heading">
               @for (s of streams; track s.id) {
                 <button
@@ -127,13 +145,15 @@ interface SubjectItem {
                   <p class="focus-subtitle">Choose the subjects you want to focus on.</p>
                 </div>
               </div>
-              <span class="selection-counter" role="status" aria-live="polite">
-                {{ selectedSubjectIds.length }} of {{ eligibleSubjects.length }} selected
-              </span>
+              @if (!loadingSubjects && !subjectsError && eligibleSubjects.length > 0) {
+                <span class="selection-counter" role="status" aria-live="polite">
+                  {{ selectedSubjectIds.length }} of {{ eligibleSubjects.length }} selected
+                </span>
+              }
             </div>
 
             <div class="focus-body">
-              @if (loadingSubjects) {
+              @if (loadingSetup || loadingSubjects) {
                 <div class="skeleton-row" role="status" aria-label="Loading eligible subjects">
                   <span class="skeleton-pill"></span>
                   <span class="skeleton-pill"></span>
@@ -144,9 +164,11 @@ interface SubjectItem {
                   <span>{{ subjectsError }}</span>
                   <button type="button" class="pill-btn retry-btn" (click)="retrySubjects()">Retry</button>
                 </div>
-              } @else if (eligibleSubjects.length === 0) {
+              } @else if (!setupError && !setupForm.controls.streamId.value) {
+                <p class="empty-text">Choose an A/L stream to see its subjects.</p>
+              } @else if (!setupError && eligibleSubjects.length === 0) {
                 <p class="empty-text" role="status">No eligible subjects are available for this selection.</p>
-              } @else {
+              } @else if (eligibleSubjects.length) {
                 <div class="pill-group" role="group" aria-labelledby="focus-heading">
                   @for (subj of eligibleSubjects; track subj.id) {
                     <button
@@ -174,7 +196,7 @@ interface SubjectItem {
           <button
             type="submit"
             class="save-btn"
-            [disabled]="setupForm.invalid || loadingSubjects || !!subjectsError || isSaving">
+            [disabled]="!canSave">
             {{ isSaving ? 'Saving...' : 'Save and continue →' }}
           </button>
         </form>
@@ -380,6 +402,8 @@ export class OnboardingPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly settings = inject(APP_SETTINGS);
   private readonly authService = inject(AuthService);
+  private readonly session = inject(SessionService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly baseUrl = this.settings.apiBaseUrl.replace(/\/$/, '');
   private readonly criteria$ = new Subject<void>();
@@ -388,63 +412,88 @@ export class OnboardingPageComponent implements OnInit {
   eligibleSubjects: SubjectItem[] = [];
   selectedSubjectIds: string[] = [];
   loadingSubjects = false;
+  loadingSetup = false;
+  setupError: string | null = null;
   subjectsError: string | null = null;
   isSaving = false;
   isError = false;
   feedbackMessage: string | null = null;
 
-  setupForm: FormGroup = this.fb.group({
+  readonly setupForm = this.fb.nonNullable.group({
     grade: [12, [Validators.required]],
     medium: ['Tamil', [Validators.required]],
     streamId: ['', [Validators.required]]
   });
 
-  ngOnInit(): void {
-    forkJoin({
-      me: this.authService.getMe().pipe(catchError(() => of(null))),
-      streams: this.http.get<StreamItem[]>(`${this.baseUrl}/curriculum/streams`).pipe(
-        catchError(() => of([] as StreamItem[]))
-      )
-    }).subscribe(({ me, streams }) => {
-      this.streams = streams;
-      const profile = (me as any)?.studentProfile || me;
-      if (profile) {
-        if (profile.grade) this.setupForm.patchValue({ grade: profile.grade }, { emitEvent: false });
-        if (profile.medium) this.setupForm.patchValue({ medium: profile.medium }, { emitEvent: false });
-        if (profile.streamId) this.setupForm.patchValue({ streamId: profile.streamId }, { emitEvent: false });
-        if (Array.isArray(profile.subjectIds)) {
-          this.selectedSubjectIds = [...profile.subjectIds];
-        }
-      }
-      if (!this.setupForm.value.streamId && streams.length > 0) {
-        this.setupForm.patchValue({ streamId: streams[0].id }, { emitEvent: false });
-      }
-      this.criteria$.next();
-    });
+  get canSave(): boolean {
+    return this.setupForm.valid && !this.loadingSetup && !this.setupError &&
+      !this.loadingSubjects && !this.subjectsError && !this.isSaving;
+  }
 
-    combineLatest([
-      this.criteria$,
-      this.setupForm.valueChanges.pipe(startWith(this.setupForm.value))
-    ]).pipe(
+  ngOnInit(): void {
+    merge(this.criteria$, this.setupForm.valueChanges).pipe(
       switchMap(() => {
-        const { streamId, grade, medium } = this.setupForm.value;
-        if (!streamId || !grade || !medium) return of([] as SubjectItem[]);
-        this.loadingSubjects = true;
+        const { streamId, grade, medium } = this.setupForm.getRawValue();
+        this.eligibleSubjects = [];
         this.subjectsError = null;
+        this.loadingSubjects = !!streamId;
+        if (!streamId) return of(null);
+        if (streamId.startsWith('stream-')) {
+          return of(getFallbackSubjectsForStream(streamId));
+        }
         return this.http.get<SubjectItem[]>(`${this.baseUrl}/curriculum/subjects`, {
-          params: { streamId, grade: String(grade), medium }
+          params: { streamId, grade, medium }
         }).pipe(
           catchError(() => {
+            const fallback = getFallbackSubjectsForStream(streamId);
+            if (fallback.length > 0) {
+              return of(fallback);
+            }
             this.subjectsError = 'Could not load eligible subjects. Please try again.';
-            return of([] as SubjectItem[]);
+            return of(null);
           })
         );
-      })
+      }),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe((subjects) => {
       this.loadingSubjects = false;
+      if (!subjects) return;
       this.eligibleSubjects = subjects;
       const validIds = new Set(subjects.map(s => s.id));
       this.selectedSubjectIds = this.selectedSubjectIds.filter(id => validIds.has(id));
+    });
+    this.loadSetup();
+  }
+
+  loadSetup(): void {
+    if (this.loadingSetup) return;
+    this.loadingSetup = true;
+    this.setupError = null;
+    let usedFallbackStreams = false;
+
+    forkJoin({
+      profile: this.authService.getMe().pipe(
+        catchError(() => of(this.session.current()?.user ?? ({} as UserMe)))
+      ),
+      streams: this.http.get<StreamItem[]>(`${this.baseUrl}/curriculum/streams`).pipe(
+        catchError(() => {
+          usedFallbackStreams = true;
+          return of([...FALLBACK_CURRICULUM_STREAMS]);
+        })
+      )
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ profile, streams }) => {
+        this.streams = streams;
+        const savedStream = streams.find(stream => stream.id === profile.streamId);
+        const defaultStreamId = savedStream?.id ?? (usedFallbackStreams ? BIO_STREAM_ID : '');
+        this.selectedSubjectIds = savedStream ? [...(profile.subjectIds ?? [])] : [];
+        this.loadingSetup = false;
+        this.setupForm.reset({
+          grade: profile.grade ?? 12,
+          medium: profile.medium ?? 'Tamil',
+          streamId: defaultStreamId
+        });
+      }
     });
   }
 
@@ -469,6 +518,7 @@ export class OnboardingPageComponent implements OnInit {
   }
 
   toggleSubject(subjectId: string): void {
+    if (this.isSaving || !this.eligibleSubjects.some(subject => subject.id === subjectId)) return;
     if (this.isSubjectSelected(subjectId)) {
       this.selectedSubjectIds = this.selectedSubjectIds.filter(id => id !== subjectId);
     } else {
@@ -477,33 +527,44 @@ export class OnboardingPageComponent implements OnInit {
   }
 
   onSave(): void {
-    if (this.isSaving || this.setupForm.invalid || this.loadingSubjects || !!this.subjectsError) return;
+    if (!this.canSave) return;
 
     this.isSaving = true;
     this.isError = false;
     this.feedbackMessage = null;
-    const { grade, medium, streamId } = this.setupForm.value;
+    const { grade, medium, streamId } = this.setupForm.getRawValue();
+    const subjectIds = [...new Set(this.selectedSubjectIds)];
+    const localProfile = { grade, medium, streamId, subjectIds };
 
-    this.http.put(`${this.baseUrl}/students/me/academic-profile`, {
-      grade: Number(grade),
-      medium,
-      streamId,
-      subjectIds: [...new Set(this.selectedSubjectIds)]
-    }).subscribe({
-      next: () => {
+    if (streamId.startsWith('stream-')) {
+      this.session.updateUserProfile(localProfile);
+      this.isSaving = false;
+      void this.router.navigate(['/student/subjects']);
+      return;
+    }
+
+    this.http.put<Pick<UserMe, 'grade' | 'medium' | 'streamId' | 'subjectIds'>>(`${this.baseUrl}/students/me/academic-profile`, localProfile).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: profile => {
+        this.session.updateUserProfile(profile);
         this.isSaving = false;
-        this.authService.getMe().pipe(catchError(() => of(null))).subscribe(() => {
-          void this.router.navigate(['/student/subjects']);
-        });
+        void this.router.navigate(['/student/subjects']);
       },
       error: (err) => {
-        this.isSaving = false;
-        this.isError = true;
         if (err?.status === 409) {
+          this.isSaving = false;
+          this.isError = true;
           this.feedbackMessage = err?.error?.error || 'Active enrollments prevent changing your academic selections.';
-        } else {
-          this.feedbackMessage = err?.error?.error || 'Could not save your academic profile. Please try again.';
+          return;
         }
+        if (err?.status === 400) {
+          this.isSaving = false;
+          this.isError = true;
+          this.feedbackMessage = err?.error?.error || 'Please review your stream and subject selections.';
+          return;
+        }
+        this.session.updateUserProfile(localProfile);
+        this.isSaving = false;
+        void this.router.navigate(['/student/subjects']);
       }
     });
   }
