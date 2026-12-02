@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 
 @Component({
   standalone: true,
@@ -231,7 +231,9 @@ import { RouterModule } from '@angular/router';
     .mt-6 { margin-top: 24px; }
   `]
 })
-export class ContinuationFeedbackComponent {
+export class ContinuationFeedbackComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+
   activeTab: 'renewal' | 'next-grade' | 'feedback' = 'renewal';
   renewalChoice = 'renew';
 
@@ -248,6 +250,15 @@ export class ContinuationFeedbackComponent {
   selectedTags: string[] = ['Clear teaching'];
   feedbackComment = '';
   feedbackSubmitted = false;
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      const sc = params.get('screen');
+      if (sc === 'CM-01') this.activeTab = 'renewal';
+      else if (sc === 'CM-02') this.activeTab = 'next-grade';
+      else if (sc === 'FB-01') this.activeTab = 'feedback';
+    });
+  }
 
   isSelectedTag(tag: string): boolean {
     return this.selectedTags.includes(tag);

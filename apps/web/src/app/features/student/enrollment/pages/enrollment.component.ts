@@ -284,8 +284,11 @@ type BatchChoice = 'weekday' | 'weekend';
               <a class="btn" routerLink="/student/classes">
                 {{ 'enrollment.goToMyClasses' | transloco }}
               </a>
-              <a class="btn secondary" routerLink="/student/payments">
+              <a class="btn secondary" routerLink="/student/payments" [queryParams]="{ screen: 'PY-04' }">
                 {{ 'enrollment.viewReceipt' | transloco }}
+              </a>
+              <a class="btn secondary" routerLink="/student/payments" [queryParams]="{ screen: 'PY-01' }">
+                Checkout preview (PY-01) →
               </a>
               <button type="button" class="btn secondary" (click)="step.set('EN-01')">
                 {{ 'enrollment.enrollAnother' | transloco }}

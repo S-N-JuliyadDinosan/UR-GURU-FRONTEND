@@ -1,7 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 
 @Component({
   standalone: true,
@@ -9,13 +9,13 @@ import { RouterModule } from '@angular/router';
   imports: [CommonModule, FormsModule, RouterModule],
   template: `
     <div class="services-container">
-      <!-- Nav Tabs for TR-02/03/04 & CN-01/02/03 -->
+      <!-- Nav Tabs for CN-01/02/03 & TR-02/03/04 -->
       <nav class="nav-tabs">
-        <button [class.active]="activeTab === 'trial'" (click)="activeTab = 'trial'" class="tab-btn">
-          Class Request & Trial (TR-02/03/04)
-        </button>
         <button [class.active]="activeTab === 'counselling'" (click)="activeTab = 'counselling'" class="tab-btn">
-          Academic Counselling (CN-01/02/03)
+          Academic Guidance (CN-01/02/03)
+        </button>
+        <button [class.active]="activeTab === 'trial'" (click)="activeTab = 'trial'" class="tab-btn">
+          Class Request & Preview Follow-up (TR-02/03/04)
         </button>
       </nav>
 
@@ -113,13 +113,13 @@ import { RouterModule } from '@angular/router';
         </div>
       </div>
 
-      <!-- SECTION 2: Academic Counselling (CN-01, CN-02, CN-03) -->
+      <!-- SECTION 2: Academic Guidance (CN-01, CN-02, CN-03) -->
       <div *ngIf="activeTab === 'counselling'" class="tab-content">
         <header class="tab-header">
           <div class="tag-row">
             <span class="badge badge-amber">Future Scope / Proposed Service</span>
           </div>
-          <h2 class="title">Academic Counselling</h2>
+          <h2 class="title">Academic Guidance</h2>
           <p class="subtitle">Get 1-on-1 guidance about A/L learning pathways and university streams (CN-01/02/03).</p>
         </header>
 
@@ -268,8 +268,10 @@ import { RouterModule } from '@angular/router';
     .mb-2 { margin-bottom: 8px; }
   `]
 })
-export class ExtendedServicesComponent {
-  activeTab: 'trial' | 'counselling' = 'trial';
+export class ExtendedServicesComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+
+  activeTab: 'trial' | 'counselling' = 'counselling';
 
   // Trial (TR-02, TR-03, TR-04)
   trialStep: 'request' | 'confirmed' | 'feedback' = 'request';
@@ -283,13 +285,38 @@ export class ExtendedServicesComponent {
     note: ''
   };
 
-  // Counselling (CN-01, CN-02, CN-03)
+  // Academic Guidance (CN-01, CN-02, CN-03)
   counselStep: 'overview' | 'booking' | 'confirmed' = 'overview';
   counselForm = {
     topic: 'A/L stream guidance',
     language: 'Tamil',
     time: '2:00 PM'
   };
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      const sc = params.get('screen');
+      if (sc === 'TR-02') {
+        this.activeTab = 'trial';
+        this.trialStep = 'request';
+      } else if (sc === 'TR-03') {
+        this.activeTab = 'trial';
+        this.trialStep = 'confirmed';
+      } else if (sc === 'TR-04') {
+        this.activeTab = 'trial';
+        this.trialStep = 'feedback';
+      } else if (sc === 'CN-01') {
+        this.activeTab = 'counselling';
+        this.counselStep = 'overview';
+      } else if (sc === 'CN-02') {
+        this.activeTab = 'counselling';
+        this.counselStep = 'booking';
+      } else if (sc === 'CN-03') {
+        this.activeTab = 'counselling';
+        this.counselStep = 'confirmed';
+      }
+    });
+  }
 
   submitTrialRequest() {
     this.trialStep = 'confirmed';

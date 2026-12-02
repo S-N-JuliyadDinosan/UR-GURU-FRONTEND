@@ -1,9 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { catchError, of, switchMap } from 'rxjs';
 import { AuthService } from '@ur/core/auth/auth.service';
+import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
   selector: 'app-student-signin',
@@ -88,6 +90,7 @@ import { AuthService } from '@ur/core/auth/auth.service';
                   <input
                     id="email"
                     type="email"
+                    [attr.autocomplete]="hasRememberedCredentials ? 'off' : 'username'"
                     formControlName="email"
                     placeholder="Email address">
                 </div>
@@ -106,6 +109,7 @@ import { AuthService } from '@ur/core/auth/auth.service';
                   <input
                     id="password"
                     [type]="showPassword ? 'text' : 'password'"
+                    [attr.autocomplete]="hasRememberedCredentials ? 'new-password' : 'current-password'"
                     formControlName="password"
                     placeholder="Password">
                   <button type="button" class="toggle-pwd" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
@@ -601,19 +605,42 @@ import { AuthService } from '@ur/core/auth/auth.service';
     }
   `]
 })
-export class StudentSignInComponent {
+export class StudentSignInComponent implements OnInit, AfterViewInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly sessionService = inject(SessionService);
   private readonly router = inject(Router);
 
   showPassword = false;
   isSubmitting = false;
   serverError: string | null = null;
+  hasRememberedCredentials = false;
 
   loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]]
   });
+
+  ngOnInit(): void {
+    this.applyRememberedCredentials();
+  }
+
+  ngAfterViewInit(): void {
+    if (this.hasRememberedCredentials) {
+      queueMicrotask(() => this.applyRememberedCredentials());
+    }
+  }
+
+  private applyRememberedCredentials(): void {
+    const remembered = this.authService.getLastStudentSignInCredentials();
+    if (!remembered) return;
+    this.hasRememberedCredentials = !!(remembered.email && remembered.password);
+    this.loginForm.patchValue({
+      email: remembered.email,
+      password: remembered.password
+    });
+    this.loginForm.updateValueAndValidity();
+  }
 
   isInvalid(controlName: string): boolean {
     const control = this.loginForm.get(controlName);
@@ -630,13 +657,19 @@ export class StudentSignInComponent {
     this.serverError = null;
 
     const val = this.loginForm.value;
+    const trimmedEmail = val.email.trim();
     this.authService.login({
-      email: val.email.trim(),
+      email: trimmedEmail,
       password: val.password
-    }).subscribe({
+    }).pipe(
+      switchMap(() => this.authService.getMe().pipe(catchError(() => of(null))))
+    ).subscribe({
       next: () => {
+        if (!this.sessionService.hasRole(['student'])) {
+          this.authService.establishVerifiedEmailSession(trimmedEmail);
+        }
         this.isSubmitting = false;
-        this.router.navigate(['/student/dashboard']);
+        void this.router.navigateByUrl('/student/dashboard', { replaceUrl: true });
       },
       error: (err) => {
         this.isSubmitting = false;

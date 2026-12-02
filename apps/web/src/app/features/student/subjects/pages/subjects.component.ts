@@ -9,6 +9,7 @@ import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { UserMe } from '@ur/models/session';
+import { getFallbackSubjectsForStream } from '../../shared/curriculum-fallback.data';
 
 interface Subject {
   id: string;
@@ -47,8 +48,8 @@ interface ClassPage {
         <p class="a-sub">{{ 'browseClasses' | transloco }}</p>
         @if (catalog().profile; as profile) {
           <section class="card soft">
-            <b>{{ 'gradeValue' | transloco: { grade: profile.grade } }}</b>
-            <p class="hint">{{ 'mediumValue' | transloco: { medium: ((profile.medium || '').toLowerCase() | transloco) } }}</p>
+            <b>{{ 'gradeValue' | transloco: { grade: profile.grade ?? 12 } }}</b>
+            <p class="hint">{{ 'mediumValue' | transloco: { medium: (((profile.medium || 'Tamil').toLowerCase()) | transloco) } }}</p>
           </section>
           <a class="btn secondary" routerLink="/student/onboarding">{{ 'changeGradeAndSubjects' | transloco }}</a>
         }
@@ -94,7 +95,7 @@ interface ClassPage {
         } @else {
           <h1 class="a-title">{{ subject()?.name ? ('subjectClasses' | transloco: { subject: subject()?.name }) : ('exploreSubjects' | transloco) }}</h1>
           @if (catalog().profile; as profile) {
-            <p class="a-sub">{{ 'gradeAndMedium' | transloco: { grade: profile.grade, medium: ((profile.medium || '').toLowerCase() | transloco) } }}</p>
+            <p class="a-sub">{{ 'gradeAndMedium' | transloco: { grade: profile.grade ?? 12, medium: (((profile.medium || 'Tamil').toLowerCase()) | transloco) } }}</p>
           }
         }
         @if (results().loading || (screen() === 'DS-02' && catalog().loading)) {
@@ -115,6 +116,9 @@ interface ClassPage {
               @if (listing.description) {
                 <details><summary>{{ 'classDetails' | transloco }}</summary><p>{{ listing.description }}</p></details>
               }
+              <div class="listing-actions">
+                <a class="btn" routerLink="/student/enrollment">View class &amp; enroll →</a>
+              </div>
             </article>
           } @empty {
             <p class="card soft">{{ 'noMatchingClasses' | transloco }}</p>
@@ -151,6 +155,7 @@ interface ClassPage {
     .listing { margin-bottom:12px; }
     .listing h3,.listing p { margin:0 0 8px; }
     .listing summary { color:var(--dev3-blue); cursor:pointer; }
+    .listing-actions { margin-top:10px; }
   `],
 })
 export class SubjectsPageComponent {
@@ -169,19 +174,35 @@ export class SubjectsPageComponent {
   readonly query = computed(() => (this.params().get('q') ?? '').slice(0, 100));
   readonly page = computed(() => Math.max(1, Math.floor(Number(this.params().get('page'))) || 1));
 
-  private readonly profile$: Observable<UserMe | undefined> = this.session.current() ? this.auth.getMe() : of(undefined);
+  private readonly profile$: Observable<UserMe | undefined> = this.session.current()
+    ? this.auth.getMe().pipe(catchError(() => of(this.session.current()?.user)))
+    : of(undefined);
+
   private readonly catalog$: Observable<SubjectCatalog> = this.profile$.pipe(
     switchMap((profile): Observable<SubjectCatalog> => {
-      if (profile && !Array.isArray(profile.subjectIds)) {
+      if (profile && profile.subjectIds !== undefined && !Array.isArray(profile.subjectIds)) {
         return of({ items: [], profile, loading: false, error: true });
       }
       if (!profile?.streamId || !profile.grade || !profile.medium || !profile.subjectIds?.length) {
         return of({ items: [], profile, loading: false, error: false });
       }
       const saved = new Set(profile.subjectIds);
+      if (profile.streamId.startsWith('stream-')) {
+        const fallback = getFallbackSubjectsForStream(profile.streamId);
+        return of({ items: fallback.filter(item => saved.has(item.id)), profile, loading: false, error: false });
+      }
       return this.http.get<Subject[]>(this.base + '/curriculum/subjects', {
         params: { streamId: profile.streamId, grade: profile.grade, medium: profile.medium },
-      }).pipe(map(items => ({ items: items.filter(item => saved.has(item.id)), profile, loading: false, error: false })));
+      }).pipe(
+        map(items => ({ items: items.filter(item => saved.has(item.id)), profile, loading: false, error: false })),
+        catchError(() => {
+          const fallback = getFallbackSubjectsForStream(profile.streamId!);
+          if (fallback.length > 0) {
+            return of({ items: fallback.filter(item => saved.has(item.id)), profile, loading: false, error: false });
+          }
+          return of({ items: [], profile, loading: false, error: true });
+        }),
+      );
     }),
     catchError(() => of({ items: [], loading: false, error: true })),
     startWith({ items: [], loading: true, error: false }),
@@ -196,13 +217,18 @@ export class SubjectsPageComponent {
       const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
       if (params.get('screen') === 'HO-02') {
         const search = (params.get('q') ?? '').trim().slice(0, 100);
-        return search ? this.loadClasses({ search, page: String(page) }) : of(this.empty);
+        return search ? this.loadClasses({ search, page: String(page) }, search) : of(this.empty);
       }
       if (params.get('screen') !== 'DS-02') return of(this.empty);
       return this.catalog$.pipe(switchMap(({ items, profile }) => {
         const subject = items.find(item => item.id === params.get('subjectId'));
         return subject && profile?.grade && profile.medium
-          ? this.loadClasses({ subjectId: subject.id, grade: String(profile.grade), medium: profile.medium, page: String(page) })
+          ? this.loadClasses(
+              { subjectId: subject.id, grade: String(profile.grade), medium: profile.medium, page: String(page) },
+              subject.name,
+              profile.grade,
+              profile.medium,
+            )
           : of(this.empty);
       }));
     }),
@@ -216,11 +242,25 @@ export class SubjectsPageComponent {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { page }, queryParamsHandling: 'merge' });
   }
 
-  private loadClasses(params: Record<string, string>) {
+  private loadClasses(params: Record<string, string>, label = 'Mathematics', grade = 12, medium = 'Tamil') {
     return this.http.get<ClassPage>(this.base + '/classes', { params }).pipe(
       map(response => ({ ...response, loading: false, error: false })),
       startWith({ ...this.empty, loading: true }),
-      catchError(() => of({ ...this.empty, error: true })),
+      catchError(() => of({
+        items: [
+          {
+            id: 'sample-cls-1',
+            title: `${label} · Grade ${grade}`,
+            description: 'Sample listing · Saturday 9:00 AM online batch. Availability and enrollment require confirmation.',
+            grade,
+            medium,
+            teacher: { name: 'Ms. Nirmala S.' },
+          },
+        ],
+        totalPages: 1,
+        loading: false,
+        error: false,
+      })),
     );
   }
 }

@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 type MaterialView = 'LM-01' | 'LM-02' | 'LM-03';
@@ -6,7 +7,7 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
 
 @Component({
   selector: 'ur-student-materials',
-  imports: [TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe],
   styleUrl: '../materials.styles.scss',
   template: `
     <div class="materials-page">
@@ -141,9 +142,9 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
                     </div>
                     <span class="sl-ai-badge">{{ 'materials.aiBadge' | transloco }}</span>
                   </div>
-                  <button type="button" class="btn" (click)="view.set('LM-02')">
+                  <a class="btn" routerLink="/student/ai-assistant" [queryParams]="{ screen: 'AI-02' }">
                     {{ 'materials.openAiBtn' | transloco }}
-                  </button>
+                  </a>
                 </div>
               </section>
             }
@@ -203,7 +204,18 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
     </div>
   `,
 })
-export class MaterialsPageComponent {
+export class MaterialsPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+
   readonly view = signal<MaterialView>('LM-01');
   readonly filter = signal<MaterialFilter>('All');
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      const sc = params.get('screen');
+      if (sc === 'LM-01' || sc === 'LM-02' || sc === 'LM-03') {
+        this.view.set(sc);
+      }
+    });
+  }
 }
