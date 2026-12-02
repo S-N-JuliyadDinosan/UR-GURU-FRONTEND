@@ -1226,3 +1226,15 @@ ur-teacher-layout .content a.tutor-back-icon:hover {background:#dfedff;}
 
 :is(ur-tutor-portal,ur-teacher-password-recovery) .access-screen a.tutor-back-icon {display:inline-grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;box-sizing:border-box;border-radius:15px;border:1px solid #c2dbff;background:#eef6ff;color:#075bd1;}
 :is(ur-tutor-portal,ur-teacher-password-recovery) .access-screen a.tutor-back-icon::before {content:'';width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(2px) rotate(45deg);}
+
+/* Shared Tutor surfaces match the soft-blue learning platform reference. */
+ur-teacher-layout .tutor-workspace .content {
+ background-color:#eff8ff;
+ background-image:url('/assets/ur-guru-top-wave.svg'),url('/assets/ur-guru-soft-wave.svg'),linear-gradient(180deg,#eaf7ff,#f1f8ff);
+ background-position:top right,bottom center,center;
+ background-size:100% 280px,100% 150px,100% 100%;background-repeat:no-repeat;
+}
+ur-teacher-layout .content :is(.card,.panel,.dashboard-card,.profile-card,.subject-card,.class-card,.batch-card) {border-radius:22px;border-color:#d4e6f3;background:linear-gradient(135deg,#fff,#f3faff);box-shadow:0 6px 22px #233f7b09;}
+ur-teacher-layout .content :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) {background:#f4f8ff;border-color:#d2e0f0;border-radius:14px;}
+ur-teacher-layout .content th {background:#e6f2ff;}
+ur-teacher-layout .content .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1 {background-size:100px auto;}

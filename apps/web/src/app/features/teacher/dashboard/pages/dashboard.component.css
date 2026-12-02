@@ -578,3 +578,33 @@ a:focus-visible {
  .dashboard-reference .dashboard-decoration {display:block;}
  .dashboard-reference .dashboard-decoration img {width:100%;height:auto;max-height:240px;object-fit:contain;}
 }
+
+/* Tutor adaptation of the supplied learning dashboard, with unchanged bindings. */
+.dashboard-reference .dashboard-hero {background:linear-gradient(105deg,#1a35d3,#075ee0 68%,#0089b5);min-height:210px;border:0;box-shadow:0 10px 28px #1547a51c;padding:28px 30px;}
+.dashboard-reference .dashboard-hero::after {background:linear-gradient(90deg,#173bd215,transparent);}
+.dashboard-reference .dashboard-hero :is(h2,p),
+.dashboard-reference .dashboard-hero .welcome-label {color:#fff;}
+.dashboard-reference .dashboard-hero h2 {font-size:clamp(26px,3cqi,36px);font-weight:800;}
+.dashboard-reference .dashboard-hero > div {width:70%;position:relative;z-index:1;}
+.dashboard-reference .dashboard-hero .hero-landscape {inset:10px 16px 0 auto;width:27%;height:calc(100% - 10px);object-fit:contain;object-position:center top;opacity:1;mix-blend-mode:normal;z-index:0;}
+.dashboard-reference .dashboard-card {border-radius:22px;}
+.dashboard-reference .quick-actions-card .action-grid {gap:12px;}
+.dashboard-reference .quick-actions-card .action-tile {min-height:118px;padding:16px 10px;border-radius:20px;justify-content:center;align-content:center;gap:8px;}
+.dashboard-reference .quick-actions-card .action-tile:nth-child(6n+1),
+.dashboard-reference .quick-actions-card .action-tile:nth-child(6n+5) {background:linear-gradient(135deg,#e5f5ff,#d2ecff);color:#14559b;}
+.dashboard-reference .quick-actions-card .action-tile:nth-child(6n+2) {background:linear-gradient(135deg,#e9f3ff,#d8eaff);border-color:#cddff5;color:#173e73;}
+.dashboard-reference .quick-actions-card .action-tile:nth-child(6n+2) :is(strong,small,.tile-icon) {color:#24599d;}
+.dashboard-reference .quick-actions-card .action-tile:nth-child(6n+3) {background:linear-gradient(135deg,#e5faf5,#cdf3e9);}
+.dashboard-reference .quick-actions-card .action-tile:nth-child(6n+4) {background:linear-gradient(135deg,#fff3e7,#ffe7d3);}
+.dashboard-reference .quick-actions-card .action-tile:nth-child(6n+6) {background:linear-gradient(135deg,#efedff,#e2e1ff);}
+.dashboard-reference .quick-actions-card .action-tile .tile-icon {width:42px;height:42px;border-radius:14px;background:#ffffff9c;display:grid;place-items:center;}
+.dashboard-reference .quick-actions-card .action-tile:nth-child(6n+2) .tile-icon {background:#ffffffa6;}
+.dashboard-reference .quick-actions-card .action-tile strong {font-size:14px;}
+.dashboard-reference .approval-card {background:linear-gradient(135deg,#fff,#e8f5ff);}
+.dashboard-reference .dashboard-rail > .dashboard-card:nth-child(2) {background:linear-gradient(135deg,#fff,#f7fbff);}
+@container(max-width:500px){
+ .dashboard-reference .dashboard-hero {padding:22px;min-height:190px;}
+ .dashboard-reference .dashboard-hero > div {width:75%;}
+ .dashboard-reference .dashboard-hero .hero-landscape {width:30%;inset:18px 0 0 auto;height:calc(100% - 18px);opacity:.8;}
+ .dashboard-reference .quick-actions-card .action-tile {min-height:108px;}
+}
