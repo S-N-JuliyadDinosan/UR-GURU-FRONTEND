@@ -177,11 +177,15 @@
     <p>{{ 'Assignment unavailable in this browser.' | tutorText }}</p>
   }
 } @else {
-  <header>
-    <h1>{{ 'Assignments' | tutorText }}</h1>
-    <a class="primary" routerLink="/teacher/assignments" [queryParams]="{ step: 'create' }">{{
-      '+ Create Assignment' | tutorText
-    }}</a>
+  <header class="assignments-hero">
+    <div class="assignments-hero-copy">
+      <h1>{{ 'Assignments' | tutorText }}</h1>
+      <a class="primary" routerLink="/teacher/assignments" [queryParams]="{ step: 'create' }">{{
+        '+ Create Assignment' | tutorText
+      }}</a>
+    </div>
+    <img class="assignments-hero-art" src="teacher-premium/light-blue-paper-builder.png"
+      alt="" width="396" height="395" decoding="async" />
   </header>
   <section class="panel">
     <p>{{ 'Your assignment drafts saved in this browser.' | tutorText }}</p>
