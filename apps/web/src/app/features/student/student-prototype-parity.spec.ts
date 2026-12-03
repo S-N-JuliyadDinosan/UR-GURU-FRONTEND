@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import english from '../../../../public/i18n/en.json';
@@ -12,6 +13,11 @@ import { DashboardPageComponent } from './dashboard/pages/dashboard.component';
 import { ExamReadinessPageComponent } from './exam-readiness/pages/exam-readiness.component';
 import { ForumPageComponent } from './forum/pages/forum.component';
 import { LayoutComponent } from './layout.component';
+import {
+  DEFAULT_STUDENT_NOTIFICATIONS,
+  StudentNotificationItem,
+  StudentNotificationsService,
+} from './notifications/student-notifications.service';
 import { PaymentsPageComponent } from './payments/pages/payments.component';
 import { ProgressPageComponent } from './progress/pages/progress.component';
 import { routes as studentRoutes } from './student.routes';
@@ -33,6 +39,7 @@ describe('Student portal prototype parity', () => {
         { provide: APP_SETTINGS, useValue: { apiBaseUrl: '/api/v1' } },
       ],
     });
+    TestBed.inject(StudentNotificationsService).resetForTesting();
   });
 
   it('enables all 6 dashboard quick actions and links to forum, AI, progress, and exam readiness', async () => {
@@ -41,6 +48,104 @@ describe('Student portal prototype parity', () => {
 
     expect(dashboard.shortcuts.every((s) => Boolean(s.path))).toBe(true);
     expect(harness.routeNativeElement?.textContent).toContain('Open Student Forum');
+  });
+
+  it('polishes the student dashboard layout, aligns edges with the header, keeps right-side cards unclipped, wraps long names cleanly, and navigates all action links', async () => {
+    const session = TestBed.inject(SessionService);
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: 'student', component: LayoutComponent, children: studentRoutes }]);
+    session.acceptRegisteredStudent({
+      email: 'longstudent@example.com',
+      fullName: 'Thirunavukkarasu-Chandrasekaran Subramaniyam',
+      roles: ['Student'],
+      grade: 12,
+      medium: 'Tamil',
+    });
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/student/dashboard');
+    harness.detectChanges();
+
+    const host = harness.fixture.nativeElement as HTMLElement;
+    const header = host.querySelector<HTMLElement>('header.student-header')!;
+    const home = host.querySelector<HTMLElement>('.home')!;
+    const hero = host.querySelector<HTMLElement>('.hero')!;
+    const heroHeading = hero.querySelector<HTMLElement>('h1')!;
+    const heroBadges = hero.querySelectorAll<HTMLElement>('.hero-badges .grade');
+    const heroImage = hero.querySelector<HTMLImageElement>('img')!;
+    const sideColumn = host.querySelector<HTMLElement>('aside.home-side')!;
+    const sidePanels = Array.from(sideColumn.querySelectorAll<HTMLElement>('.panel'));
+    const allPanels = Array.from(home.querySelectorAll<HTMLElement>('.panel'));
+
+    // 1. Full-width flexible container (no max-width/auto-margin offset from header search box)
+    const homeStyle = getComputedStyle(home);
+    expect(homeStyle.width).toBe('100%');
+    expect(homeStyle.marginLeft).toBe('0px');
+    expect(homeStyle.marginRight).toBe('0px');
+    expect(homeStyle.boxSizing).toBe('border-box');
+    expect(header.querySelector('.desktop-search')).toBeTruthy();
+
+    // 2. Right-side Exam Readiness, My Tasks, AI Assistant, and Recommended Teachers cards are visible & reset margin-top: 0 (no 16px global.scss offset)
+    expect(getComputedStyle(sideColumn).display).toBe('grid');
+    expect(sidePanels.length).toBe(4);
+    expect(sideColumn.textContent).toContain('Exam readiness');
+    expect(sideColumn.textContent).toContain('My tasks');
+    expect(sideColumn.textContent).toContain('AI Learning Assistant');
+    expect(sideColumn.textContent).toContain('Recommended teachers');
+    for (const panel of allPanels) {
+      expect(getComputedStyle(panel).marginTop).toBe('0px');
+      expect(getComputedStyle(panel).borderRadius).toBe('16px');
+    }
+
+    // 3. Cohesive Welcome back banner: long student name wraps cleanly & non-breaking space keeps waving emoji attached
+    expect(heroHeading.textContent).toContain('Welcome back, Thirunavukkarasu-Chandrasekaran!\u00A0👋');
+    expect(getComputedStyle(heroHeading).overflowWrap).toBe('break-word');
+    expect(heroBadges.length).toBe(2);
+    expect(heroBadges[0].textContent).toContain('Grade 12');
+    expect(heroImage.getAttribute('src')).toContain('student-hero-blue-cutout.png');
+
+    // 4. Quick Actions heading + Explore More link + consistent 6 action cards
+    const quickHeadingRow = host.querySelector<HTMLElement>('section[aria-labelledby="quick-actions"] .section-heading')!;
+    expect(getComputedStyle(quickHeadingRow).display).toBe('flex');
+    expect(getComputedStyle(quickHeadingRow).justifyContent).toBe('space-between');
+    expect(quickHeadingRow.querySelector('a')?.getAttribute('href')).toBe('/student/subjects');
+
+    const shortcutCards = Array.from(host.querySelectorAll<HTMLAnchorElement>('.shortcuts a.shortcut-card'));
+    expect(shortcutCards.length).toBe(6);
+    for (const card of shortcutCards) {
+      expect(getComputedStyle(card).minHeight).toBe('96px');
+      expect(getComputedStyle(card).borderRadius).toBe('16px');
+    }
+    const xactBadge = host.querySelector<HTMLElement>('.shortcut-icon.wordmark')!;
+    expect(xactBadge.textContent?.trim()).toBe('Xact');
+
+    // 5. Last section (Student Forum banner) is a direct child of .home (full-bleed across both columns on desktop, eliminating right-column dead space)
+    const forumBanner = home.querySelector<HTMLElement>(':scope > .forum-banner')!;
+    expect(forumBanner).toBeTruthy();
+    const forumCta = forumBanner.querySelector<HTMLAnchorElement>('a.forum-cta')!;
+    expect(forumCta.getAttribute('href')).toBe('/student/forum');
+
+    // 6. Verify navigation for Explore More, Quick Actions, and right-side card links
+    const expectedRoutes = [
+      '/student/subjects',
+      '/student/teachers',
+      '/student/xact',
+      '/student/assignments',
+      '/student/ai-assistant',
+      '/student/progress',
+      '/student/exam-readiness',
+      '/student/forum',
+    ];
+    for (const targetRoute of expectedRoutes) {
+      await harness.navigateByUrl('/student/dashboard');
+      harness.detectChanges();
+      const homeRoot = host.querySelector<HTMLElement>('ur-student-dashboard')!;
+      const link = homeRoot.querySelector<HTMLAnchorElement>(`a[href="${targetRoute}"]`);
+      expect(link).toBeTruthy();
+      link!.click();
+      await harness.fixture.whenStable();
+      expect(router.url).toBe(targetRoute);
+    }
   });
 
   it('validates anonymous doubt creation and reply submission in Student Forum (SF-01..03)', async () => {
@@ -126,7 +231,7 @@ describe('Student portal prototype parity', () => {
 
     const headerActions = header.querySelector('.header-actions')!;
     expect(headerActions.children.length).toBe(2);
-    expect(Array.from(headerActions.children).map((el) => el.tagName)).toEqual(['A', 'DIV']);
+    expect(Array.from(headerActions.children).map((el) => el.tagName)).toEqual(['DIV', 'DIV']);
     expect(getComputedStyle(header).justifyContent).toBe('space-between');
     expect(getComputedStyle(headerActions).gap).toBe('12px');
 
@@ -145,12 +250,18 @@ describe('Student portal prototype parity', () => {
     harness.detectChanges();
     expect(mobileToggle.getAttribute('aria-expanded')).toBe('true');
 
-    const bellLink = headerActions.querySelector<HTMLAnchorElement>('a.icon-action')!;
-    expect(bellLink.getAttribute('href')).toBe('/student/notifications');
-    bellLink.click();
-    await harness.fixture.whenStable();
+    const bellButton = headerActions.querySelector<HTMLButtonElement>('button.bell-trigger')!;
+    expect(bellButton).toBeTruthy();
+    expect(bellButton.getAttribute('aria-expanded')).toBe('false');
+    bellButton.click();
     harness.detectChanges();
 
+    expect(router.url).toBe('/student/dashboard');
+    expect(bellButton.getAttribute('aria-expanded')).toBe('true');
+    expect(headerActions.querySelector('ur-student-notifications-panel')).toBeTruthy();
+
+    await harness.navigateByUrl('/student/notifications');
+    harness.detectChanges();
     expect(router.url).toBe('/student/notifications');
     expect(host.querySelector('header.student-header select')).toBeNull();
     expect(host.textContent).toContain('Notifications');
@@ -162,6 +273,7 @@ describe('Student portal prototype parity', () => {
     profileTrigger.click();
     harness.detectChanges();
     expect(headerActions.querySelector('.profile-dropdown')).toBeTruthy();
+    expect(headerActions.querySelector('ur-student-notifications-panel')).toBeNull();
 
     const searchInput = header.querySelector<HTMLInputElement>('form.desktop-search input')!;
     searchInput.value = 'Physics';
@@ -172,5 +284,168 @@ describe('Student portal prototype parity', () => {
     harness.detectChanges();
 
     expect(router.url).toBe('/student/subjects?screen=HO-02&q=Physics');
+  });
+
+  it('opens a compact Notifications panel from Dashboard and My Classes without navigating or losing scroll, supports filters/preferences/Mark all read/keyboard/outside close, scrolls long lists, and syncs state with /student/notifications', async () => {
+    const router = TestBed.inject(Router);
+    const notificationsService = TestBed.inject(StudentNotificationsService);
+    router.resetConfig([{ path: 'student', component: LayoutComponent, children: studentRoutes }]);
+    const harness = await RouterTestingHarness.create();
+
+    // 1. Open on /student/dashboard and preserve URL + window scroll position
+    await harness.navigateByUrl('/student/dashboard');
+    const host = harness.fixture.nativeElement as HTMLElement;
+    const bellButton = host.querySelector<HTMLButtonElement>('header.student-header button.bell-trigger')!;
+    Object.defineProperty(window, 'scrollY', { value: 260, writable: true, configurable: true });
+
+    expect(bellButton.querySelector('.bell-unread-badge')).toBeTruthy();
+    bellButton.click();
+    harness.detectChanges();
+
+    expect(router.url).toBe('/student/dashboard');
+    expect(window.scrollY).toBe(260);
+    const panelHost = host.querySelector<HTMLElement>('ur-student-notifications-panel')!;
+    const panelDialog = panelHost.querySelector<HTMLElement>('.notifications-panel')!;
+    const panelBody = panelHost.querySelector<HTMLElement>('.panel-body')!;
+    expect(panelDialog).toBeTruthy();
+    expect(getComputedStyle(panelHost).position).toBe('absolute');
+    expect(getComputedStyle(panelHost).right).toBe('0px');
+    expect(getComputedStyle(panelDialog).backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(getComputedStyle(panelBody).overflowY).toBe('auto');
+
+    // Today / Earlier grouping & unread indicators present
+    expect(panelHost.textContent).toContain('Notifications');
+    expect(panelHost.textContent).toContain('Mark all read');
+    expect(panelHost.textContent).toContain('Today');
+    expect(panelHost.textContent).toContain('Earlier');
+    expect(panelHost.querySelectorAll('.notif-row.unread').length).toBe(2);
+    expect(panelHost.querySelectorAll('.unread-dot').length).toBe(2);
+
+    // 2. Toggle off by clicking bell again, keeping scroll position
+    bellButton.click();
+    harness.detectChanges();
+    expect(host.querySelector('ur-student-notifications-panel')).toBeNull();
+    expect(window.scrollY).toBe(260);
+
+    // 3. Re-open, test × close button returning focus to bell
+    bellButton.click();
+    harness.detectChanges();
+    host.querySelector<HTMLButtonElement>('ur-student-notifications-panel .close-btn')!.click();
+    harness.detectChanges();
+    expect(host.querySelector('ur-student-notifications-panel')).toBeNull();
+    expect(document.activeElement).toBe(bellButton);
+    expect(window.scrollY).toBe(260);
+
+    // 4. Open on /student/classes (My Classes), test Escape and outside click
+    await harness.navigateByUrl('/student/classes');
+    harness.detectChanges();
+    Object.defineProperty(window, 'scrollY', { value: 180, writable: true, configurable: true });
+
+    bellButton.click();
+    harness.detectChanges();
+    expect(router.url).toBe('/student/classes');
+    expect(host.querySelector('ur-student-notifications-panel')).toBeTruthy();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    harness.detectChanges();
+    expect(host.querySelector('ur-student-notifications-panel')).toBeNull();
+    expect(document.activeElement).toBe(bellButton);
+    expect(router.url).toBe('/student/classes');
+    expect(window.scrollY).toBe(180);
+
+    bellButton.click();
+    harness.detectChanges();
+    expect(host.querySelector('ur-student-notifications-panel')).toBeTruthy();
+    document.body.click();
+    harness.detectChanges();
+    expect(host.querySelector('ur-student-notifications-panel')).toBeNull();
+
+    // 5. Test filters (All, Unread, Classes, Payments), keyboard arrow navigation, preferences, and Mark all read
+    bellButton.click();
+    harness.detectChanges();
+    const activePanel = host.querySelector<HTMLElement>('ur-student-notifications-panel')!;
+    const filterTabs = Array.from(activePanel.querySelectorAll<HTMLButtonElement>('.filter-chip'));
+    expect(filterTabs.map((t) => t.textContent?.trim())).toEqual(['All', 'Unread', 'Classes', 'Payments']);
+
+    // Payments filter shows only n3
+    filterTabs[3].click();
+    harness.detectChanges();
+    expect(activePanel.querySelectorAll('.notif-row').length).toBe(1);
+    expect(activePanel.textContent).toContain('Payment update');
+
+    // Keyboard ArrowRight wraps from Payments (index 3) back to All (index 0), then ArrowRight to Unread (index 1)
+    const filterRow = activePanel.querySelector<HTMLElement>('.filter-row')!;
+    filterRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    harness.detectChanges();
+    expect(filterTabs[0].getAttribute('aria-selected')).toBe('true');
+
+    filterRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    harness.detectChanges();
+    expect(filterTabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(activePanel.querySelectorAll('.notif-row').length).toBe(2);
+
+    // Toggle Notification preferences and update Tips preference
+    const prefsToggle = activePanel.querySelector<HTMLButtonElement>('.prefs-toggle')!;
+    prefsToggle.click();
+    harness.detectChanges();
+    const prefCheckboxes = Array.from(activePanel.querySelectorAll<HTMLInputElement>('.prefs-box input[type="checkbox"]'));
+    expect(prefCheckboxes.length).toBe(3);
+    expect(prefCheckboxes[2].checked).toBe(false);
+    prefCheckboxes[2].checked = true;
+    prefCheckboxes[2].dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    expect(notificationsService.preferences().tips).toBe(true);
+
+    // Click Mark all read -> Unread filter shows empty state and bell unread badge disappears
+    activePanel.querySelector<HTMLButtonElement>('.mark-all-btn')!.click();
+    harness.detectChanges();
+    expect(activePanel.querySelectorAll('.notif-row').length).toBe(0);
+    expect(activePanel.textContent).toContain('No notifications match this filter.');
+    expect(bellButton.querySelector('.bell-unread-badge')).toBeNull();
+
+    // Switch back to All and click an individual notification (n2 -> /student/demo-videos)
+    notificationsService.resetForTesting(DEFAULT_STUDENT_NOTIFICATIONS, { n1: false, n2: false, n3: true });
+    notificationsService.setPreference('tips', true);
+    filterTabs[0].click();
+    harness.detectChanges();
+    const secondRow = activePanel.querySelectorAll<HTMLAnchorElement>('.notif-row')[1];
+    secondRow.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(router.url).toBe('/student/demo-videos');
+    expect(host.querySelector('ur-student-notifications-panel')).toBeNull();
+    expect(notificationsService.readIds()['n2']).toBe(true);
+
+    // 6. Verify state changes made in the panel appear on direct /student/notifications page
+    await harness.navigateByUrl('/student/notifications');
+    harness.detectChanges();
+    const pageEl = host.querySelector<HTMLElement>('ur-student-notifications')!;
+    expect(pageEl.querySelectorAll('a.card.unread').length).toBe(1); // Only n1 remains unread
+    pageEl.querySelector<HTMLButtonElement>('button.btn.full')!.click();
+    harness.detectChanges();
+    const pageCheckboxes = Array.from(pageEl.querySelectorAll<HTMLInputElement>('.prefs-panel input[type="checkbox"]'));
+    expect(pageCheckboxes[2].checked).toBe(true); // Tips preference synced
+
+    // 7. Verify a long notification list renders compact rows inside the scrollable panel body
+    const longList: StudentNotificationItem[] = Array.from({ length: 12 }, (_, i) => ({
+      id: `long-${i + 1}`,
+      group: i < 6 ? 'today' : 'earlier',
+      category: i % 2 === 0 ? 'Classes' : 'Payments',
+      icon: '◷',
+      titleKey: 'notifications.n1Title',
+      descKey: 'notifications.n1Desc',
+      route: '/student/payments',
+    }));
+    notificationsService.resetForTesting(longList, {});
+    await harness.navigateByUrl('/student/dashboard');
+    harness.detectChanges();
+
+    bellButton.click();
+    harness.detectChanges();
+    const longPanel = host.querySelector<HTMLElement>('ur-student-notifications-panel')!;
+    expect(longPanel.querySelectorAll('.notif-row').length).toBe(12);
+    expect(getComputedStyle(longPanel.querySelector<HTMLElement>('.panel-body')!).overflowY).toBe('auto');
+    expect(longPanel.querySelector<HTMLButtonElement>('.close-btn')).toBeTruthy();
   });
 });
