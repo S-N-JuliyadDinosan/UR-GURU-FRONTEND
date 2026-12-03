@@ -1,0 +1,83 @@
+/* Shared Tutor presentation: opaque surfaces, decorative artwork, no glass effects. */
+ur-teacher-layout .tutor-workspace .content {
+  background: url('/teacher-premium/profile-education-cover.png') right bottom / cover fixed no-repeat;
+  color: #172c60;
+
+  .portal-page-scroll > router-outlet + * {
+    --tutor-page-art: url('/teacher-premium/profile-education-cover.png');
+    min-width: 0;
+  }
+  :is(ur-tutor-inbox, ur-teacher-support) {
+    --tutor-page-art: url('/teacher-premium/support-education-scene.png');
+  }
+  :is(.card, .panel, .dashboard-card, .forum-card, .support-card, .channel,
+      .profile-card, .subject-card, .class-card, .batch-card, .quick-actions-card,
+      .approval-card, .settings-card) {
+    background: linear-gradient(135deg, #fff, #f0f3ff);
+    border: 1px solid #c6d4f5;
+    border-radius: 24px;
+    box-shadow: 0 6px 22px #405bb51a;
+    color: #172c60;
+  }
+  /* Keep the navigation untouched; remove blur only within page content. */
+  &, * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+  .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1:not(.profile-page-title),
+  :is(.forum-heading, .finance-heading, .support-heading),
+  ur-teacher-attendance > header {
+    box-sizing: border-box;
+    min-height: 180px;
+    padding: clamp(22px, 3vw, 36px);
+    padding-right: 35%;
+    border: 1px solid #c3d1f2;
+    border-radius: 24px;
+    color: #172c60;
+    background: linear-gradient(90deg, #e7efff 0%, #e7efff 45%, #e7efff00 80%),
+      var(--tutor-page-art, url('/teacher-premium/profile-education-cover.png')) right 70% / cover no-repeat;
+    box-shadow: 0 6px 22px #405bb51a;
+  }
+  :is(.finance-heading, .support-heading, .forum-heading) :is(h1, p, .eyebrow) {color: #172c60;}
+  ur-teacher-support-center .support-heading {
+    --tutor-page-art: url('/teacher-premium/support-education-scene.png');
+  }
+  ur-teacher-students > h1 {display: flex; align-items: center;}
+  .dashboard-reference .dashboard-hero {
+    background: linear-gradient(100deg, #e0edff, #cdcafa);
+    border: 1px solid #bdcdf0;
+    color: #172c60;
+  }
+  .dashboard-reference .dashboard-hero :is(h1, p, .eyebrow) {color: #172c60;}
+  .dashboard-reference .dashboard-hero .eyebrow {color: #2851ba;}
+  :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
+    background-color: #f7faff; color: #172c60; border-color: #adbfeb;
+  }
+  .channel[aria-pressed='true'] {
+    background: linear-gradient(130deg, #d8edff, #e0d6ff);
+    box-shadow: inset 0 0 0 2px #525ed0;
+  }
+  :is(.metric, .finance-summary > article):nth-child(4n+1) {background: linear-gradient(135deg,#edf8ff,#d3e9ff);}
+  :is(.metric, .finance-summary > article):nth-child(4n+2) {background: linear-gradient(135deg,#f3efff,#e0d8fc);}
+  :is(.metric, .finance-summary > article):nth-child(4n+3) {background: linear-gradient(135deg,#fff4ec,#ffe2d5);}
+  :is(.metric, .finance-summary > article):nth-child(4n+4) {background: linear-gradient(135deg,#edfff8,#d0f1e9);}
+  ur-teacher-profile .ratings {background: #f4f7ff;}
+  @media (max-width: 700px) {
+    background-attachment: scroll;
+    .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1:not(.profile-page-title),
+    :is(.forum-heading, .finance-heading, .support-heading), ur-teacher-attendance > header {
+      min-height: 150px; padding: 22px; padding-right: 26%;
+      background-image: linear-gradient(90deg,#e7efff,#e7efff 60%,#e7efff99),var(--tutor-page-art,url('/teacher-premium/profile-education-cover.png'));
+    }
+  }
+}
+/* Public Tutor screens retain their existing illustrations and solid forms. */
+:is(ur-tutor-portal, ur-teacher-password-recovery) .access-screen {
+  background-color: #e9f1ff;
+  :is(.portal-content, .access-card) {backdrop-filter:none; -webkit-backdrop-filter:none;}
+}
+:is(ur-tutor-portal, ur-teacher-password-recovery) .access-screen .portal-panel {
+  background: linear-gradient(135deg, #fff, #edf1ff) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* Preserve the open welcome layout rather than adding a white box. */
+ur-tutor-portal .light-welcome.access-screen .portal-panel {background: transparent !important;}
