@@ -6,12 +6,12 @@ import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import { UserMe } from '@ur/models/session';
 import { AdminApiService } from '../../shared/admin-api.service';
-import { AdminPageHeaderComponent, AdminStatusBadgeComponent } from '../../shared/admin-ui.components';
+import { AdminConfirmDialogComponent, AdminPageHeaderComponent, AdminStatusBadgeComponent } from '../../shared/admin-ui.components';
 
 @Component({
   selector: 'ur-staff-account',
   standalone: true,
-  imports: [CommonModule, FormsModule, AdminPageHeaderComponent, AdminStatusBadgeComponent],
+  imports: [CommonModule, FormsModule, AdminPageHeaderComponent, AdminStatusBadgeComponent, AdminConfirmDialogComponent],
   template: `
     <ur-admin-page-header
       title="My Staff Account"
@@ -34,10 +34,13 @@ import { AdminPageHeaderComponent, AdminStatusBadgeComponent } from '../../share
         }
 
         <div class="session-actions">
-          <button type="button" class="adm-btn danger" [disabled]="!!session.previewRole() || busy()" (click)="revokeAllSessions()">
+          <button type="button" class="adm-btn danger" [disabled]="!!session.previewRole() || busy()" (click)="revokeDialogOpen.set(true)">
             Sign out all sessions
           </button>
         </div>
+        @if (revokeErr()) {
+          <p class="err" role="alert">{{ revokeErr() }}</p>
+        }
       </section>
 
       <section class="adm-card stack">
@@ -63,17 +66,30 @@ import { AdminPageHeaderComponent, AdminStatusBadgeComponent } from '../../share
         </form>
       </section>
     </div>
+
+    <ur-admin-confirm-dialog
+      [open]="revokeDialogOpen()"
+      title="Sign out all active sessions?"
+      summary="This revokes every active refresh session across all devices and signs you out immediately."
+      confirmLabel="Sign out all sessions"
+      tone="danger"
+      [requireReason]="false"
+      [busy]="busy()"
+      [errorText]="revokeErr()"
+      (cancel)="revokeDialogOpen.set(false)"
+      (confirm)="revokeAllSessions()"
+    />
   `,
   styles: [`
     .stack { display: grid; gap: 12px; align-content: start; }
-    .stack h2 { margin: 0; font-size: 18px; }
-    .stack label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; }
+    .stack h2 { margin: 0; font-size: 18px; color: var(--adm-text); }
+    .stack label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--adm-text-secondary); }
     .kv-list { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; margin: 0; font-size: 14px; }
-    .kv-list dt { font-weight: 600; color: #475569; }
-    .kv-list dd { margin: 0; }
-    .muted { margin: 0; font-size: 13px; color: #64748b; }
-    .err { margin: 0; color: #b91c1c; font-size: 13px; }
-    .ok { margin: 0; color: #065f46; font-size: 13px; font-weight: 600; }
+    .kv-list dt { font-weight: 600; color: var(--adm-muted); }
+    .kv-list dd { margin: 0; color: var(--adm-text); }
+    .muted { margin: 0; font-size: 13px; color: var(--adm-muted); }
+    .err { margin: 0; color: var(--adm-banner-err-text); font-size: 13px; }
+    .ok { margin: 0; color: var(--adm-banner-ok-text); font-size: 13px; font-weight: 600; }
   `],
 })
 export class StaffAccountComponent implements OnInit {
@@ -86,6 +102,8 @@ export class StaffAccountComponent implements OnInit {
   readonly busy = signal(false);
   readonly pwErr = signal('');
   readonly pwOk = signal('');
+  readonly revokeDialogOpen = signal(false);
+  readonly revokeErr = signal('');
 
   currentPassword = '';
   newPassword = '';
@@ -118,14 +136,17 @@ export class StaffAccountComponent implements OnInit {
 
   revokeAllSessions(): void {
     this.busy.set(true);
+    this.revokeErr.set('');
     this.api.logoutAll().subscribe({
       next: () => {
         this.busy.set(false);
+        this.revokeDialogOpen.set(false);
         this.session.clear();
         void this.router.navigate(['/login'], { replaceUrl: true });
       },
-      error: () => {
+      error: (err) => {
         this.busy.set(false);
+        this.revokeErr.set(err?.error?.detail || 'Failed to revoke sessions.');
       },
     });
   }

@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { SessionService } from '@ur/core/auth/session.service';
 import { AdminApiService, StaffInterview } from '../../shared/admin-api.service';
 import { AdminPageHeaderComponent, AdminStatePanelComponent, AdminStatusBadgeComponent } from '../../shared/admin-ui.components';
 import { ColomboTimePipe, colomboLocalToUtcIso } from '../../shared/colombo-time.pipe';
@@ -61,6 +62,11 @@ import { ColomboTimePipe, colomboLocalToUtcIso } from '../../shared/colombo-time
               </div>
               <div class="iv-meta">Meet link: <a [href]="iv.meetLink" target="_blank" rel="noopener noreferrer">{{ iv.meetLink }}</a></div>
               <div class="iv-meta">Notification: {{ iv.notificationStatus }}</div>
+              @if (iv.notificationStatus === 'Failed') {
+                <div>
+                  <button type="button" class="adm-btn" [disabled]="busy()" (click)="retryNotification(iv.id)">Retry Notification</button>
+                </div>
+              }
               @if (iv.reason) {
                 <p class="iv-reason">{{ iv.reason }}</p>
               }
@@ -105,6 +111,7 @@ import { ColomboTimePipe, colomboLocalToUtcIso } from '../../shared/colombo-time
 export class HrInterviewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(AdminApiService);
+  private readonly session = inject(SessionService);
 
   readonly interviews = signal<StaffInterview[]>([]);
   readonly stateMode = signal<'loading' | 'ready' | 'error' | 'forbidden' | 'not-found'>('loading');
@@ -125,6 +132,16 @@ export class HrInterviewComponent implements OnInit {
   }
 
   load(): void {
+    if (this.session.previewRole() || !this.session.hasRole(['hr'])) {
+      this.stateMode.set('forbidden');
+      this.stateHeading.set(this.session.previewRole() ? 'Unavailable in preview mode' : 'HR role required');
+      this.errorMsg.set(
+        this.session.previewRole()
+          ? 'Sign in with a live HR account to schedule or record interviews.'
+          : 'Backend /api/v1/hr/teacher-applications endpoints require the HR role (HrOnly policy).',
+      );
+      return;
+    }
     this.stateMode.set('loading');
     this.api.listHrInterviews(this.teacherId).subscribe({
       next: (rows) => {
@@ -177,6 +194,23 @@ export class HrInterviewComponent implements OnInit {
       error: (err) => {
         this.busy.set(false);
         this.formErr.set(err?.error?.detail || 'Unable to record outcome.');
+      },
+    });
+  }
+
+  retryNotification(interviewId: string): void {
+    this.busy.set(true);
+    this.formErr.set('');
+    this.formOk.set('');
+    this.api.retryHrInterviewNotification(this.teacherId, interviewId).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.formOk.set('Interview notification retried successfully.');
+        this.load();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.formErr.set(err?.error?.detail || 'Notification retry failed.');
       },
     });
   }

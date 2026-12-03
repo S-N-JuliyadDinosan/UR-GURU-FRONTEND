@@ -156,6 +156,9 @@ export class TeacherApprovalsPageComponent implements OnInit {
   readonly errorMsg = signal('');
 
   ngOnInit(): void {
+    if (!this.session.hasRole(['admin']) && this.session.hasRole(['hr'])) {
+      this.tab.set('hr');
+    }
     this.loadActiveTab();
   }
 
@@ -204,8 +207,12 @@ export class TeacherApprovalsPageComponent implements OnInit {
   }
 
   loadHr(): void {
-    if (this.session.previewRole()) {
-      this.setUnavailable('Sign in with an authorized HR account to access the HR interview queue.');
+    if (this.session.previewRole() || !this.session.hasRole(['hr'])) {
+      this.setUnavailable(
+        this.session.previewRole()
+          ? 'Sign in with an authorized HR account to access the HR interview queue.'
+          : 'HR role required: backend /api/v1/hr/teacher-applications enforces the HrOnly policy. Admins can view interview history inside each Final Teacher Case.',
+      );
       return;
     }
     this.stateMode.set('loading');
