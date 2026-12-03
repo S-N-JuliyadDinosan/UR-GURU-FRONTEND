@@ -1,22 +1,10 @@
-<div class="access-screen" [class.otp-screen]="registrationStep() === 3">
+<div
+  class="access-screen tutor-light-auth"
+  [class.light-registration]="!!registrationStep() || !!verificationPage()"
+  [class.light-welcome]="showingWelcome()"
+  [class.otp-screen]="registrationStep() === 3"
+>
   <ur-teacher-session-notice />
-  @if (!showingWelcome()) {
-    <header class="portal-header">
-      <a
-        class="tutor-back-icon"
-        routerLink="/teacher/portal"
-        [queryParams]="{ step: previousStep() }"
-        [aria-label]="'Back' | tutorText"
-        [title]="'Back' | tutorText"
-      ></a>
-      <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32" />
-      <span>{{
-        verificationPage()?.heading ?? (registrationStep() ? 'Tutor Registration' : 'Tutor Portal')
-          | tutorText
-      }}</span>
-    </header>
-  }
-
   <div class="teacher-auth-layout">
     <aside
       class="teacher-auth-visual"
@@ -28,8 +16,10 @@
           registrationStep() === 3
             ? 'teacher-premium/otp-envelope.png'
             : registrationStep() || verificationPage()
-              ? 'teacher-premium/learning-tools.png'
-              : 'teacher-premium/teacher-hero.png'
+              ? 'teacher-premium/tutor-register-light.png'
+              : showingWelcome()
+                ? 'teacher-premium/tutor-register-light.png'
+                : 'teacher-premium/tutor-login-light.png'
         "
         alt=""
         width="1536"
@@ -45,7 +35,10 @@
         @if (registrationStep() || verificationPage()) {
           <h2>
             {{
-              (registrationStep() === 3 ? 'Verify your email' : 'Tutor Registration') | tutorText
+              (registrationStep() === 3
+                ? 'Verify your email'
+                : 'Your teaching journey starts here.'
+              ) | tutorText
             }}
           </h2>
         } @else {
@@ -207,7 +200,7 @@
                   <p class="portal-status" id="qualifications-status">
                     {{ 'Add your qualification and supporting certificate.' | tutorText }}
                   </p>
-                  <div class="form-grid">
+                  <div class="form-grid qualification-form-grid">
                     <div class="portal-field">
                       <label for="qualification-title">{{
                         'Qualification Title' | tutorText
@@ -246,17 +239,6 @@
                       </select>
                     </div>
                     <div class="portal-field">
-                      <label>{{ 'Supporting Certificate' | tutorText }}</label>
-                      <ur-identity-document
-                        id="supporting-certificate"
-                        category="Qualification Certificate"
-                      />
-                      <small id="certificate-hint">{{
-                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                          | tutorText
-                      }}</small>
-                    </div>
-                    <div class="portal-field">
                       <label for="teaching-experience">{{
                         'Years of Teaching Experience' | tutorText
                       }}</label>
@@ -275,7 +257,7 @@
                         '0 is valid for eligible new tutors.' | tutorText
                       }}</small>
                     </div>
-                    <div class="portal-field">
+                    <div class="portal-field full-width-field">
                       <label for="experience-summary">{{ 'Experience Summary' | tutorText }}</label>
                       <textarea
                         id="experience-summary"
@@ -285,6 +267,17 @@
                         [placeholder]="'Describe your teaching experience' | tutorText"
                         required
                       ></textarea>
+                    </div>
+                    <div class="portal-field full-width-field">
+                      <label>{{ 'Supporting Certificate' | tutorText }}</label>
+                      <ur-identity-document
+                        id="supporting-certificate"
+                        category="Qualification Certificate"
+                      />
+                      <small id="certificate-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
                     </div>
                   </div>
                   <div class="form-actions">
@@ -451,7 +444,7 @@
                         | tutorText
                     }}
                   </p>
-                  <div class="form-grid">
+                  <div class="form-grid identity-form-grid">
                     <div class="portal-field">
                       <label for="full-name">{{ 'Full Name' | tutorText }}</label>
                       <input
@@ -485,22 +478,6 @@
                       />
                     </div>
                     <div class="portal-field">
-                      <label>{{ 'NIC Front' | tutorText }}</label>
-                      <ur-identity-document id="nic-front" category="NIC Front" />
-                      <small id="nic-front-hint">{{
-                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                          | tutorText
-                      }}</small>
-                    </div>
-                    <div class="portal-field">
-                      <label>{{ 'NIC Back' | tutorText }}</label>
-                      <ur-identity-document id="nic-back" category="NIC Back" />
-                      <small id="nic-back-hint">{{
-                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
-                          | tutorText
-                      }}</small>
-                    </div>
-                    <div class="portal-field">
                       <label for="district">{{ 'District' | tutorText }}</label>
                       <select
                         #districtInput
@@ -515,7 +492,7 @@
                         }
                       </select>
                     </div>
-                    <div class="portal-field">
+                    <div class="portal-field full-width-field">
                       <label for="address">{{ 'Address' | tutorText }}</label>
                       <textarea
                         #address
@@ -534,6 +511,22 @@
                           {{ 'Select a district to complete your address.' | tutorText }}
                         }
                       </small>
+                    </div>
+                    <div class="portal-field">
+                      <label>{{ 'NIC Front' | tutorText }}</label>
+                      <ur-identity-document id="nic-front" category="NIC Front" />
+                      <small id="nic-front-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
+                    </div>
+                    <div class="portal-field">
+                      <label>{{ 'NIC Back' | tutorText }}</label>
+                      <ur-identity-document id="nic-back" category="NIC Back" />
+                      <small id="nic-back-hint">{{
+                        'Local preview only: PDF, JPG or PNG up to 5 MB. Required evidence and upload limits await approved policy.'
+                          | tutorText
+                      }}</small>
                     </div>
                   </div>
                   <div class="form-actions">
@@ -632,7 +625,7 @@
                           pattern="[0-9]*"
                           maxlength="1"
                           autocomplete="off"
-                          [attr.aria-label]="'Digit ' + (i + 1) + ' of 6' | tutorText"
+                          [attr.aria-label]="'Verification digit {{digit}} of {{total}}' | tutorText: {digit: i + 1, total: 6}"
                           [value]="otpDigits()[i]"
                           (input)="onDigitInput($event, i)"
                           (keydown)="onDigitKeyDown($event, i)"
@@ -909,6 +902,13 @@
         </section>
       } @else {
         <section class="portal-panel" aria-labelledby="portal-heading">
+          <img
+            class="light-panel-logo"
+            src="branding/ur-guru-logo-clean.png"
+            alt=""
+            width="80"
+            height="80"
+          />
           <h1 id="portal-heading">{{ 'Tutor Sign In' | tutorText }}</h1>
           @if (authService.passwordResetComplete()) {
             <p class="auth-success" role="status">
