@@ -1,0 +1,3 @@
+# Subtle Tutor page backgrounds
+Generated with the built-in image_gen tool.
+Prompt: A four-column four-row atlas of independent square decorative ice-blue scenes, very pale #edf8ff, soft powder-blue and white educational objects grouped at bottom-right, tiny gold accents, no text, UI or dark colors. In reading order: dashboard cap/books, students group/books, attendance calendar/clock, verification badge/shield, classes laptop/books, batches group/calendar, demo monitor/clapper, live laptop/headset, resources book/folder/documents, earnings wallet/coins/arrow, paper builder clipboard/pencil, assignment sheets/pen, community speech bubbles/books, support envelope/headphones, profile badge/cap, settings notebook/gear/shield. Display faintly behind real content.
