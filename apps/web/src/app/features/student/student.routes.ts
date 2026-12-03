@@ -1,0 +1,22 @@
+import { Routes } from '@angular/router';
+export const routes: Routes = [
+  {path:'',pathMatch:'full',redirectTo:'dashboard'},
+  {path: 'dashboard', title: "UR GURU | Dashboard", loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent)},
+  {path: 'onboarding', title: "UR GURU | Onboarding", loadComponent: () => import('./onboarding/pages/onboarding.component').then(m => m.OnboardingPageComponent)},
+  {path: 'profile', title: "UR GURU | Profile", loadComponent: () => import('./profile/pages/profile.component').then(m => m.ProfilePageComponent)},
+  {path: 'subjects', title: "UR GURU | My subjects", loadComponent: () => import('./subjects/pages/subjects.component').then(m => m.SubjectsPageComponent)},
+  {path: 'teachers', title: "UR GURU | Teacher discovery", loadComponent: () => import('./teachers/pages/teachers.component').then(m => m.TeachersPageComponent)},
+  {path: 'demo-videos', title: "UR GURU | Demo previews", loadComponent: () => import('./demo-videos/pages/demo-videos.component').then(m => m.DemoVideosPageComponent)},
+  {path: 'classes', title: "UR GURU | Classes", loadComponent: () => import('./classes/pages/classes.component').then(m => m.ClassesPageComponent)},
+  {path: 'enrollment', title: "UR GURU | Enrollment", loadComponent: () => import('./enrollment/pages/enrollment.component').then(m => m.EnrollmentPageComponent)},
+  {path: 'payments', title: "UR GURU | Payments", loadComponent: () => import('./payments/pages/payments.component').then(m => m.PaymentsPageComponent)},
+  {path: 'live-class', title: "UR GURU | Live class", loadComponent: () => import('./live-class/pages/live-class.component').then(m => m.LiveClassPageComponent)},
+  {path: 'materials', title: "UR GURU | Materials", loadComponent: () => import('./materials/pages/materials.component').then(m => m.MaterialsPageComponent)},
+  {path: 'xact', title: "UR GURU | XACT practice", loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent)},
+  {path: 'xact-attempt', title: "UR GURU | XACT attempt", loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent)},
+  {path: 'xact-results', title: "UR GURU | XACT results", loadComponent: () => import('./xact-results/pages/xact-results.component').then(m => m.XactResultsPageComponent)},
+  {path: 'assignments', title: "UR GURU | Assignments", loadComponent: () => import('./assignments/pages/assignments.component').then(m => m.AssignmentsPageComponent)},
+  {path: 'notifications', title: "UR GURU | Notifications", loadComponent: () => import('./notifications/pages/notifications.component').then(m => m.NotificationsPageComponent)},
+  {path: 'support', title: "UR GURU | Help & safety", loadComponent: () => import('./support/pages/support.component').then(m => m.SupportPageComponent)},
+  {path:"**",redirectTo:"dashboard"},
+];

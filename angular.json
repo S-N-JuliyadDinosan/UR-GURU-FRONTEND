@@ -24,10 +24,6 @@
               {
                 "glob": "**/*",
                 "input": "apps/web/public"
-              },
-              {
-                "glob": "**/*",
-                "input": "libs/shared-ui/src/prototype/generated"
               }
             ],
             "styles": [
@@ -107,10 +103,6 @@
               {
                 "glob": "**/*",
                 "input": "apps/admin/public"
-              },
-              {
-                "glob": "**/*",
-                "input": "libs/shared-ui/src/prototype/generated"
               }
             ],
             "styles": [
