@@ -50,24 +50,73 @@ describe('Student interface language', () => {
     'switches the chooser and keeps %s after continuing',
     async (language, translations) => {
       const harness = await RouterTestingHarness.create('/auth/language');
-      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(en.languageTitle);
+      const host = harness.routeNativeElement as HTMLElement;
+      expect(host.querySelector('h1')?.textContent?.trim()).toBe(en.languageTitle);
 
-      const option = harness.routeNativeElement?.querySelector<HTMLButtonElement>(`button:has(b[lang="${language}"])`);
+      const option = host.querySelector<HTMLButtonElement>(`button.language-option:has(b[lang="${language}"])`);
       expect(option).toBeTruthy();
       option?.click();
       harness.detectChanges();
 
-      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(translations.languageTitle);
-      expect(option?.getAttribute('aria-pressed')).toBe('true');
+      expect(host.querySelector('h1')?.textContent?.trim()).toBe('Choose your language');
+      expect(option?.getAttribute('aria-checked')).toBe('true');
+      expect(option?.classList.contains('selected')).toBe(true);
       expect(TestBed.inject(DOCUMENT).documentElement.lang).toBe(language);
       expect(localStorage.getItem(storageKey)).toBe(language);
 
-      harness.routeNativeElement?.querySelector<HTMLButtonElement>('.content-wrap > .btn')?.click();
+      host.querySelector<HTMLButtonElement>('button.continue-btn')?.click();
       await harness.fixture.whenStable();
       harness.detectChanges();
-      expect(harness.routeNativeElement?.querySelector('h2')?.textContent).toBe(translations.welcomeTitle);
+      expect(harness.routeNativeElement?.querySelector('h2')?.textContent?.trim()).toBe(translations.welcomeTitle);
     },
   );
+
+  it('renders the split desktop card, extracted students artwork, language glyphs, keyboard navigation, Back destination, and saved selection on reload', async () => {
+    localStorage.setItem(storageKey, 'ta');
+    TestBed.inject(InterfaceLanguageService).restore();
+
+    const harness = await RouterTestingHarness.create('/auth/language');
+    const host = harness.routeNativeElement as HTMLElement;
+
+    const backLink = host.querySelector<HTMLAnchorElement>('a.back-pill');
+    const studentsImg = host.querySelector<HTMLImageElement>('.hero-artwork img');
+    expect(backLink?.getAttribute('href')).toBe('/auth/splash');
+    expect(studentsImg?.getAttribute('src')).toBe('/assets/language-selection/students-studying.png');
+
+    const rows = Array.from(host.querySelectorAll<HTMLButtonElement>('button.language-option'));
+    expect(rows.length).toBe(3);
+    expect(rows.map((r) => r.querySelector('.option-glyph')?.textContent?.trim())).toEqual(['அ', 'අ', 'A']);
+    expect(rows[0].querySelector('.option-text')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('தமிழ்');
+    expect(rows[1].querySelector('.option-text')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('සිංහල');
+    expect(rows[2].querySelector('.option-text')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('English');
+
+    // Reflects saved preference ('ta') initially
+    expect(rows[0].getAttribute('aria-checked')).toBe('true');
+    expect(rows[0].classList.contains('selected')).toBe(true);
+    expect(rows[2].getAttribute('aria-checked')).toBe('false');
+
+    // Keyboard ArrowDown cycles from Tamil -> Sinhala -> English
+    rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    harness.detectChanges();
+    expect(rows[1].getAttribute('aria-checked')).toBe('true');
+
+    rows[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    harness.detectChanges();
+    expect(rows[2].getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem(storageKey)).toBe('en');
+
+    // Keyboard ArrowUp returns to Sinhala
+    rows[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    harness.detectChanges();
+    expect(rows[1].getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem(storageKey)).toBe('si');
+  });
+
+  it('points Back and Continue to /student/profile when opened with ?from=profile', async () => {
+    const harness = await RouterTestingHarness.create('/auth/language?from=profile');
+    const host = harness.routeNativeElement as HTMLElement;
+    expect(host.querySelector<HTMLAnchorElement>('a.back-pill')?.getAttribute('href')).toBe('/student/profile');
+  });
 
   it('restores the saved language when opening the welcome screen directly', async () => {
     localStorage.setItem(storageKey, 'si');
