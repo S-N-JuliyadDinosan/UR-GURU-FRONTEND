@@ -625,7 +625,9 @@ describe('T22 safe support presentation', () => {
   it('renders redacted Admin responses as inert text without unsafe links', () => {
     const { service: s, port } = setup();
     const r = row();
-    r.details.responses[0].text = '<img src=x onerror=alert(1)> javascript:alert(1)';
+    const responseText =
+      '<img src=x onerror=alert(1)> <a href="javascript:alert(1)">Link</a> <script>/* test */</script>';
+    r.details.responses[0].text = responseText;
     port.readOwn.mockReturnValue(of({ ...page(), items: [r] }));
     s.refreshHistory();
     const f = TestBed.createComponent(SupportCenterComponent);
@@ -634,8 +636,19 @@ describe('T22 safe support presentation', () => {
     dialogs(root);
     (root.querySelector('.case-row button') as HTMLButtonElement).click();
     f.detectChanges();
-    expect(root.querySelector('dialog[open]')?.textContent).toContain('<img src=x');
-    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('.support-heading img.support-hero-art')?.getAttribute('src')).toBe(
+      'teacher-premium/support-hero-square.png',
+    );
+    const detail = root.querySelector('dialog[open][aria-labelledby="support-case-heading"]');
+    expect(detail).not.toBeNull();
+    const responsesHeading = [...detail!.querySelectorAll('h3')].find(
+      (heading) => heading.textContent?.trim() === 'Authorized Support responses',
+    );
+    const response = responsesHeading?.nextElementSibling;
+    expect(response?.matches('p.private-text')).toBe(true);
+    expect(response!.textContent).toContain(responseText);
+    expect(response!.childElementCount).toBe(0);
+    expect(detail!.querySelector('img, script, [onerror]')).toBeNull();
     expect(root.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(root.textContent).not.toContain('never-show');
   });
