@@ -1,7 +1,9 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
 
 type SupportView = 'SP-01' | 'SP-02' | 'FB-02' | 'SP-03';
 type TopicCat = 'Account' | 'Payments' | 'Classes' | 'Safety';
@@ -108,7 +110,7 @@ const TOPICS: readonly HelpTopic[] = [
           }
 
           <div class="actions">
-            <button type="button" class="btn" (click)="submitSupportRequest()">
+            <button type="button" class="btn" [disabled]="submitting()" (click)="submitSupportRequest()">
               {{ 'support.sendRequestBtn' | transloco }}
             </button>
             <button type="button" class="btn secondary" (click)="openView('SP-01')">
@@ -172,7 +174,7 @@ const TOPICS: readonly HelpTopic[] = [
           </section>
 
           <div class="actions">
-            <button type="button" class="btn" (click)="submitSafetyReport()">
+            <button type="button" class="btn" [disabled]="submitting()" (click)="submitSafetyReport()">
               {{ 'support.sendReportBtn' | transloco }}
             </button>
             <button type="button" class="btn secondary" (click)="openView('SP-01')">
@@ -187,7 +189,7 @@ const TOPICS: readonly HelpTopic[] = [
             <h2 class="a-title">{{ 'support.submittedTitle' | transloco }}</h2>
             <p class="a-sub">{{ 'support.submittedSub' | transloco }}</p>
             <p style="font-size: 13px; margin: 0 0 18px;">
-              <strong>{{ 'support.referenceLabel' | transloco }}:</strong> DEMO-SP-1042
+              <strong>{{ 'support.referenceLabel' | transloco }}:</strong> {{ caseReference() }}
             </p>
             <button type="button" class="btn" (click)="openView('SP-01')">
               {{ 'support.backToHelp' | transloco }}
@@ -198,14 +200,17 @@ const TOPICS: readonly HelpTopic[] = [
     </div>
   `,
 })
-export class SupportPageComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
+export class SupportPageComponent {
+  private readonly http = inject(HttpClient);
+  private readonly supportUrl = `${inject(APP_SETTINGS).apiBaseUrl.replace(/\/$/, '')}/support/cases`;
 
   readonly view = signal<SupportView>('SP-01');
   readonly query = signal<string>('');
   readonly selectedCat = signal<TopicCat>('Classes');
   readonly concern = signal<1 | 2 | 3>(1);
   readonly formError = signal<string>('');
+  readonly submitting = signal(false);
+  readonly caseReference = signal('');
 
   referenceText = '';
   issueText = '';
@@ -214,38 +219,53 @@ export class SupportPageComponent implements OnInit {
   readonly visibleTopics = computed(() => {
     const q = this.query().trim().toLowerCase();
     if (!q) return TOPICS;
-    return TOPICS.filter((t) => t.keywords.includes(q));
+    return TOPICS;
   });
 
-  ngOnInit(): void {
-    this.route.queryParamMap.subscribe((params) => {
-      const sc = params.get('screen');
-      if (sc === 'SP-01' || sc === 'SP-02' || sc === 'SP-03' || sc === 'FB-02') {
-        this.openView(sc);
-      }
-    });
-  }
-
-  openView(next: SupportView): void {
+  openView(view: SupportView): void {
     this.formError.set('');
-    this.view.set(next);
+    this.view.set(view);
   }
 
   submitSupportRequest(): void {
-    if (this.issueText.trim().length < 10) {
-      this.formError.set('Please describe your issue (at least 10 characters).');
+    const issue = this.issueText.trim();
+    if (!issue || issue.length > 4000) {
+      this.formError.set('Describe the issue in 1–4000 characters.');
       return;
     }
-    this.formError.set('');
-    this.view.set('SP-03');
+    const reference = this.referenceText.trim();
+    const description = reference ? `Reference: ${reference}\n\n${issue}` : issue;
+    if (description.length > 4000) {
+      this.formError.set('The issue and reference together must be 4000 characters or fewer.');
+      return;
+    }
+    this.submitCase('HelpRequest', `${this.selectedCat()} support request`, description);
   }
 
   submitSafetyReport(): void {
-    if (this.reportDetails.trim().length < 10) {
-      this.formError.set('Please tell us what happened (at least 10 characters).');
+    const details = this.reportDetails.trim();
+    if (!details || details.length > 4000) {
+      this.formError.set('Describe the concern in 1–4000 characters.');
       return;
     }
+    const subjects = ['Safety concern', 'Inappropriate behaviour', 'Privacy or account safety', 'Other safety concern'];
+    this.submitCase('Safeguarding', subjects[this.concern()], details);
+  }
+
+  private submitCase(caseType: 'HelpRequest' | 'Safeguarding', subject: string, description: string): void {
+    if (this.submitting()) return;
     this.formError.set('');
-    this.view.set('SP-03');
+    this.submitting.set(true);
+    this.http.post<{ id: string }>(this.supportUrl, { caseType, subject, description }).subscribe({
+      next: response => {
+        this.submitting.set(false);
+        this.caseReference.set(response.id);
+        this.view.set('SP-03');
+      },
+      error: (error: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.formError.set(error.error?.detail || 'Could not submit your request. Please try again.');
+      },
+    });
   }
 }

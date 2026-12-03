@@ -684,64 +684,106 @@
   cursor: pointer;
 }
 
-.rg-section-title {
-  margin: 14px 0 8px;
-  font-size: 13px;
-  font-weight: 800;
-  color: #071b49;
+.btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
 }
 
-.rg-textarea {
+.py-alert {
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+
+.py-alert.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.py-alert.warn {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.py-alert.ok {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.py-input,
+.py-textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
-  border: 1px solid #c9ddff;
-  border-radius: 12px;
-  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
   font: inherit;
   font-size: 13px;
-  margin-bottom: 8px;
+  color: #071b49;
+  background: #ffffff;
 }
 
-.rg-error {
-  margin: 0 0 10px;
-  color: #b91c1c;
+.py-textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.py-inline-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.py-inline-actions .btn {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
   font-size: 12px;
-  font-weight: 700;
 }
 
-.rg-timeline {
+.py-terms-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #dbeafe;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #334155;
+  margin: 12px 0;
+}
+
+.py-hold-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.py-hold-pill.expired {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.py-refund-box {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
   display: grid;
   gap: 10px;
-  margin: 10px 0 16px;
-}
-
-.rg-timeitem {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #c9ddff;
-
-  b {
-    display: block;
-    font-size: 13px;
-    color: #071b49;
-  }
-
-  small {
-    color: #536784;
-    font-size: 12px;
-  }
-}
-
-.rg-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #0d47ff;
-  margin-top: 4px;
-  flex-shrink: 0;
 }

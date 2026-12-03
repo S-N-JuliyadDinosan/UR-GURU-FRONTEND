@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
@@ -195,6 +197,8 @@ function setup(available = true, production = true) {
     imports: [LucideAngularModule],
     providers: [
       provideRouter([{ path: 'teacher', children: routes }]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
       TeacherLiveClassroom,
       LiveKitService,
       {

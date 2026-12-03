@@ -15,10 +15,11 @@ import { Camera, Mic, MonitorUp, LogOut, LucideAngularModule } from 'lucide-angu
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { TeacherLiveClassroom } from '../../live-classroom.service';
 import { LiveMediaDirective } from '../../live-media.directive';
+import { TeacherLiveManageComponent } from '../components/live-manage.component';
 @Component({
   selector: 'ur-teacher-live-sessions',
   providers: [LiveKitService, TeacherLiveClassroom],
-  imports: [TutorTextPipe, RouterLink, FormsModule, LiveMediaDirective, LucideAngularModule],
+  imports: [TutorTextPipe, RouterLink, FormsModule, LiveMediaDirective, LucideAngularModule, TeacherLiveManageComponent],
   templateUrl: './live-sessions.component.html',
   styleUrl: './live-sessions.component.css',
 })

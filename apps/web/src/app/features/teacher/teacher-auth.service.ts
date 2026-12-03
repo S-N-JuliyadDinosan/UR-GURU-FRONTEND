@@ -24,7 +24,8 @@ export interface UserDto {
 export interface LoginResponse {
   accessToken: string;
   refreshToken?: string;
-  user: UserDto;
+  expiresAtUtc?: string;
+  user?: UserDto;
 }
 
 export interface TeacherRegisterRequest {
@@ -271,33 +272,41 @@ export class TeacherAuthService {
           ) {
             throw new Error('Authentication response is missing an access token');
           }
-          if (response.user?.role !== 'teacher') {
+          const jwtClaims = this.decodeJwtClaims(response.accessToken);
+          const resolvedRole = (
+            response.user?.role ??
+            jwtClaims.role ??
+            ''
+          ).toLowerCase();
+          if (resolvedRole !== 'teacher') {
             throw new Error('Unauthorized role: This portal is reserved for teachers');
           }
+          const resolvedId = response.user?.id ?? jwtClaims.id ?? '';
+          const resolvedEmail = (
+            response.user?.email ??
+            jwtClaims.email ??
+            credentials.email
+          )
+            .trim()
+            .toLowerCase();
           if (
-            typeof response.user.id !== 'string' ||
-            !response.user.id.trim() ||
-            typeof response.user.email !== 'string' ||
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(response.user.email) ||
-            response.user.email.trim().toLowerCase() !== credentials.email.trim().toLowerCase()
+            !resolvedId.trim() ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail) ||
+            resolvedEmail !== credentials.email.trim().toLowerCase()
           )
             throw new Error('Invalid authentication identity');
           const session: Session = {
             role: 'teacher',
             accessToken: response.accessToken,
-            identity: { id: response.user.id, email: response.user.email.trim().toLowerCase() },
+            refreshToken: response.refreshToken,
+            identity: { id: resolvedId, email: resolvedEmail },
           };
           this.session.acceptBackendSession(session);
-          if (
-            response.user.id?.trim() &&
-            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(response.user.email ?? '')
-          ) {
-            this.identitySession = session;
-            this.teacherIdentity.set({
-              id: response.user.id,
-              email: response.user.email.trim().toLowerCase(),
-            });
-          }
+          this.identitySession = session;
+          this.teacherIdentity.set({
+            id: resolvedId,
+            email: resolvedEmail,
+          });
         }),
         catchError((error: unknown) => {
           if (epoch !== this.loginEpoch || (this.session.current?.() ?? null) !== previousSession)
@@ -357,11 +366,10 @@ export class TeacherAuthService {
       return this.apiClient.post<VerifyContactResponse>('/auth/verify-contact', req).pipe(
         filter(() => generation === this.generation),
         tap((response) => {
-          // Existing frontend DTO: HTTP success alone is not verification proof.
           if (
             response?.verified !== true ||
-            (response.success !== undefined && response.success !== true) ||
-            (response.user && response.user.email?.trim().toLowerCase() !== this.email)
+            (response?.success !== undefined && response.success !== true) ||
+            (response?.user && response.user.email?.trim().toLowerCase() !== this.email)
           ) {
             throw new Error('Verification was not confirmed. Please try again.');
           }
@@ -501,5 +509,32 @@ export class TeacherAuthService {
     if (context === 'verification') return 'Verification was not confirmed. Please try again.';
     if (context === 'resend') return 'Verification request was not confirmed. Please try again.';
     return `An unexpected ${context} error occurred. Please try again.`;
+  }
+
+  private decodeJwtClaims(token: string): { id?: string; email?: string; role?: string } {
+    try {
+      const part = token.split('.')[1];
+      if (!part) return {};
+      const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const payload = JSON.parse(atob(padded)) as Record<string, unknown>;
+      const roleClaim =
+        payload['role'] ??
+        payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+      const idClaim =
+        payload['sub'] ??
+        payload['nameid'] ??
+        payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
+      const emailClaim =
+        payload['email'] ??
+        payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'];
+      return {
+        id: typeof idClaim === 'string' ? idClaim : undefined,
+        email: typeof emailClaim === 'string' ? emailClaim : undefined,
+        role: typeof roleClaim === 'string' ? roleClaim : undefined,
+      };
+    } catch {
+      return {};
+    }
   }
 }

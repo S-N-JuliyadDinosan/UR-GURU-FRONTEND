@@ -1,48 +1,11 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-
-type NotificationFilter = 'All' | 'Unread' | 'Classes' | 'Payments';
-
-interface NotificationItem {
-  readonly id: string;
-  readonly group: 'today' | 'earlier';
-  readonly category: 'Classes' | 'Payments';
-  readonly icon: string;
-  readonly titleKey: string;
-  readonly descKey: string;
-  readonly route: string;
-}
-
-const ITEMS: readonly NotificationItem[] = [
-  {
-    id: 'n1',
-    group: 'today',
-    category: 'Classes',
-    icon: '◷',
-    titleKey: 'notifications.n1Title',
-    descKey: 'notifications.n1Desc',
-    route: '/student/classes/cls-math-12-active',
-  },
-  {
-    id: 'n2',
-    group: 'today',
-    category: 'Classes',
-    icon: '✓',
-    titleKey: 'notifications.n2Title',
-    descKey: 'notifications.n2Desc',
-    route: '/student/demo-videos',
-  },
-  {
-    id: 'n3',
-    group: 'earlier',
-    category: 'Payments',
-    icon: '▤',
-    titleKey: 'notifications.n3Title',
-    descKey: 'notifications.n3Desc',
-    route: '/student/payments',
-  },
-];
+import {
+  StudentNotificationFilter,
+  StudentNotificationPreferences,
+  StudentNotificationsService,
+} from '../student-notifications.service';
 
 @Component({
   selector: 'ur-student-notifications',
@@ -142,21 +105,33 @@ const ITEMS: readonly NotificationItem[] = [
               <strong>{{ 'notifications.prefReminders' | transloco }}</strong>
               <small>{{ 'notifications.prefRemindersDesc' | transloco }}</small>
             </div>
-            <input type="checkbox" checked />
+            <input
+              type="checkbox"
+              [checked]="preferences().reminders"
+              (change)="onPrefChange('reminders', $event)"
+            />
           </label>
           <label class="pref-row">
             <div>
               <strong>{{ 'notifications.prefPayments' | transloco }}</strong>
               <small>{{ 'notifications.prefPaymentsDesc' | transloco }}</small>
             </div>
-            <input type="checkbox" checked />
+            <input
+              type="checkbox"
+              [checked]="preferences().payments"
+              (change)="onPrefChange('payments', $event)"
+            />
           </label>
           <label class="pref-row">
             <div>
               <strong>{{ 'notifications.prefTips' | transloco }}</strong>
               <small>{{ 'notifications.prefTipsDesc' | transloco }}</small>
             </div>
-            <input type="checkbox" />
+            <input
+              type="checkbox"
+              [checked]="preferences().tips"
+              (change)="onPrefChange('tips', $event)"
+            />
           </label>
         </section>
       }
@@ -164,29 +139,31 @@ const ITEMS: readonly NotificationItem[] = [
   `,
 })
 export class NotificationsPageComponent {
-  readonly filter = signal<NotificationFilter>('All');
-  readonly readIds = signal<Record<string, boolean>>({ n3: true });
+  private readonly notificationsService = inject(StudentNotificationsService);
+
+  readonly filter = signal<StudentNotificationFilter>('All');
+  readonly readIds = this.notificationsService.readIds;
+  readonly preferences = this.notificationsService.preferences;
   readonly showPrefs = signal<boolean>(false);
 
-  private readonly filteredItems = computed(() => {
-    const f = this.filter();
-    const read = this.readIds();
-    return ITEMS.filter((item) => {
-      if (f === 'Unread') return !read[item.id];
-      if (f === 'Classes') return item.category === 'Classes';
-      if (f === 'Payments') return item.category === 'Payments';
-      return true;
-    });
-  });
+  private readonly filteredItems = computed(() =>
+    this.notificationsService.filterItems(this.filter()),
+  );
 
   readonly todayItems = computed(() => this.filteredItems().filter((i) => i.group === 'today'));
   readonly earlierItems = computed(() => this.filteredItems().filter((i) => i.group === 'earlier'));
 
   markRead(id: string): void {
-    this.readIds.update((curr) => ({ ...curr, [id]: true }));
+    this.notificationsService.markRead(id);
   }
 
   markAllRead(): void {
-    this.readIds.set({ n1: true, n2: true, n3: true });
+    this.notificationsService.markAllRead();
+  }
+
+  onPrefChange(key: keyof StudentNotificationPreferences, event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    if (!target) return;
+    this.notificationsService.setPreference(key, target.checked);
   }
 }

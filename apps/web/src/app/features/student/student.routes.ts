@@ -4,6 +4,9 @@ export const routes: Routes = [
   { path: 'hub', title: 'UR GURU | 53 Dev 3 Screens Hub', loadComponent: () => import('./shared/proto-hub.component').then(m => m.ProtoHubComponent) },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'dashboard', title: 'UR GURU | Student Home (HO-01)', loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent) },
+  { path: 'logout', redirectTo: 'dashboard' },
+  { path: 'signout', redirectTo: 'dashboard' },
+  { path: 'sign-out', redirectTo: 'dashboard' },
   { path: 'onboarding', title: 'UR GURU | Academic Setup (PF-01)', loadComponent: () => import('./onboarding/pages/onboarding.component').then(m => m.OnboardingPageComponent) },
   { path: 'profile', title: 'UR GURU | Profile Details (PF-03)', loadComponent: () => import('./profile/pages/profile.component').then(m => m.ProfilePageComponent) },
   { path: 'account-settings', title: 'UR GURU | Settings (AC-01/02/03/04)', loadComponent: () => import('./profile/pages/account-settings.component').then(m => m.AccountSettingsComponent) },
@@ -27,14 +30,40 @@ export const routes: Routes = [
   // DEV 4 Preserved Routes (Untouched)
   { path: 'live-class', title: 'UR GURU | Live class', loadComponent: () => import('./live-class/pages/live-class.component').then(m => m.LiveClassPageComponent) },
   { path: 'materials', title: 'UR GURU | Materials', loadComponent: () => import('./materials/pages/materials.component').then(m => m.MaterialsPageComponent) },
-  { path: 'xact', title: 'UR GURU | XACT practice', loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent) },
+  { path: 'xact', title: 'UR GURU | XACT Exams', loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent) },
   { path: 'xact-attempt', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },
+  { path: 'xact-attempt/:attemptId', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },
   { path: 'xact-results', title: 'UR GURU | XACT results', loadComponent: () => import('./xact-results/pages/xact-results.component').then(m => m.XactResultsPageComponent) },
+  { path: 'xact-results/:attemptId', title: 'UR GURU | XACT results', loadComponent: () => import('./xact-results/pages/xact-results.component').then(m => m.XactResultsPageComponent) },
   { path: 'assignments', title: 'UR GURU | Assignments', loadComponent: () => import('./assignments/pages/assignments.component').then(m => m.AssignmentsPageComponent) },
-  { path: 'forum', title: 'UR GURU | Student Forum (SF-01/02/03)', loadComponent: () => import('./forum/pages/forum.component').then(m => m.ForumPageComponent) },
-  { path: 'progress', title: 'UR GURU | My Progress (PR-01/02)', loadComponent: () => import('./progress/pages/progress.component').then(m => m.ProgressPageComponent) },
-  { path: 'ai-assistant', title: 'UR GURU | AI Learning Assistant (AI-01-04)', loadComponent: () => import('./ai-assistant/pages/ai-assistant.component').then(m => m.AiAssistantPageComponent) },
-  { path: 'exam-readiness', title: 'UR GURU | Exam Readiness', loadComponent: () => import('./exam-readiness/pages/exam-readiness.component').then(m => m.ExamReadinessPageComponent) },
+  { path: 'forum', title: 'UR GURU | Forum', loadComponent: () => import('./forum/pages/forum.component').then(m => m.ForumPageComponent) },
+  {
+    path: 'progress',
+    title: 'UR GURU | My Progress',
+    data: {
+      title: 'My Progress',
+      description: 'Academic performance and subject analytics are not yet implemented.',
+    },
+    loadComponent: () => import('./shared/feature-unavailable.component').then(m => m.FeatureUnavailableComponent),
+  },
+  {
+    path: 'ai-assistant',
+    title: 'UR GURU | AI Learning Assistant',
+    data: {
+      title: 'AI Learning Assistant',
+      description: 'The AI Learning Assistant service is currently unavailable.',
+    },
+    loadComponent: () => import('./shared/feature-unavailable.component').then(m => m.FeatureUnavailableComponent),
+  },
+  {
+    path: 'exam-readiness',
+    title: 'UR GURU | Exam Readiness',
+    data: {
+      title: 'Exam Readiness',
+      description: 'Examination preparation and revision planning are not yet implemented.',
+    },
+    loadComponent: () => import('./shared/feature-unavailable.component').then(m => m.FeatureUnavailableComponent),
+  },
 
   { path: '**', redirectTo: 'dashboard' }
 ];
