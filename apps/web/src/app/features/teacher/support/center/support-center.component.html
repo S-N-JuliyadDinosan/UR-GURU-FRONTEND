@@ -4,6 +4,7 @@
     <h1>{{ (reportProblem() ? 'Report a Problem' : 'Help & Support Center') | tutorText }}</h1>
     <p>{{ 'Admin communication is managed through controlled support cases.' | tutorText }}</p>
   </div>
+  <img class="support-hero-art" src="teacher-premium/support-hero-square.png" alt="" width="1024" height="1024" decoding="async" />
 </header>
 @if (!reportProblem() || support.kind() !== 'support') {
 <nav class="support-grid" [attr.aria-label]="'Support channels' | tutorText">
@@ -83,7 +84,7 @@
     >
       {{ 'Create private request' | tutorText }}
     </button>
-  </header>
+</header>
   @if (!support.canCreate()) {
     <p>
       {{
@@ -158,7 +159,7 @@
       >
         {{ 'Refresh own cases' | tutorText }}
       </button>
-    </header>
+</header>
     <p role="status">{{ stateText(support.listState()) | tutorText }}</p>
     @if (support.listState() === 'loading') {
       <div class="skeleton" aria-hidden="true"></div>
@@ -262,7 +263,7 @@
   <header>
     <h2 id="support-compose-heading">{{ heading() | tutorText }}</h2>
     <button class="secondary" (click)="close()">{{ 'Close' | tutorText }}</button>
-  </header>
+</header>
   @if (!reviewing()) {
     <p>
       {{
@@ -419,7 +420,7 @@
   <header>
     <h2 id="support-case-heading">{{ 'Permitted case details' | tutorText }}</h2>
     <button class="secondary" (click)="closeDetail()">{{ 'Close' | tutorText }}</button>
-  </header>
+</header>
   @if (support.selected(); as row) {
     <p>
       <strong>{{ row.reference }}</strong> · {{ status(row.status) | tutorText }}
