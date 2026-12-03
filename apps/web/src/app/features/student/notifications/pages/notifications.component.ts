@@ -51,8 +51,8 @@ import {
             <div class="row-start">
               <span class="icon-round" aria-hidden="true">{{ item.icon }}</span>
               <div>
-                <b>{{ item.titleText ?? (item.titleKey | transloco) }}</b>
-                <p>{{ item.descText ?? (item.descKey | transloco) }}</p>
+                <b>{{ item.titleKey | transloco }}</b>
+                <p>{{ item.descKey | transloco }}</p>
               </div>
             </div>
             @if (!readIds()[item.id]) {
@@ -74,8 +74,8 @@ import {
             <div class="row-start">
               <span class="icon-round" aria-hidden="true">{{ item.icon }}</span>
               <div>
-                <b>{{ item.titleText ?? (item.titleKey | transloco) }}</b>
-                <p>{{ item.descText ?? (item.descKey | transloco) }}</p>
+                <b>{{ item.titleKey | transloco }}</b>
+                <p>{{ item.descKey | transloco }}</p>
               </div>
             </div>
             @if (!readIds()[item.id]) {
@@ -152,43 +152,6 @@ export class NotificationsPageComponent {
 
   readonly todayItems = computed(() => this.filteredItems().filter((i) => i.group === 'today'));
   readonly earlierItems = computed(() => this.filteredItems().filter((i) => i.group === 'earlier'));
-
-  ngOnInit(): void {
-    if (this.session.previewRole() || !this.session.current()) {
-      return;
-    }
-
-    this.api.get<NotificationPagedDto>('/notifications?page=1&pageSize=20').subscribe({
-      next: (res) => {
-        const nowDay = new Date().toDateString();
-        const mapped: NotificationItem[] = (res.items ?? []).map((n) => {
-          const isToday = new Date(n.createdAtUtc).toDateString() === nowDay;
-          const isPayment = (n.type || '').toLowerCase().includes('payment');
-          return {
-            id: n.id,
-            group: isToday ? 'today' : 'earlier',
-            category: isPayment ? 'Payments' : 'Classes',
-            icon: isPayment ? '▤' : '◷',
-            titleKey: '',
-            descKey: '',
-            titleText: n.title,
-            descText: n.message,
-            route: isPayment ? '/student/payments' : '/student/classes',
-          };
-        });
-        this.items.set(mapped);
-        const readMap: Record<string, boolean> = {};
-        for (const n of res.items ?? []) {
-          readMap[n.id] = n.isRead;
-        }
-        this.readIds.set(readMap);
-      },
-    });
-
-    this.api.get<{ unreadCount: number }>('/notifications/unread-count').subscribe({
-      next: (res) => this.unreadCount.set(res.unreadCount),
-    });
-  }
 
   markRead(id: string): void {
     this.notificationsService.markRead(id);
