@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 type EnrollmentStep = 'EN-01' | 'EN-02' | 'EN-03';
@@ -302,17 +302,21 @@ type BatchChoice = 'weekday' | 'weekend';
 })
 export class EnrollmentPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-
+  private readonly router = inject(Router);
   readonly step = signal<EnrollmentStep>('EN-01');
   readonly selectedBatch = signal<BatchChoice>('weekday');
+  readonly batchIdParam = signal<string | null>(null);
   readonly consent = signal<boolean>(false);
   readonly consentError = signal<boolean>(false);
 
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe((params) => {
-      const sc = params.get('screen');
-      if (sc === 'EN-01' || sc === 'EN-02' || sc === 'EN-03') {
-        this.step.set(sc);
+    this.route.queryParams.subscribe((params) => {
+      const screen = params['screen'];
+      if (screen === 'EN-01' || screen === 'EN-02' || screen === 'EN-03') {
+        this.step.set(screen);
+      }
+      if (typeof params['batchId'] === 'string' && params['batchId'].trim()) {
+        this.batchIdParam.set(params['batchId'].trim());
       }
     });
   }
@@ -339,6 +343,13 @@ export class EnrollmentPageComponent implements OnInit {
       return;
     }
     this.consentError.set(false);
+    const liveBatchId = this.batchIdParam();
+    if (liveBatchId) {
+      void this.router.navigate(['/student/payments'], {
+        queryParams: { screen: 'PY-01', batchId: liveBatchId },
+      });
+      return;
+    }
     this.step.set('EN-03');
   }
 }

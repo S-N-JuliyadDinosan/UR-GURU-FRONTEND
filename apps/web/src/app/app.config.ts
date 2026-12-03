@@ -10,12 +10,15 @@ import { authInterceptor } from '@ur/core/interceptors/auth.interceptor';
 import { errorInterceptor } from '@ur/core/interceptors/error.interceptor';
 import { TranslationLoader } from '@ur/core/localization/translation-loader';
 import { InterfaceLanguageService } from './interface-language.service';
+import { TEACHER_LIVE_PORT } from './features/teacher/live-classroom.model';
+import { TeacherLiveApiAdapter } from './features/teacher/live-classroom-api.adapter';
 export const appConfig: ApplicationConfig = { providers: [
   provideZoneChangeDetection({ eventCoalescing: true }),
   provideRouter(routes, withComponentInputBinding()),
   provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
   provideAnimationsAsync(),
   { provide: APP_SETTINGS, useValue: environment },
+  { provide: TEACHER_LIVE_PORT, useExisting: TeacherLiveApiAdapter },
   provideTransloco({config: {availableLangs: ['en','ta','si'], defaultLang: 'en', fallbackLang: 'en', reRenderOnLangChange: true, prodMode: environment.production}, loader: TranslationLoader}),
   provideAppInitializer(() => inject(InterfaceLanguageService).restore()),
 ] };

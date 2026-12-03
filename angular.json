@@ -113,6 +113,11 @@
               {
                 "glob": "**/*",
                 "input": "apps/admin/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "apps/admin/src/assets",
+                "output": "assets"
               }
             ],
             "styles": [

@@ -1,4 +1,24 @@
 import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-admin-question-bank',imports:[FeaturePageComponent],template:`<ur-feature-page title="Question bank" owner="DEV 6" release="R2" requirement="BR-18 / BR-23" description="Manage source rights and translation versions." />`})
+import { AdminPageHeaderComponent, AdminStatePanelComponent } from '../../shared/admin-ui.components';
+
+@Component({
+  selector: 'ur-admin-question-bank',
+  standalone: true,
+  imports: [AdminPageHeaderComponent, AdminStatePanelComponent],
+  template: `
+    <div class="adm-page">
+      <ur-admin-page-header
+        title="Question Bank"
+        subtitle="Manage source rights, syllabus mapping, and trilingual translation versions."
+        badge="Module Landing"
+        badgeTone="neutral"
+      />
+      <ur-admin-state-panel
+        mode="unavailable"
+        title="Question bank administration APIs are not yet connected"
+        message="This module is reserved for academic question bank review and translation rights. No question bank admin endpoints are exposed in the current backend release."
+      />
+    </div>
+  `,
+})
 export class QuestionBankPageComponent {}

@@ -8,9 +8,7 @@ import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import english from '../../../../public/i18n/en.json';
-import { AiAssistantPageComponent } from './ai-assistant/pages/ai-assistant.component';
 import { DashboardPageComponent } from './dashboard/pages/dashboard.component';
-import { ExamReadinessPageComponent } from './exam-readiness/pages/exam-readiness.component';
 import { ForumPageComponent } from './forum/pages/forum.component';
 import { LayoutComponent } from './layout.component';
 import {
@@ -19,7 +17,7 @@ import {
   StudentNotificationsService,
 } from './notifications/student-notifications.service';
 import { PaymentsPageComponent } from './payments/pages/payments.component';
-import { ProgressPageComponent } from './progress/pages/progress.component';
+import { FeatureUnavailableComponent } from './shared/feature-unavailable.component';
 import { routes as studentRoutes } from './student.routes';
 
 const translations = TranslocoTestingModule.forRoot({
@@ -148,72 +146,43 @@ describe('Student portal prototype parity', () => {
     }
   });
 
-  it('validates anonymous doubt creation and reply submission in Student Forum (SF-01..03)', async () => {
+  it('shows forum preview content without allowing anonymous posts or replies', async () => {
     const harness = await RouterTestingHarness.create();
     const forum = await harness.navigateByUrl('/student/forum?screen=SF-03', ForumPageComponent);
 
-    expect(forum.screen()).toBe('SF-03');
-    forum.submitPost();
-    expect(forum.composeError()).toContain('Add a question');
+    expect(forum.isPreviewMode()).toBe(true);
+    expect(forum.posts()).toHaveLength(1);
+    forum.newPostTitle = 'How does projectile range vary with launch angle?';
+    forum.newPostContent = 'Why do complementary angles give the same horizontal range?';
+    forum.createPost();
+    expect(forum.posts()).toHaveLength(1);
 
-    forum.composeSubject = 'Physics';
-    forum.composeTitle = 'How does projectile range vary with launch angle?';
-    forum.composeBody = 'Why do complementary angles give the same horizontal range?';
-    forum.submitPost();
-
-    expect(forum.screen()).toBe('SF-02');
-    expect(forum.activePost()?.title).toContain('projectile range');
-
-    forum.submitReply();
-    expect(forum.replyError()).toContain('Write a reply');
-
-    forum.replyDraft = 'Because sin(2θ) equals sin(2(90° − θ)) = sin(180° − 2θ).';
-    forum.submitReply();
-    expect(forum.activePost()?.replies.length).toBe(1);
+    forum.selectPost(forum.posts()[0]);
+    expect(forum.comments()).toHaveLength(1);
+    forum.newCommentContent = 'A reply from an anonymous visitor';
+    forum.addComment();
+    expect(forum.comments()).toHaveLength(1);
   });
 
-  it('renders PR-01 progress overview and navigates to PR-02 subject analytics', async () => {
+  it('labels scope-pending student features as unavailable', async () => {
     const harness = await RouterTestingHarness.create();
-    const progress = await harness.navigateByUrl('/student/progress', ProgressPageComponent);
-
-    expect(progress.screen()).toBe('PR-01');
-    progress.openSubjectInsights('physics');
-    expect(progress.screen()).toBe('PR-02');
-    expect(progress.activeSubject().name).toBe('Physics');
+    for (const [path, title] of [
+      ['/student/progress', 'My Progress'],
+      ['/student/ai-assistant', 'AI Learning Assistant'],
+      ['/student/exam-readiness', 'Exam Readiness'],
+    ]) {
+      const page = await harness.navigateByUrl(path, FeatureUnavailableComponent);
+      expect(page.title).toBe(title);
+      expect(harness.routeNativeElement?.textContent).toContain('Back to Home');
+    }
   });
 
-  it('loads AI-02 study notes via query param and validates AI-03 empty question input', async () => {
+  it('blocks unauthenticated refund requests', async () => {
     const harness = await RouterTestingHarness.create();
-    const ai = await harness.navigateByUrl('/student/ai-assistant?screen=AI-02', AiAssistantPageComponent);
-
-    expect(ai.screen()).toBe('AI-02');
-    expect(ai.noteTab()).toBe('தமிழ்');
-
-    ai.screen.set('AI-03');
-    ai.sendQuestion();
-    expect(ai.chatError()).toContain('Type a question');
-
-    ai.questionDraft = 'How do I check roots of x^2 - 5x + 6 = 0?';
-    ai.sendQuestion();
-    expect(ai.chatError()).toBe('');
-    expect(ai.chatTurns().length).toBeGreaterThanOrEqual(5);
-  });
-
-  it('tracks Exam Readiness checklist completion and requires refund reason on RG-02', async () => {
-    const harness = await RouterTestingHarness.create();
-    const readiness = await harness.navigateByUrl('/student/exam-readiness', ExamReadinessPageComponent);
-    expect(readiness.readinessPercent()).toBe(50);
-    readiness.toggleTask('t3');
-    expect(readiness.readinessPercent()).toBe(75);
-
     const payments = await harness.navigateByUrl('/student/payments?screen=RG-02', PaymentsPageComponent);
-    expect(payments.step()).toBe('RG-02');
-    payments.submitRefundRequest();
-    expect(payments.refundError()).toContain('Select a reason');
-
-    payments.selectRefundReason('Unable to attend');
-    payments.submitRefundRequest();
-    expect(payments.step()).toBe('RG-03');
+    expect(payments.step()).toBe('PY-01');
+    expect(payments.isLiveStudent()).toBe(false);
+    expect(payments.refundTargetPaymentId()).toBeNull();
   });
 
   it('omits the language dropdown from the shared student header while preserving search, bell, profile menu, and notifications content', async () => {
