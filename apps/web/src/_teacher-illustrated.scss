@@ -81,3 +81,70 @@ ur-teacher-layout .tutor-workspace .content {
 }
 /* Preserve the open welcome layout rather than adding a white box. */
 ur-tutor-portal .light-welcome.access-screen .portal-panel {background: transparent !important;}
+
+/* Reference artwork is a decorative sprite; no image text or mock controls replace live UI. */
+ur-teacher-layout .tutor-workspace .content {
+  background: radial-gradient(ellipse at top right, #e6e9ff, transparent 65%),
+    url('/assets/ur-guru-soft-wave.svg') center bottom / 100% 180px no-repeat, #f2f7ff;
+
+  ur-teacher-students {--art-x: 0px; --art-y: -95px;}
+  ur-teacher-attendance {--art-x: -220px; --art-y: -95px;}
+  ur-teacher-verification {--art-x: -440px; --art-y: -95px;}
+  ur-teacher-classes {--art-x: -660px; --art-y: -95px;}
+  ur-teacher-batches {--art-x: -880px; --art-y: -95px;}
+  ur-teacher-demo-videos {--art-x: 0px; --art-y: -405px;}
+  ur-teacher-live-sessions {--art-x: -220px; --art-y: -405px;}
+  ur-teacher-resources {--art-x: -440px; --art-y: -405px;}
+  ur-teacher-earnings {--art-x: -660px; --art-y: -405px;}
+  :is(ur-teacher-xact,ur-teacher-question-bank,ur-teacher-paper-manager,ur-teacher-xact-assignments) {--art-x: -880px; --art-y: -405px;}
+
+  :is(ur-teacher-students,ur-teacher-attendance,ur-teacher-verification,
+      ur-teacher-classes,ur-teacher-batches,ur-teacher-demo-videos,
+      ur-teacher-live-sessions,ur-teacher-resources,ur-teacher-earnings,
+      ur-teacher-xact,ur-teacher-question-bank,ur-teacher-paper-manager,ur-teacher-xact-assignments) {
+    > h1, > header:has(h1), > ur-teaching-library > h1 {
+      position: relative;
+      isolation: isolate;
+      box-sizing: border-box;
+      min-height: 210px;
+      padding: 30px 270px 30px 30px;
+      border-radius: 24px;
+      border: 1px solid #d4e0f6;
+      background: linear-gradient(115deg,#edf6ff,#edf0ff);
+      color: #183566;
+      box-shadow: 0 5px 18px #2a4c8f0d;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      &::after {
+        content: '';
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 220px;
+        height: 175px;
+        border-radius: 22px;
+        background-image: url('/teacher-premium/education-screen-artwork.png');
+        background-size: 1100px 619px;
+        background-position: var(--art-x,0px) var(--art-y,-95px);
+        background-repeat: no-repeat;
+        pointer-events: none;
+        z-index: -1;
+      }
+      :is(h1,p,.eyebrow) {color: #183566;}
+    }
+  }
+  @media(max-width:700px) {
+    :is(ur-teacher-students,ur-teacher-attendance,ur-teacher-verification,
+        ur-teacher-classes,ur-teacher-batches,ur-teacher-demo-videos,
+        ur-teacher-live-sessions,ur-teacher-resources,ur-teacher-earnings,
+        ur-teacher-xact,ur-teacher-question-bank,ur-teacher-paper-manager,ur-teacher-xact-assignments) {
+      > h1, > header:has(h1), > ur-teaching-library > h1 {
+        padding:22px; padding-bottom:205px; min-height:0;
+        &::after {right:22px;top:auto;bottom:16px;transform:none;}
+      }
+    }
+  }
+}
