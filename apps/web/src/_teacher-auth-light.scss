@@ -350,3 +350,8 @@ ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro > sm
  ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content {padding:28px 16px;}
  ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro {padding:8px 0;}
 }
+
+/* Login uses the same soft glass treatment as the supplied Tutor reference. */
+ur-tutor-portal .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome) .portal-panel {padding:clamp(24px,4vw,48px);border:1px solid #ffffffde;border-radius:32px;background:linear-gradient(135deg,#ffffffc9,#e1e9ffcf);box-shadow:0 18px 65px #2443a421;backdrop-filter:blur(14px);}
+ur-tutor-portal .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome) .teacher-auth-visual {border-radius:0 12% 25% 0 / 0 35% 28% 0;}
+ur-tutor-portal .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome) .access-primary {background:linear-gradient(105deg,#345bff,#1149e8,#00a6ce);border-radius:18px;box-shadow:0 8px 22px #2a50df25;}

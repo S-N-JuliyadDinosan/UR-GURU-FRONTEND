@@ -268,7 +268,7 @@
   }
   <section class="class-list" [attr.aria-label]="'Private class drafts' | tutorText">
     @for (row of classes.offerings(); track row.localId) {
-      <article class="card">
+      <article class="card illustrated-class" [attr.data-subject]="row.subject">
         <span class="draft-badge">{{ 'Private local draft' | tutorText }}</span>
         <h2>{{ row.title }}</h2>
         <p>
