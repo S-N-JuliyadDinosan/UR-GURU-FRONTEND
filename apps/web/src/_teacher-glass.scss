@@ -1,0 +1,34 @@
+/* Visual styling only; existing records and actions remain authoritative. */
+ur-teacher-layout .tutor-workspace .content {
+  :is(ur-teacher-dashboard, ur-teacher-community, ur-teacher-students, ur-teacher-attendance, ur-teacher-support-center) {
+    display:block; min-width:0; padding:clamp(14px,2vw,26px); border-radius:26px; color:#172c60;
+    background:radial-gradient(ellipse at 100% 0,#bdb3ff80,transparent 55%),radial-gradient(ellipse at 0 35%,#7ddcfa55,transparent 65%),linear-gradient(145deg,#e7f2ff,#e9e6ff 65%,#dceeff);
+  }
+  :is(ur-teacher-community,ur-teacher-students,ur-teacher-attendance,ur-teacher-support-center) :is(.card,.forum-card,.support-card,.channel),
+  ur-teacher-dashboard :is(.dashboard-card,.quick-actions-card,.approval-card,.metric-card) {
+    background:linear-gradient(135deg,#ffffffdf,#eaf0ffcc 65%,#e8ddffcc); border:1px solid #ffffffee; border-radius:24px;
+    box-shadow:inset 0 1px 0 #fff,0 8px 24px #405bb51a; backdrop-filter:blur(16px); color:#172c60;
+  }
+  ur-teacher-community .forum-heading, ur-teacher-attendance > header, ur-teacher-students > h1, ur-teacher-support-center .support-heading {
+    border:1px solid #ffffffdc; border-radius:24px; padding:clamp(22px,3vw,38px); padding-right:36%; min-height:190px; color:#172c60;
+    background:linear-gradient(90deg,#edf4fffa,#e5ecfff2 45%,#e5ecff08 78%),url('/teacher-premium/profile-education-cover.png') right 70% / cover no-repeat;
+    box-shadow:0 8px 24px #405bb51a;
+  }
+  ur-teacher-support-center .support-heading {
+    background-image:linear-gradient(90deg,#edf4fffc,#edf4fff0 46%,#edf4ff00 80%),url('/teacher-premium/support-education-scene.png');
+  }
+  ur-teacher-community .forum-heading {align-items:start;}
+  ur-teacher-community .forum-heading > div {flex:1 1 100%;}
+  ur-teacher-students > h1 {display:flex;align-items:center;}
+  ur-teacher-dashboard .dashboard-reference .dashboard-hero {
+    border:1px solid #ffffffdd; border-radius:26px; background:linear-gradient(115deg,#254fc7,#5a64d6 58%,#8f83ed); box-shadow:0 8px 24px #405bb526; color:#fff;
+  }
+  ur-teacher-dashboard .dashboard-reference .action-tile {border:1px solid #ffffffd9;box-shadow:inset 0 1px 0 #fff,0 4px 12px #405bb510;}
+  ur-teacher-support-center .channel[aria-pressed='true'] {background:linear-gradient(130deg,#d8edff,#e0d6ff);box-shadow:inset 0 0 0 2px #525ed0;}
+  :is(ur-teacher-community,ur-teacher-students,ur-teacher-attendance,ur-teacher-support-center) :is(input,select,textarea) {background-color:#f8fbfff0;color:#172c60;border-color:#a9bcec;}
+  @media(max-width:700px) {
+    ur-teacher-community .forum-heading,ur-teacher-attendance > header,ur-teacher-students > h1,ur-teacher-support-center .support-heading {
+      padding:22px;min-height:160px;background-image:linear-gradient(120deg,#e0effffa,#e5ddfff5);
+    }
+  }
+}
