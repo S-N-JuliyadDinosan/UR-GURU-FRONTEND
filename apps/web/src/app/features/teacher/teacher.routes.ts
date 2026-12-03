@@ -1,0 +1,20 @@
+import { Routes } from '@angular/router';
+export const routes: Routes = [
+  {path:'',pathMatch:'full',redirectTo:'dashboard'},
+  {path: 'dashboard', title: "UR GURU | Dashboard", loadComponent: () => import('./dashboard/pages/dashboard.component').then(m => m.DashboardPageComponent)},
+  {path: 'verification', title: "UR GURU | Verification", loadComponent: () => import('./verification/pages/verification.component').then(m => m.VerificationPageComponent)},
+  {path: 'profile', title: "UR GURU | Profile", loadComponent: () => import('./profile/pages/profile.component').then(m => m.ProfilePageComponent)},
+  {path: 'classes', title: "UR GURU | Classes", loadComponent: () => import('./classes/pages/classes.component').then(m => m.ClassesPageComponent)},
+  {path: 'batches', title: "UR GURU | Batches", loadComponent: () => import('./batches/pages/batches.component').then(m => m.BatchesPageComponent)},
+  {path: 'demo-videos', title: "UR GURU | Demo videos", loadComponent: () => import('./demo-videos/pages/demo-videos.component').then(m => m.DemoVideosPageComponent)},
+  {path: 'live-sessions', title: "UR GURU | Live sessions", loadComponent: () => import('./live-sessions/pages/live-sessions.component').then(m => m.LiveSessionsPageComponent)},
+  {path: 'resources', title: "UR GURU | Resources", loadComponent: () => import('./resources/pages/resources.component').then(m => m.ResourcesPageComponent)},
+  {path: 'earnings', title: "UR GURU | Earnings", loadComponent: () => import('./earnings/pages/earnings.component').then(m => m.EarningsPageComponent)},
+  {path: 'xact', title: "UR GURU | XACT paper builder", loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent)},
+  {path: 'assignments', title: "UR GURU | Assignments", loadComponent: () => import('./assignments/pages/assignments.component').then(m => m.AssignmentsPageComponent)},
+  {path: 'xact-reports', title: "UR GURU | XACT reports", loadComponent: () => import('./xact-reports/pages/xact-reports.component').then(m => m.XactReportsPageComponent)},
+  {path: 'explanation-videos', title: "UR GURU | Explanation videos", loadComponent: () => import('./explanation-videos/pages/explanation-videos.component').then(m => m.ExplanationVideosPageComponent)},
+  {path: 'notifications', title: "UR GURU | Notifications", loadComponent: () => import('./notifications/pages/notifications.component').then(m => m.NotificationsPageComponent)},
+  {path: 'support', title: "UR GURU | Help & safety", loadComponent: () => import('./support/pages/support.component').then(m => m.SupportPageComponent)},
+  {path:"**",redirectTo:"dashboard"},
+];
