@@ -9,119 +9,111 @@ import { SessionService } from '@ur/core/auth/session.service';
   template: `
     <div class="home">
       <div class="home-main">
-        <section class="hero">
-          <div class="hero-copy">
-            <h1>{{ 'welcomeBack' | transloco: { name: firstName() } }}&#160;<span class="wave-emoji" aria-hidden="true">👋</span></h1>
-            <p>{{ 'learningGoal' | transloco }}</p>
-            <div class="hero-badges">
-              @if (student()?.grade && student()?.medium) {
-                <span class="grade">{{ 'gradeAndMedium' | transloco: { grade: student()?.grade, medium: ((student()?.medium || '').toLowerCase() | transloco) } }}</span>
-              } @else {
-                <a class="grade" routerLink="/student/onboarding">{{ 'setupAcademic' | transloco }}</a>
-              }
-              <span class="grade syllabus">{{ 'syllabus' | transloco }}</span>
-            </div>
-          </div>
-          <img src="/assets/student-hero-blue-cutout.png" alt="" fetchpriority="high">
-        </section>
-
-        <section class="dash-section" aria-labelledby="quick-actions">
-          <div class="section-heading feature-title">
-            <h2 id="quick-actions"><span class="section-icon" aria-hidden="true">ϟ</span> {{ 'quickActions' | transloco }}</h2>
-            <a routerLink="/student/subjects">{{ 'exploreMore' | transloco }}</a>
-          </div>
-          <nav class="shortcuts" [attr.aria-label]="'learningShortcuts' | transloco">
-            @for (item of shortcuts; track item.label) {
-              @if (item.path) {
-                <a [routerLink]="item.path" [class]="'shortcut-card ' + item.color">
-                  <span
-                    class="shortcut-icon"
-                    [class.wordmark]="item.icon === 'Xact'"
-                    aria-hidden="true"
-                  >{{ item.icon }}</span>
-                  <span class="shortcut-label">{{ item.label }}</span>
-                </a>
-              } @else {
-                <div [class]="'shortcut-card ' + item.color">
-                  <span
-                    class="shortcut-icon"
-                    [class.wordmark]="item.icon === 'Xact'"
-                    aria-hidden="true"
-                  >{{ item.icon }}</span>
-                  <span class="shortcut-label">{{ item.label }}</span>
-                  <small>{{ 'unavailable' | transloco }}</small>
-                </div>
-              }
-            }
-          </nav>
-        </section>
-
-        <section class="dash-section" aria-labelledby="performance">
-          <div class="section-heading feature-title">
-            <h2 id="performance"><span class="section-icon" aria-hidden="true">▥</span> {{ 'performance' | transloco }}</h2>
-            <a routerLink="/student/progress">View Analytics →</a>
-          </div>
-          <div class="performance-panel">
-            <div class="accuracy" [class.sample]="preview()">
-              <div><strong>{{ preview() ? '82%' : '—' }}</strong><small>{{ 'accuracy' | transloco }}</small></div>
-            </div>
-            <ul>
-              @for (stat of stats; track stat.label) {
-                <li><span aria-hidden="true">{{ stat.icon }}</span><strong>{{ preview() ? stat.sample : '—' }}</strong>{{ stat.label }}</li>
-              }
-            </ul>
-          </div>
-          <p class="caption">{{ (preview() ? 'sampleStatistics' : 'performanceUnavailable') | transloco }}</p>
-        </section>
-
-        <section class="dash-section" aria-labelledby="courses">
-          <div class="section-heading">
-            <h2 id="courses">{{ 'courses' | transloco }}</h2>
-            <a routerLink="/student/classes">{{ (preview() ? 'samplePreview' : 'myClasses') | transloco }}</a>
-          </div>
-          @if (preview()) {
-            <div class="courses">
-              @for (course of courses; track course.name) {
-                <article>
-                  <div class="course-banner">
-                    <small>GRADE 12 · Tamil MEDIUM</small>
-                    <strong>{{ course.name }}</strong>
-                    <span>{{ 'coursePreview' | transloco }}</span>
-                  </div>
-                  <div class="course-details">
-                    <strong>{{ 'grade12' | transloco }} {{ course.name }}</strong>
-                    <small>{{ 'courseConfirmation' | transloco }}</small>
-                  </div>
-                </article>
-              }
-            </div>
+      <section class="hero">
+        <div>
+          <h1>{{ 'welcomeBack' | transloco: { name: firstName() } }} <span aria-hidden="true">👋</span></h1>
+          <p>{{ 'learningGoal' | transloco }}</p>
+          @if (student()?.grade && student()?.medium) {
+            <span class="grade">{{ 'gradeAndMedium' | transloco: { grade: student()?.grade, medium: ((student()?.medium || '').toLowerCase() | transloco) } }}</span>
           } @else {
-            <p class="course-empty">{{ 'openCourses' | transloco }}</p>
+            <a class="grade" routerLink="/student/onboarding">{{ 'setupAcademic' | transloco }}</a>
+          }
+          <span class="grade syllabus">{{ 'syllabus' | transloco }}</span>
+        </div>
+        <img src="/assets/student-hero-blue-cutout.png" alt="" fetchpriority="high">
+      </section>
+
+      <section aria-labelledby="quick-actions">
+        <div class="section-heading feature-title">
+          <h2 id="quick-actions"><span aria-hidden="true">ϟ</span> {{ 'quickActions' | transloco }}</h2>
+          <a routerLink="/student/subjects">{{ 'exploreMore' | transloco }}</a>
+        </div>
+        <nav class="shortcuts" [attr.aria-label]="'learningShortcuts' | transloco">
+        @for (item of shortcuts; track item.label) {
+          @if (item.path) {
+            <a [routerLink]="item.path" [class]="item.color">
+              <span aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
+            </a>
+          } @else {
+            <div [class]="item.color">
+              <span aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
+              <small>{{ 'unavailable' | transloco }}</small>
+            </div>
+          }
+        }
+        </nav>
+      </section>
+
+      <section aria-labelledby="performance">
+        <div class="section-heading feature-title">
+          <h2 id="performance"><span aria-hidden="true">▥</span> {{ 'performance' | transloco }}</h2>
+          <a routerLink="/student/progress">View Analytics →</a>
+        </div>
+        <div class="performance-panel">
+          <div class="accuracy" [class.sample]="preview()">
+            <div><strong>{{ preview() ? '82%' : '—' }}</strong><small>{{ 'accuracy' | transloco }}</small></div>
+          </div>
+          <ul>
+            @for (stat of stats; track stat.label) {
+              <li><span aria-hidden="true">{{ stat.icon }}</span><strong>{{ preview() ? stat.sample : '—' }}</strong>{{ stat.label }}</li>
+            }
+          </ul>
+        </div>
+        <p class="caption">{{ (preview() ? 'sampleStatistics' : 'performanceUnavailable') | transloco }}</p>
+      </section>
+
+      <section aria-labelledby="courses">
+        <div class="section-heading">
+          <h2 id="courses">{{ 'courses' | transloco }}</h2>
+          <a routerLink="/student/classes">{{ (preview() ? 'samplePreview' : 'myClasses') | transloco }}</a>
+        </div>
+        @if (preview()) {
+          <div class="courses">
+            @for (course of courses; track course.name) {
+              <article>
+                <div class="course-banner">
+                  <small>GRADE 12 · Tamil MEDIUM</small>
+                  <strong>{{ course.name }}</strong>
+                  <span>{{ 'coursePreview' | transloco }}</span>
+                </div>
+                <div class="course-details">
+                  <strong>{{ 'grade12' | transloco }} {{ course.name }}</strong>
+                  <small>{{ 'courseConfirmation' | transloco }}</small>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="course-empty">{{ 'openCourses' | transloco }}</p>
+        }
+      </section>
+      <div class="home-bottom">
+        <section class="panel">
+          <div class="section-heading"><h2>{{ 'upcomingLive' | transloco }}</h2><a routerLink="/student/classes">{{ 'viewSchedule' | transloco }}</a></div>
+          @if (preview()) {
+            <p>Mathematics · Algebra</p><small>10:00 AM – 11:00 AM · Sample timetable</small>
+          } @else {
+            <p>{{ 'openSchedule' | transloco }}</p>
           }
         </section>
-
-        <div class="home-bottom">
-          <section class="panel">
-            <div class="section-heading">
-              <h2>{{ 'upcomingLive' | transloco }}</h2>
-              <a routerLink="/student/classes">{{ 'viewSchedule' | transloco }}</a>
-            </div>
-            @if (preview()) {
-              <p>Mathematics · Algebra</p><small>10:00 AM – 11:00 AM · Sample timetable</small>
-            } @else {
-              <p>{{ 'openSchedule' | transloco }}</p>
-            }
-          </section>
-          <section class="panel">
-            <div class="section-heading">
-              <h2>{{ 'myProgress' | transloco }}</h2>
-              <a routerLink="/student/progress">View progress →</a>
-            </div>
-            <p>{{ (preview() ? 'sampleProgress' : 'progressUnavailable') | transloco }}</p>
-          </section>
-        </div>
+        <section class="panel">
+          <div class="section-heading">
+            <h2>{{ 'myProgress' | transloco }}</h2>
+            <a routerLink="/student/progress">View progress →</a>
+          </div>
+          <p>{{ (preview() ? 'sampleProgress' : 'progressUnavailable') | transloco }}</p>
+        </section>
       </div>
 
+      <section class="forum-banner" aria-labelledby="forum-cta-heading">
+        <div>
+          <span class="forum-kicker">LEARN TOGETHER</span>
+          <h2 id="forum-cta-heading">Stuck on a question?</h2>
+          <p>Ask the anonymous student community and get help from fellow A/L learners.</p>
+        </div>
+        <a class="forum-cta" routerLink="/student/forum">Open Student Forum →</a>
+      </section>
+      </div>
       <aside class="home-side" [attr.aria-label]="'learningOverview' | transloco">
         <section class="panel highlight">
           <h2>{{ 'examReadiness' | transloco }}</h2>
@@ -130,10 +122,7 @@ import { SessionService } from '@ur/core/auth/session.service';
           <a class="panel-action" routerLink="/student/exam-readiness">Open Exam Readiness →</a>
         </section>
         <section class="panel">
-          <div class="section-heading">
-            <h2>{{ 'myTasks' | transloco }}</h2>
-            <a routerLink="/student/assignments">{{ 'viewAll' | transloco }}</a>
-          </div>
+          <div class="section-heading"><h2>{{ 'myTasks' | transloco }}</h2><a routerLink="/student/assignments">{{ 'viewAll' | transloco }}</a></div>
           @if (preview()) {
             @for (task of tasks; track task) {
               <label class="task"><input type="checkbox"> {{ task }}</label>
@@ -149,646 +138,89 @@ import { SessionService } from '@ur/core/auth/session.service';
           <a class="panel-action" routerLink="/student/ai-assistant">Ask a question →</a>
         </section>
         <section class="panel">
-          <div class="section-heading">
-            <h2>{{ 'recommendedTeachers' | transloco }}</h2>
-            <a routerLink="/student/teachers">{{ 'findTeachers' | transloco }}</a>
-          </div>
+          <div class="section-heading"><h2>{{ 'recommendedTeachers' | transloco }}</h2><a routerLink="/student/teachers">{{ 'findTeachers' | transloco }}</a></div>
           @if (preview()) { <p>Ms. Nirmala S. · Sample mathematics teacher</p> }
           @else { <p>{{ 'exploreTeachers' | transloco }}</p> }
         </section>
       </aside>
-
-      <section class="forum-banner" aria-labelledby="forum-cta-heading">
-        <div class="forum-copy">
-          <span class="forum-kicker">LEARN TOGETHER</span>
-          <h2 id="forum-cta-heading">Stuck on a question?</h2>
-          <p>Ask the anonymous student community and get help from fellow A/L learners.</p>
-        </div>
-        <a class="forum-cta" routerLink="/student/forum">Open Student Forum →</a>
-      </section>
     </div>
   `,
   styles: [`
-    :host {
-      display: block;
-      width: 100%;
-      min-width: 0;
-      box-sizing: border-box;
-    }
-
-    .home {
-      width: 100%;
-      min-width: 0;
-      margin: 0;
-      padding: 16px 14px 28px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
-      box-sizing: border-box;
-    }
-
-    .home-main,
-    .home-side,
-    .home-bottom,
-    .dash-section {
-      display: grid;
-      align-content: start;
-      gap: 16px;
-      min-width: 0;
-    }
-
-    .dash-section {
-      gap: 0;
-    }
-
-    h1, h2, h3, p {
-      margin: 0;
-    }
-
-    /* Welcome Banner */
-    .hero {
-      min-height: 132px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      overflow: hidden;
-      border-radius: 16px;
-      color: #ffffff;
-      background: var(--dev3-gradient);
-      box-shadow: 0 10px 26px rgba(13, 62, 178, 0.16);
-      min-width: 0;
-    }
-
-    .hero-copy {
-      flex: 1 1 auto;
-      min-width: 0;
-      padding: 16px 8px 16px 18px;
-      display: grid;
-      gap: 6px;
-      align-content: center;
-    }
-
-    .hero h1 {
-      font-size: clamp(1.18rem, 2.1vw, 1.62rem);
-      font-weight: 800;
-      line-height: 1.24;
-      letter-spacing: -0.02em;
-      color: #ffffff;
-      overflow-wrap: break-word;
-      word-break: break-word;
-    }
-
-    .wave-emoji {
-      display: inline-block;
-    }
-
-    .hero p {
-      font-size: 0.88rem;
-      line-height: 1.45;
-      color: rgba(255, 255, 255, 0.92);
-      margin: 0 0 4px;
-    }
-
-    .hero-badges {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .grade {
-      display: inline-flex;
-      align-items: center;
-      padding: 5px 12px;
-      color: #1243aa;
-      background: #ffffff;
-      border-radius: 999px;
-      font-size: 0.73rem;
-      font-weight: 750;
-      line-height: 1.25;
-      text-decoration: none;
-    }
-
-    .syllabus {
-      display: none;
-      background: rgba(255, 255, 255, 0.18);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-    }
-
-    .hero img {
-      align-self: flex-end;
-      flex-shrink: 0;
-      width: auto;
-      max-width: min(35%, 184px);
-      height: clamp(106px, 13vw, 152px);
-      object-fit: contain;
-      object-position: bottom right;
-      display: block;
-      margin-inline-end: 8px;
-    }
-
-    /* Section Headings */
-    .section-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
-      min-width: 0;
-    }
-
-    .section-heading h2 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 800;
-      line-height: 1.25;
-      color: #0b1b45;
-      min-width: 0;
-    }
-
-    .section-heading a {
-      color: var(--dev3-blue);
-      font-size: 0.82rem;
-      font-weight: 750;
-      text-decoration: none;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .section-heading a:hover {
-      text-decoration: underline;
-    }
-
-    .feature-title h2 {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: clamp(1rem, 1.4vw, 1.16rem);
-      font-weight: 800;
-    }
-
-    .section-icon {
-      display: grid;
-      place-items: center;
-      flex: none;
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      background: var(--dev3-action-gradient);
-      color: #ffffff;
-      font-size: 0.95rem;
-    }
-
-    /* Quick Actions */
-    .shortcuts {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      min-width: 0;
-    }
-
-    .shortcut-card {
-      min-height: 96px;
-      padding: 14px 10px;
-      border: 1px solid #cbe4ff;
-      border-radius: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-align: center;
-      text-decoration: none;
-      box-sizing: border-box;
-      min-width: 0;
-      box-shadow: 0 3px 10px rgba(12, 58, 137, 0.04);
-      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
-    }
-
-    .shortcut-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 18px rgba(12, 58, 137, 0.09);
-      border-color: #96c5ff;
-    }
-
-    .shortcut-icon {
-      display: grid;
-      place-items: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.68);
-      font-size: 1.25rem;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-
-    .shortcut-icon.wordmark {
-      width: auto;
-      min-width: 44px;
-      padding: 0 8px;
-      background: rgba(255, 255, 255, 0.18);
-      font-size: 0.82rem;
-      font-weight: 900;
-      letter-spacing: -0.02em;
-    }
-
-    .shortcut-label {
-      font-size: 0.82rem;
-      font-weight: 750;
-      line-height: 1.25;
-      overflow-wrap: break-word;
-    }
-
-    .shortcut-card small {
-      font-size: 0.65rem;
-    }
-
-    .indigo,
-    .sky {
-      background: linear-gradient(135deg, #e8f5ff, #d8eeff);
-      color: #064ebd;
-    }
-
-    .blue {
-      background: var(--dev3-action-gradient);
-      border-color: #1643d7;
-      color: #ffffff;
-    }
-
-    .green {
-      background: linear-gradient(135deg, #e6fbf5, #cff5ea);
-      border-color: #b7ebd9;
-      color: #087456;
-    }
-
-    .orange {
-      background: linear-gradient(135deg, #fff4ea, #ffe8d4);
-      border-color: #fdd8b8;
-      color: #a5441c;
-    }
-
-    .pink {
-      background: linear-gradient(135deg, #f0efff, #e3e6ff);
-      border-color: #cfd5ff;
-      color: #1e42b8;
-    }
-
-    /* Performance Panel */
-    .performance-panel {
-      display: grid;
-      grid-template-columns: minmax(92px, 148px) minmax(0, 1fr);
-      align-items: center;
-      gap: clamp(12px, 2vw, 22px);
-      padding: clamp(14px, 2vw, 20px);
-      border: 1px solid #b8e0ff;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #fafdff, #c7eeff);
-      min-width: 0;
-      box-sizing: border-box;
-    }
-
-    .accuracy {
-      width: min(100%, 132px);
-      aspect-ratio: 1;
-      border-radius: 50%;
-      margin: auto;
-      background: #d7e9f7;
-      display: grid;
-      place-items: center;
-      padding: 10%;
-      box-sizing: border-box;
-    }
-
-    .accuracy.sample {
-      background: conic-gradient(#104cd5 35%, #00a2e8 82%, #d7e9f7 82%);
-    }
-
-    .accuracy > div {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: #f4fbff;
-      display: grid;
-      place-content: center;
-      text-align: center;
-    }
-
-    .accuracy strong {
-      font-size: clamp(1.1rem, 2.2vw, 1.65rem);
-      line-height: 1.1;
-      color: #0b1b45;
-    }
-
-    .accuracy small {
-      font-size: 0.72rem;
-      color: #526487;
-    }
-
-    .performance-panel ul {
-      list-style: none;
-      border-left: 1px solid #63a9f5;
-      margin: 0;
-      padding: 0 0 0 12px;
-      display: grid;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .performance-panel li {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      background: #f8fcff;
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 0.82rem;
-      color: #0e1d44;
-      min-width: 0;
-    }
-
-    .performance-panel li span {
-      color: #075bd0;
-      font-weight: 800;
-    }
-
-    .caption {
-      margin-top: 8px;
-      color: #526487;
-      font-size: 0.76rem;
-    }
-
-    /* Courses */
-    .courses {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: minmax(0, 1fr);
-      min-width: 0;
-    }
-
-    .courses article,
-    .course-empty {
-      overflow: hidden;
-      border: 1px solid #d6e4f7;
-      border-radius: 16px;
-      background: #ffffff;
-      box-shadow: 0 3px 12px rgba(12, 58, 137, 0.04);
-      min-width: 0;
-    }
-
-    .course-banner,
-    .course-details {
-      display: grid;
-      gap: 5px;
-      padding: 12px 14px;
-      font-size: 0.82rem;
-    }
-
-    .course-banner {
-      color: #ffffff;
-      background: linear-gradient(105deg, #265db5, #4882cc);
-    }
-
-    article:nth-child(2) .course-banner {
-      background: linear-gradient(105deg, #415cb0, #667fd0);
-    }
-
-    .course-details small,
-    .course-empty {
-      color: #526487;
-    }
-
-    .course-empty {
-      padding: 16px 18px;
-      font-size: 0.86rem;
-      line-height: 1.5;
-    }
-
-    /* Cards & Right-Side Panels (reset margin:0 to prevent global.scss .panel margin-top:16px leak) */
-    .panel {
-      margin: 0;
-      background: #ffffff;
-      border: 1px solid #d6e4f7;
-      border-radius: 16px;
-      padding: 18px;
-      box-shadow: 0 3px 12px rgba(12, 58, 137, 0.04);
-      min-width: 0;
-      box-sizing: border-box;
-    }
-
-    .panel h2 {
-      margin: 0 0 8px;
-      font-size: 0.96rem;
-      font-weight: 800;
-      line-height: 1.3;
-      color: #0b1b45;
-    }
-
-    .panel .section-heading {
-      margin-bottom: 8px;
-    }
-
-    .panel .section-heading h2 {
-      margin: 0;
-      font-size: 0.96rem;
-    }
-
-    .panel h3 {
-      margin: 0 0 6px;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #1243aa;
-    }
-
-    .panel p,
-    .panel small {
-      color: #526487;
-      font-size: 0.85rem;
-      line-height: 1.5;
-      overflow-wrap: break-word;
-    }
-
-    .highlight {
-      background: linear-gradient(140deg, #ffffff, #e6f4ff);
-      border-color: #c5dffb;
-    }
-
-    .assistant {
-      background: linear-gradient(140deg, #f5f1ff, #eaf4ff);
-      border-color: #d2defb;
-    }
-
-    .panel-action {
-      display: inline-flex;
-      align-items: center;
-      margin-top: 12px;
-      color: var(--dev3-blue);
-      font-size: 0.82rem;
-      font-weight: 800;
-      text-decoration: none;
-    }
-
-    .panel-action:hover {
-      text-decoration: underline;
-    }
-
-    /* Forum CTA Banner */
-    .forum-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 18px 20px;
-      border-radius: 16px;
-      background: linear-gradient(125deg, #1e3a8a, #2563eb);
-      color: #ffffff;
-      min-width: 0;
-      box-sizing: border-box;
-    }
-
-    .forum-copy {
-      flex: 1 1 240px;
-      min-width: 0;
-    }
-
-    .forum-kicker {
-      display: inline-block;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.09em;
-      opacity: 0.88;
-      margin-bottom: 4px;
-    }
-
-    .forum-banner h2 {
-      margin: 0 0 4px;
-      font-size: 1.08rem;
-      font-weight: 800;
-      color: #ffffff;
-    }
-
-    .forum-banner p {
-      margin: 0;
-      font-size: 0.85rem;
-      line-height: 1.45;
-      color: #dbeafe;
-    }
-
-    .forum-cta {
-      display: inline-flex;
-      align-items: center;
-      padding: 9px 16px;
-      border-radius: 11px;
-      background: #ffffff;
-      color: #1d4ed8;
-      font-size: 0.84rem;
-      font-weight: 800;
-      text-decoration: none;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .task {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 0;
-      font-size: 0.84rem;
-      color: #0e1d44;
-    }
-
-    @media (min-width: 480px) {
-      .shortcuts {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-
-      .courses {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (min-width: 640px) {
-      .home-bottom,
-      .home-side {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (min-width: 761px) {
-      /* Match .student-header horizontal padding (24px) so search box, hero, and sections share the exact left & right edges */
-      .home {
-        padding: 24px 24px 32px;
-        gap: 20px;
-      }
-
-      .home-main,
-      .home-side,
-      .home-bottom {
-        gap: 20px;
-      }
-
-      .hero {
-        min-height: 146px;
-      }
-
-      .hero-copy {
-        padding: 20px 16px 20px 24px;
-      }
-
-      .hero img {
-        height: clamp(120px, 12.5vw, 150px);
-        margin-inline-end: 14px;
-      }
-
-      .syllabus {
-        display: inline-flex;
-      }
-    }
-
-    @media (min-width: 1180px) {
-      .home {
-        grid-template-columns: minmax(0, 1fr) clamp(268px, 23vw, 336px);
-        align-items: stretch;
-      }
-
-      .home-main {
-        align-content: space-between;
-      }
-
-      .home-bottom .panel {
-        height: 100%;
-      }
-
-      .home-side {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: repeat(4, minmax(auto, 1fr));
-        align-content: stretch;
-      }
-
-      .home-side .panel {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-      }
-
-      .home-side .panel-action {
-        margin-top: auto;
-        padding-top: 12px;
-      }
-
-      .forum-banner {
-        grid-column: 1 / -1;
-      }
-    }
-
-    @media (min-width: 1400px) {
-      .shortcuts {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-      }
+    .home { max-width:1320px; margin:0 auto; padding:16px 16px 28px; display:grid; gap:16px; }
+    .home-main, .home-side, .home-bottom { display:grid; align-content:start; gap:16px; min-width:0; }
+    .home-side, .home-bottom, .syllabus { display:none; }
+    h1,h2,p { margin:0; }
+    h1 { font-size:clamp(1.15rem,3vw,2rem); line-height:1.25; }
+    h2 { font-size:.98rem; margin-bottom:10px; }
+    .hero { min-height:clamp(162px, 27vw, 220px); display:flex; align-items:center; justify-content:space-between;
+      overflow:hidden; border-radius:24px; color:#fff; background:var(--dev3-gradient); }
+    .hero div { padding:16px; }
+    .hero p { font-size:.9rem; margin:8px 0 11px; }
+    .hero img { align-self:end; width:36%; max-width:218px; height:clamp(130px,25vw,204px);
+      object-fit:contain; object-position:bottom right; }
+    .grade { display:inline-block; padding:6px 12px; color:#1243aa; background:#fff; border-radius:999px;
+      font-size:.72rem; font-weight:700; }
+    .shortcuts,.courses { display:grid; gap:10px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .caption { margin-top:6px; color:#526487; font-size:.72rem; }
+    .shortcuts > * { min-height:clamp(86px, 15vw, 122px); border:1px solid #bce3ff; border-radius:20px; display:grid;
+      justify-items:center; align-content:center; gap:5px; text-align:center; text-decoration:none;
+      padding:6px; font-size:clamp(.72rem, 1.5vw, .93rem); font-weight:800; }
+    .shortcuts span { font-size:clamp(1.35rem, 3vw, 2rem); }
+    .shortcuts small { font-size:.59rem; }
+    .indigo,.sky { background:linear-gradient(135deg,#e5f6ff,#d3effb); color:#064ebd; }
+    .blue { background:var(--dev3-action-gradient); color:#fff; }
+    .green { background:linear-gradient(135deg,#e3faf6,#c7f4ef); color:#087456; }
+    .orange { background:#fff0e3; color:#a5441c; } .pink { background:#eeedff; color:#1948bc; }
+    .section-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+    .section-heading a { color:var(--dev3-blue); font-size:.8rem; font-weight:800; }
+    .feature-title { align-items:center; margin-bottom:12px; }
+    .feature-title h2 { display:flex; align-items:center; gap:10px; margin:0; font-size:clamp(1rem, 3vw, 1.4rem); font-weight:900; }
+    .feature-title h2 span { display:grid; place-items:center; flex:none; width:36px; height:36px;
+      border-radius:12px; background:var(--dev3-action-gradient); color:white; }
+    .performance-panel { display:grid; grid-template-columns:minmax(82px,1fr) minmax(0,1.65fr); align-items:center;
+      gap:clamp(8px, 2vw, 20px); padding:clamp(10px, 2.5vw, 22px); border:1px solid #a5dcff;
+      border-radius:22px; background:linear-gradient(135deg,#fafdff,#b4eaff); }
+    .accuracy { width:min(100%,150px); aspect-ratio:1; border-radius:50%; margin:auto;
+      background:#d7e9f7; display:grid; place-items:center; padding:10%; box-sizing:border-box; }
+    .accuracy.sample { background:conic-gradient(#104cd5 35%,#00a2e8 82%,#d7e9f7 82%); }
+    .accuracy > div { width:100%; height:100%; border-radius:50%; background:#f4fbff;
+      display:grid; place-content:center; text-align:center; }
+    .accuracy strong { font-size:clamp(1rem,4vw,2rem); line-height:1.1; }
+    .accuracy small { font-size:clamp(.54rem,1.5vw,.74rem); }
+    .performance-panel ul { list-style:none; border-left:1px solid #2381eb; margin:0; padding:0 0 0 9px; display:grid; gap:6px; }
+    .performance-panel li { display:flex; flex-wrap:wrap; align-items:center; gap:5px; background:#f8fcff;
+      border-radius:999px; padding:7px 9px; font-size:clamp(.62rem,1.5vw,.82rem); }
+    .performance-panel li span { color:#075bd0; font-weight:800; }
+    .courses { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .courses article,.course-empty { overflow:hidden; border:1px solid #dce6f8; border-radius:14px; background:#fff; }
+    .course-banner,.course-details { display:grid; gap:5px; padding:10px; font-size:.78rem; }
+    .course-banner { color:#fff; background:linear-gradient(105deg,#265db5,#4882cc); }
+    article:nth-child(2) .course-banner { background:linear-gradient(105deg,#415cb0,#667fd0); }
+    .course-details small,.course-empty { color:#526487; }
+    .course-empty { padding:16px; }
+    .panel { background:#fff; border:1px solid #d6e4f7; border-radius:15px; padding:16px; }
+    .panel p, .panel small { color:#526487; line-height:1.45; }
+    .panel h3 { margin:0 0 8px; }
+    .highlight { background:linear-gradient(140deg,#fff,#e5f4ff); }
+    .assistant { background:linear-gradient(140deg,#f4efff,#eaf4ff); }
+    .panel-action { display:inline-block; margin-top:10px; color:var(--dev3-blue); font-size:.82rem; font-weight:800; text-decoration:none; }
+    .forum-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;
+      padding:18px 20px; border-radius:18px; background:linear-gradient(125deg,#1e3a8a,#2563eb); color:#fff; }
+    .forum-kicker { display:inline-block; font-size:.68rem; font-weight:800; letter-spacing:.09em; opacity:.88; margin-bottom:4px; }
+    .forum-banner h2 { margin:0 0 4px; font-size:1.1rem; color:#fff; }
+    .forum-banner p { margin:0; font-size:.85rem; color:#dbeafe; }
+    .forum-cta { display:inline-flex; align-items:center; padding:9px 16px; border-radius:11px; background:#fff;
+      color:#1d4ed8; font-size:.84rem; font-weight:800; text-decoration:none; white-space:nowrap; }
+    .task { display:flex; align-items:center; gap:8px; padding:8px 0; font-size:.84rem; }
+    @media (min-width:761px) {
+      .home { padding:28px 32px; gap:20px; }
+      .hero div { padding:24px; }
+      .home-side, .home-bottom { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .syllabus { display:inline-block; margin-inline-start:6px; }
+    }
+    @media (min-width:1201px) {
+      .home { grid-template-columns:minmax(0,1fr) minmax(230px,315px); }
+      .home-side { grid-template-columns:1fr; }
     }
   `],
 })
