@@ -33,6 +33,7 @@ describe('Student subjects', () => {
     const http = TestBed.inject(HttpTestingController);
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/student/subjects', SubjectsPageComponent);
+    expect(harness.routeNativeElement?.classList.contains('explore-catalog')).toBe(true);
 
     http.expectOne('/api/v1/users/me').flush({
       studentProfile: { streamId: 'science', grade: 13, medium: 'Tamil', subjectIds: ['physics'] },
@@ -44,6 +45,7 @@ describe('Student subjects', () => {
     expect(page.catalog().items.map(subject => subject.name)).toEqual(['Physics']);
 
     await harness.navigateByUrl('/student/subjects?screen=DS-02&subjectId=physics', SubjectsPageComponent);
+    expect(harness.routeNativeElement?.classList.contains('explore-catalog')).toBe(false);
     const classes = http.expectOne(request => request.url === '/api/v1/classes');
     expect(classes.request.params.get('subjectId')).toBe('physics');
     expect(classes.request.params.get('grade')).toBe('13');

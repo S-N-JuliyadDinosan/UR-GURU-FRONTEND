@@ -15,7 +15,8 @@
       "learning": "Learning & Moderation",
       "finance": "Finance",
       "oversight": "Oversight & Account",
-      "modules": "Platform Modules"
+      "modules": "Platform Modules",
+      "preferences": "Preferences"
     },
     "nav": {
       "dashboard": "Operations Dashboard",
@@ -33,7 +34,36 @@
       "questionBank": "Question Bank",
       "xactReview": "XACT Review",
       "safetyReports": "Safety Reports",
-      "support": "Support Cases"
+      "support": "Support Cases",
+      "settings": "Settings"
+    },
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Manage portal language, appearance theme, account security links, and current session.",
+      "languageHeading": "Language",
+      "languageDesc": "Choose the interface language for the admin workspace.",
+      "languageHint": "Language changes apply immediately for the current session.",
+      "appearanceHeading": "Appearance",
+      "appearanceDesc": "Select how the admin portal looks across cards, navigation, and tables.",
+      "appearanceSaved": "Your appearance preference is saved across reloads.",
+      "systemFollowing": "Following operating system preference",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      },
+      "themeHints": {
+        "light": "Bright workspace",
+        "dark": "Low-glare dark UI",
+        "system": "Match OS theme"
+      },
+      "securityHeading": "Account & Security",
+      "securityDesc": "Password updates and multi-device session revocation.",
+      "securityBody": "Change your staff password or sign out of all active devices from your My Staff Account page.",
+      "openAccountLink": "Open My Staff Account",
+      "sessionHeading": "Current Session",
+      "sessionDesc": "End your current admin portal session on this browser.",
+      "signOutBody": "Signing out clears this browser session and returns you to the staff sign-in screen."
     },
     "common": {
       "refresh": "Refresh",

@@ -1,14 +1,17 @@
+import { ViewportScroller } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import english from '../../../../public/i18n/en.json';
+import { AiAssistantPageComponent } from './ai-assistant/pages/ai-assistant.component';
 import { DashboardPageComponent } from './dashboard/pages/dashboard.component';
+import { ExamReadinessPageComponent } from './exam-readiness/pages/exam-readiness.component';
 import { ForumPageComponent } from './forum/pages/forum.component';
 import { LayoutComponent } from './layout.component';
 import {
@@ -17,7 +20,7 @@ import {
   StudentNotificationsService,
 } from './notifications/student-notifications.service';
 import { PaymentsPageComponent } from './payments/pages/payments.component';
-import { FeatureUnavailableComponent } from './shared/feature-unavailable.component';
+import { ProgressPageComponent } from './progress/pages/progress.component';
 import { routes as studentRoutes } from './student.routes';
 
 const translations = TranslocoTestingModule.forRoot({
@@ -40,12 +43,103 @@ describe('Student portal prototype parity', () => {
     TestBed.inject(StudentNotificationsService).resetForTesting();
   });
 
+  it('applies A/L discovery filters to published classes and checks the fee on the matching time slot', async () => {
+    const harness = await RouterTestingHarness.create('/student/teachers?screen=DS-03');
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const grade = page.querySelector<HTMLSelectElement>('[name="grade"]')!;
+    expect(Array.from(grade.options).map(option => option.value)).toEqual(['', '12', '13']);
+
+    const set = (name: string, value: string, event = 'change') => {
+      const control = page.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`)!;
+      control.value = value;
+      control.dispatchEvent(new Event(event, { bubbles: true }));
+    };
+    set('grade', '12');
+    set('medium', 'Tamil');
+    set('subject', 'Biology', 'input');
+    set('slot', 'evening');
+    set('fee', '1700', 'input');
+    page.querySelector<HTMLInputElement>('[name="demoOnly"]')!.click();
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    const offering = { title: 'Biology evening class', grade: 12, medium: 'Tamil', subjects: [{ name: 'Biology' }], teacher: { name: 'Approved teacher' } };
+    http.expectOne('/api/v1/classes?page=1&pageSize=20&grade=12&medium=Tamil').flush({ items: [
+      { ...offering, id: 'biology', hasDemoVideo: true },
+      { ...offering, id: 'no-demo', title: 'Biology without demo', hasDemoVideo: false },
+      { ...offering, id: 'physics', title: 'Physics instead', subjects: [{ name: 'Physics' }], hasDemoVideo: true },
+    ], totalPages: 1 });
+    http.expectOne('/api/v1/classes/biology/batches').flush([
+      { id: 'morning', availableSeats: 5, schedules: [{ startTime: '09:00:00' }] },
+      { id: 'evening', availableSeats: 5, schedules: [{ startTime: '17:00:00' }] },
+      { id: 'full', availableSeats: 0, schedules: [{ startTime: '18:00:00' }] },
+    ]);
+    http.expectOne('/api/v1/batches/evening').flush({ pricing: { isAvailable: true, currency: 'LKR', calculatedFee: 1600 } });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(router.url).toBe('/student/teachers?screen=DS-04');
+    expect(harness.routeNativeElement!.textContent).toContain('Biology evening class');
+    expect(harness.routeNativeElement!.textContent).not.toContain('Biology without demo');
+    expect(harness.routeNativeElement!.textContent).not.toContain('Physics instead');
+    http.verify();
+  });
+
   it('enables all 6 dashboard quick actions and links to forum, AI, progress, and exam readiness', async () => {
     const harness = await RouterTestingHarness.create();
     const dashboard = await harness.navigateByUrl('/student/dashboard', DashboardPageComponent);
 
     expect(dashboard.shortcuts.every((s) => Boolean(s.path))).toBe(true);
     expect(harness.routeNativeElement?.textContent).toContain('Open Student Forum');
+  });
+
+  it('opens the clicked sample teacher profile and carries the selected teacher to the preview', async () => {
+    const scroll = vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockImplementation(() => {});
+    const router = TestBed.inject(Router);
+    const harness = await RouterTestingHarness.create('/student/teachers?screen=DS-04');
+
+    for (const [key, name] of [['nirmala', 'Ms. Nirmala S.'], ['tharindu', 'Mr. Tharindu K.'], ['sanduni', 'Ms. Sanduni R.'], ['isuru', 'Mr. Isuru M.']]) {
+      await harness.navigateByUrl('/student/teachers?screen=DS-04');
+      const button = harness.routeNativeElement!.querySelector<HTMLButtonElement>(`[data-design-teacher="${key}"]`);
+      expect(button).not.toBeNull();
+      button!.click();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(router.url).toBe(`/student/teachers?screen=DS-05&sampleTeacher=${key}`);
+      expect(harness.routeNativeElement!.querySelector('.tp-hero h2')?.textContent).toBe(name);
+    }
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('[data-design-target="TR-01"]')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toBe('/student/demo-videos?sampleTeacher=isuru');
+    expect(harness.routeNativeElement!.querySelector('.tv-teacher h3')?.textContent).toBe('Mr. Isuru M.');
+    expect(harness.routeNativeElement!.textContent).toContain('No playable teaching clip');
+    expect(scroll).toHaveBeenCalledWith([0, 0]);
+  });
+
+  it('opens each Study Library resource and keeps library styling for revision notes reached from it', async () => {
+    vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockImplementation(() => {});
+    const router = TestBed.inject(Router);
+    const harness = await RouterTestingHarness.create('/student/materials');
+    const headings = ['Lesson slides · PDF', 'Practice worksheet', 'Recorded lesson'];
+
+    for (const [index, heading] of headings.entries()) {
+      harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('.sl-resource')[index].click();
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('.resource-heading h2')?.textContent?.trim()).toBe(heading);
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.resource-detail button')!.click();
+      harness.detectChanges();
+    }
+
+    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.sl-ai-card a')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toBe('/student/ai-assistant?screen=AI-02&from=study-library');
+    expect(harness.routeNativeElement!.classList.contains('study-library-notes')).toBe(true);
+    expect(harness.routeNativeElement!.querySelector('a[href="/student/materials"]')).not.toBeNull();
   });
 
   it('polishes the student dashboard layout, aligns edges with the header, keeps right-side cards unclipped, wraps long names cleanly, and navigates all action links', async () => {
@@ -164,17 +258,32 @@ describe('Student portal prototype parity', () => {
     expect(forum.comments()).toHaveLength(1);
   });
 
-  it('labels scope-pending student features as unavailable', async () => {
+  it('opens My Progress and shows the selected subject insights', async () => {
     const harness = await RouterTestingHarness.create();
-    for (const [path, title] of [
-      ['/student/progress', 'My Progress'],
-      ['/student/ai-assistant', 'AI Learning Assistant'],
-      ['/student/exam-readiness', 'Exam Readiness'],
-    ]) {
-      const page = await harness.navigateByUrl(path, FeatureUnavailableComponent);
-      expect(page.title).toBe(title);
-      expect(harness.routeNativeElement?.textContent).toContain('Back to Home');
-    }
+    const page = await harness.navigateByUrl('/student/progress', ProgressPageComponent);
+    expect(harness.routeNativeElement?.textContent).toContain('Sample preview');
+    page.openSubjectInsights('physics');
+    expect(page.screen()).toBe('PR-02');
+    expect(page.activeSubject().name).toBe('Physics');
+  });
+
+  it('opens AI Learning Assistant study notes and supports the demo chat', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/student/ai-assistant?screen=AI-02', AiAssistantPageComponent);
+    expect(page.screen()).toBe('AI-02');
+    await harness.navigateByUrl('/student/ai-assistant?screen=AI-03', AiAssistantPageComponent);
+    page.questionDraft = 'How do I solve a quadratic equation?';
+    page.sendQuestion();
+    expect(page.chatTurns().at(-1)).toMatchObject({ role: 'assistant', demoTag: true });
+    expect(page.questionDraft).toBe('');
+  });
+
+  it('opens Exam Readiness and updates its sample checklist progress', async () => {
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl('/student/exam-readiness', ExamReadinessPageComponent);
+    expect(page.readinessPercent()).toBe(50);
+    page.toggleTask('t3');
+    expect(page.readinessPercent()).toBe(75);
   });
 
   it('blocks unauthenticated refund requests', async () => {

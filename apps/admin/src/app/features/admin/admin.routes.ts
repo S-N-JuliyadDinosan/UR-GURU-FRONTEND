@@ -6,19 +6,19 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     title: 'UR GURU | Dashboard',
-    canActivate: [roleGuard('admin', 'operations', 'academic-reviewer', 'finance-reviewer')],
+    canActivate: [roleGuard('admin', 'hr', 'operations', 'academic-reviewer', 'finance-reviewer')],
     loadComponent: () => import('./dashboard/pages/dashboard.component').then((m) => m.DashboardPageComponent),
   },
   {
     path: 'notifications',
     title: 'UR GURU | Notifications',
-    canActivate: [roleGuard('admin', 'operations', 'academic-reviewer', 'finance-reviewer')],
+    canActivate: [roleGuard('admin', 'hr', 'operations', 'academic-reviewer', 'finance-reviewer')],
     loadComponent: () => import('./notifications/pages/notifications.component').then((m) => m.NotificationsPageComponent),
   },
   {
     path: 'teacher-approvals',
     title: 'UR GURU | Teacher approvals',
-    canActivate: [roleGuard('admin', 'operations')],
+    canActivate: [roleGuard('admin', 'hr', 'operations')],
     loadComponent: () => import('./teacher-approvals/pages/teacher-approvals.component').then((m) => m.TeacherApprovalsPageComponent),
   },
   {
@@ -30,7 +30,7 @@ export const routes: Routes = [
   {
     path: 'teacher-approvals/hr/:teacherId',
     title: 'UR GURU | HR interview',
-    canActivate: [roleGuard('admin', 'operations')],
+    canActivate: [roleGuard('admin', 'hr', 'operations')],
     loadComponent: () => import('./teacher-approvals/pages/hr-interview.component').then((m) => m.HrInterviewComponent),
   },
   {
@@ -132,8 +132,14 @@ export const routes: Routes = [
   {
     path: 'account',
     title: 'UR GURU | Staff account',
-    canActivate: [roleGuard('admin', 'operations', 'academic-reviewer', 'finance-reviewer')],
+    canActivate: [roleGuard('admin', 'hr', 'operations', 'academic-reviewer', 'finance-reviewer')],
     loadComponent: () => import('./account/pages/staff-account.component').then((m) => m.StaffAccountComponent),
+  },
+  {
+    path: 'settings',
+    title: 'UR GURU | Settings',
+    canActivate: [roleGuard('admin', 'hr', 'operations', 'academic-reviewer', 'finance-reviewer')],
+    loadComponent: () => import('./settings/pages/settings.component').then((m) => m.SettingsPageComponent),
   },
   {
     path: 'curriculum',

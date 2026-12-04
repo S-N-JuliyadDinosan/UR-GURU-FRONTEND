@@ -8,6 +8,14 @@ const ACCESS_TOKEN_KEY = 'ur_guru_access_token';
 const REFRESH_TOKEN_KEY = 'ur_guru_refresh_token';
 const ROLE_KEY = 'ur_guru_user_role';
 const USER_KEY = 'ur_guru_user_profile';
+const EXPIRES_AT_UTC_KEY = 'ur_guru_expires_at_utc';
+const PERSISTED_STAFF_ROLES: readonly PortalRole[] = [
+  'admin',
+  'hr',
+  'academic-reviewer',
+  'finance-reviewer',
+  'operations',
+];
 
 export type SessionState =
   | 'initializing'
@@ -37,7 +45,7 @@ export class SessionService implements OnDestroy {
   readonly ended = inject(SessionLifecycle).ended;
   private readonly settings = inject(APP_SETTINGS);
   private readonly port = inject(TEACHER_SESSION_PORT);
-  private readonly session = signal<Session | null>(this.restoreStudent());
+  private readonly session = signal<Session | null>(this.restoreStoredSession());
   private readonly preview = signal<PortalRole | null>(null);
   readonly current = this.session.asReadonly();
   readonly previewRole = this.preview.asReadonly();
@@ -59,31 +67,52 @@ export class SessionService implements OnDestroy {
       }
     }
   }
-  private restoreStudent(): Session | null {
+  private restoreStoredSession(): Session | null {
     try {
-      if (localStorage.getItem(ROLE_KEY) !== 'student') return null;
+      const rawRole = localStorage.getItem(ROLE_KEY) as PortalRole | null;
       const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
       const userRaw = localStorage.getItem(USER_KEY);
       const user = userRaw ? JSON.parse(userRaw) : undefined;
-      if (!accessToken.trim() && !user) return null;
-      return {
-        role: 'student',
-        accessToken,
-        refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY) ?? undefined,
-        user,
-      };
+      const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY) ?? undefined;
+      const expiresAtUtc = localStorage.getItem(EXPIRES_AT_UTC_KEY) ?? undefined;
+
+      if (rawRole === 'student') {
+        if (!accessToken.trim() && !user) return null;
+        return {
+          role: 'student',
+          accessToken,
+          refreshToken,
+          expiresAtUtc,
+          user,
+        };
+      }
+
+      if (rawRole && PERSISTED_STAFF_ROLES.includes(rawRole)) {
+        if (!accessToken.trim()) return null;
+        return {
+          role: rawRole,
+          accessToken,
+          refreshToken,
+          expiresAtUtc,
+          user,
+        };
+      }
+
+      return null;
     } catch {
       return null;
     }
   }
 
-  private persistStudent(session: Session): void {
+  private persistStoredSession(session: Session): void {
     try {
       localStorage.setItem(ROLE_KEY, session.role);
       if (session.accessToken?.trim()) localStorage.setItem(ACCESS_TOKEN_KEY, session.accessToken);
       else localStorage.removeItem(ACCESS_TOKEN_KEY);
       if (session.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
       else localStorage.removeItem(REFRESH_TOKEN_KEY);
+      if (session.expiresAtUtc) localStorage.setItem(EXPIRES_AT_UTC_KEY, session.expiresAtUtc);
+      else localStorage.removeItem(EXPIRES_AT_UTC_KEY);
       if (session.user) localStorage.setItem(USER_KEY, JSON.stringify(session.user));
       else localStorage.removeItem(USER_KEY);
     } catch {
@@ -106,7 +135,7 @@ export class SessionService implements OnDestroy {
     this.preview.set(null);
     this.session.set(next);
     this.state.set('authenticated');
-    this.persistStudent(next);
+    this.persistStoredSession(next);
   }
 
   updateStudentTokens(owner: Session, accessToken: string, refreshToken: string, expiresAtUtc: string): Session | undefined {
@@ -119,16 +148,18 @@ export class SessionService implements OnDestroy {
     ) return;
     const next = { ...current, accessToken, refreshToken: refreshToken || current.refreshToken, expiresAtUtc };
     this.session.set(next);
-    this.persistStudent(next);
+    this.persistStoredSession(next);
     return next;
   }
 
   updateUserProfile(user: Partial<UserMe>): void {
     const current = this.current();
-    if (current?.role !== 'student') return;
+    if (!current) return;
     const next = { ...current, user: { ...current.user, ...user } };
     this.session.set(next);
-    this.persistStudent(next);
+    if (current.role !== 'teacher') {
+      this.persistStoredSession(next);
+    }
   }
 
   initialize(): Promise<void> {
@@ -194,7 +225,7 @@ export class SessionService implements OnDestroy {
     this.preview.set(null);
     this.session.set(session);
     this.state.set('authenticated');
-    if (session.role === 'student') this.persistStudent(session);
+    if (session.role !== 'teacher') this.persistStoredSession(session);
     this.armExpiry(session);
   }
   private armExpiry(session: Session): void {
@@ -305,7 +336,7 @@ export class SessionService implements OnDestroy {
       /* Clear memory regardless. */
     }
     try {
-      for (const key of [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, ROLE_KEY, USER_KEY])
+      for (const key of [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, ROLE_KEY, USER_KEY, EXPIRES_AT_UTC_KEY])
         localStorage.removeItem(key);
     } catch {
       /* Clear memory regardless. */
@@ -317,10 +348,14 @@ export class SessionService implements OnDestroy {
     if (session?.role === 'teacher' && !validTeacherSession(session)) {
       return false;
     }
-    const role =
-      session?.role ??
-      (!this.settings.production && this.settings.previewEnabled ? this.preview() : null);
-    return role !== null && roles.includes(role);
+    if (session) {
+      if (roles.includes(session.role)) return true;
+      const normalizedUserRoles = (session.user?.roles ?? []).map((r) => r.trim().toLowerCase());
+      return roles.some((r) => normalizedUserRoles.includes(r));
+    }
+    const preview =
+      !this.settings.production && this.settings.previewEnabled ? this.preview() : null;
+    return preview !== null && roles.includes(preview);
   }
   ngOnDestroy(): void {
     clearTimeout(this.expiryTimer);

@@ -174,6 +174,7 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       display:flex;
       min-height:100dvh;
       background-color:#f1f8ff;
+      overflow-x:clip;
     }
     ur-student-sidebar {
       background-color:#081638;
@@ -186,30 +187,41 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       min-height:100dvh;
       background-color:#f1f8ff;
     }
-    .student-header { display:flex; align-items:center; justify-content:space-between; min-height:68px;
-      padding:0 24px; border-bottom:1px solid #d6e4f8; background:#fff; gap:12px; }
+    .student-header {
+      --header-surface: #172e59;
+      --header-surface-hover: #214074;
+      --header-border: #57739e;
+      --header-text: #f8fbff;
+      --header-muted: #c7d8f2;
+      display:flex; align-items:center; justify-content:space-between; min-height:68px;
+      padding:0 24px; border-bottom:1px solid #243c69; background:var(--dev3-ink, #0b1b45);
+      color:var(--header-text); gap:12px;
+    }
     .header-left, .header-actions { display:flex; align-items:center; gap:12px; }
     .header-left { flex:1; min-width:0; }
     .header-actions { margin-inline-start:auto; flex-shrink:0; }
     .student-header a { color:inherit; text-decoration:none; }
     .notifications-menu-wrap { position:relative; }
     .icon-action { position:relative; display:grid; place-items:center; min-width:42px; min-height:42px; border-radius:11px;
-      border:1px solid #e2ecf9; background:#f8fbff; color:#0e1d44; padding:0; cursor:pointer; font:inherit; }
-    .icon-action:hover, .icon-action.active { background:#eef5ff; border-color:#b7d2fa; color:#0733d8; }
+      border:1px solid var(--header-border); background:var(--header-surface); color:var(--header-text);
+      padding:0; cursor:pointer; font:inherit; }
     .bell-unread-badge { position:absolute; top:9px; right:9px; width:8px; height:8px; border-radius:50%;
-      background:#0d47ff; box-shadow:0 0 0 2px #fff; pointer-events:none; }
+      background:#80baff; box-shadow:0 0 0 2px var(--header-surface); pointer-events:none; }
     .desktop-search { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 14px;
-      width:min(100%, 360px); border:1px solid #d6e4f8; border-radius:12px; background:#f5f9ff; color:#465b83; }
-    .desktop-search input { border:0; outline:0; width:100%; background:transparent; font:inherit;
-      font-size:.86rem; color:#0e1d44; }
+      width:min(100%, 360px); border:1px solid var(--header-border); border-radius:12px;
+      background:var(--header-surface); color:var(--header-muted); }
+    .desktop-search input { border:0; outline:0; width:100%; min-width:0; background:transparent; font:inherit;
+      font-size:.9rem; color:var(--header-text); color-scheme:dark; }
+    .desktop-search input::placeholder { color:var(--header-muted); opacity:1; }
     .profile-menu-wrap { position:relative; }
     .profile-trigger { display:flex; align-items:center; gap:9px; padding:4px 10px 4px 5px;
-      border:1px solid #d6e4f8; border-radius:13px; background:#f8fbff; cursor:pointer; font:inherit; color:inherit; }
+      border:1px solid var(--header-border); border-radius:13px; background:var(--header-surface);
+      color:var(--header-text); cursor:pointer; font:inherit; }
     .avatar { display:grid; place-items:center; width:36px; height:36px; background:#c4dcff;
       border-radius:10px; color:#302a85; font-weight:800; font-size:.85rem; flex-shrink:0; }
     .profile-meta { display:grid; text-align:left; line-height:1.2; }
-    .profile-meta strong { font-size:.8rem; color:#0e1d44; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .profile-meta small { font-size:.7rem; color:#526487; }
+    .profile-meta strong { font-size:.875rem; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .profile-meta small { font-size:.75rem; color:var(--header-muted); }
     .profile-dropdown { position:absolute; right:0; top:calc(100% + 6px); min-width:176px; padding:6px;
       background:#fff; border:1px solid #d6e4f8; border-radius:14px; box-shadow:0 14px 36px rgba(9,30,80,.14);
       display:grid; gap:2px; z-index:45; }
@@ -218,8 +230,18 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       font:inherit; font-size:.86rem; font-weight:600; text-align:left; cursor:pointer; text-decoration:none; box-sizing:border-box; }
     .profile-dropdown a:hover, .profile-dropdown button:hover { background:#eef5ff; }
     .profile-dropdown .danger-item { color:#b91c1c; }
-    .mobile-menu-toggle { display:none; place-items:center; width:44px; height:44px; border:1px solid #d6e4f8;
-      border-radius:10px; background:#f5f9ff; color:#0e1d44; font-size:1.1rem; cursor:pointer; }
+    .mobile-menu-toggle { display:none; place-items:center; width:44px; height:44px;
+      border:1px solid var(--header-border); border-radius:10px; background:var(--header-surface);
+      color:var(--header-text); font-size:1.1rem; cursor:pointer; }
+    .icon-action:hover, .icon-action.active, .profile-trigger:hover, .profile-trigger[aria-expanded="true"],
+    .mobile-menu-toggle:hover, .mobile-menu-toggle[aria-expanded="true"] {
+      background:var(--header-surface-hover);
+    }
+    .desktop-search:focus-within, .icon-action:focus-visible, .profile-trigger:focus-visible,
+    .mobile-menu-toggle:focus-visible {
+      outline:2px solid #a4ccff;
+      outline-offset:2px;
+    }
     main {
       display:flow-root;
       flex:1;

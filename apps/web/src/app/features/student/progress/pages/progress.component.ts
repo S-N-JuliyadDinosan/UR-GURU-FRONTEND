@@ -84,23 +84,29 @@ const DEFAULT_SUBJECT_PROGRESS: SubjectProgressItem[] = [
 
       @switch (screen()) {
         @case ('PR-01') {
-          <header class="page-head">
+          <header class="page-head overview-head">
             <h1>Your learning progress</h1>
             <p>See how far you’ve come across your G.C.E. A/L subjects and what comes next.</p>
           </header>
 
           <section class="stat-grid" aria-label="Overall metrics">
             <article class="stat-card">
-              <strong>82%</strong>
-              <span>Attendance</span>
+              <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="18" rx="2"/><path d="M7 2v5m10-5v5M2 10h20m-14 6 3 3 5-5"/>
+              </svg>
+              <div class="stat-copy"><strong>82%</strong><span>Attendance</span></div>
             </article>
             <article class="stat-card">
-              <strong>7 / 10</strong>
-              <span>Lessons done</span>
+              <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 6C9 3 5 3 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 2Zm0 0v14"/>
+              </svg>
+              <div class="stat-copy"><strong>7 / 10</strong><span>Lessons done</span></div>
             </article>
             <article class="stat-card">
-              <strong>80%</strong>
-              <span>Quiz average</span>
+              <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/>
+              </svg>
+              <div class="stat-copy"><strong>80%</strong><span>Quiz average</span></div>
             </article>
           </section>
 
@@ -213,13 +219,13 @@ const DEFAULT_SUBJECT_PROGRESS: SubjectProgressItem[] = [
     </div>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; isolation: isolate; }
     .progress-page {
       max-width: 980px;
       margin: 0 auto;
       padding: 28px clamp(16px, 4vw, 36px) 48px;
       display: grid;
-      gap: 18px;
+      gap: 16px;
       color: #0e1d44;
     }
     .top-row {
@@ -263,6 +269,36 @@ const DEFAULT_SUBJECT_PROGRESS: SubjectProgressItem[] = [
       margin: 0;
       color: #465b83;
     }
+    .overview-head {
+      align-content: center;
+      min-height: clamp(94px, 9vw, 126px);
+    }
+    .overview-head::after {
+      content: '';
+      position: fixed;
+      z-index: -1;
+      inset-inline-end: clamp(24px, 13vw, 200px);
+      inset-block-start: 110px;
+      width: clamp(190px, 24vw, 300px);
+      height: clamp(94px, 12vw, 144px);
+      background: url('/assets/progress/progress-trophy.png') center / contain no-repeat;
+      opacity: .46;
+      pointer-events: none;
+    }
+    @media (min-width: 901px) {
+      .overview-head {
+        max-inline-size: 62%;
+      }
+    }
+    @media (max-width: 900px) {
+      .overview-head::after {
+        inset-block-start: auto;
+        inset-block-end: calc(80px + env(safe-area-inset-bottom));
+        inset-inline-end: 12px;
+        width: clamp(130px, 24vw, 200px);
+        opacity: .30;
+      }
+    }
     .stat-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -272,14 +308,33 @@ const DEFAULT_SUBJECT_PROGRESS: SubjectProgressItem[] = [
       background: #ffffff;
       border: 1px solid #d6e4f8;
       border-radius: 16px;
-      padding: 18px;
-      text-align: center;
+      padding: clamp(12px, 2vw, 22px);
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 1.5vw, 20px);
+    }
+    .stat-icon {
+      width: clamp(24px, 3.2vw, 40px);
+      height: auto;
+      flex-shrink: 0;
+      fill: none;
+      stroke: #8aa8d8;
+      stroke-width: 1.65;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .stat-copy {
       display: grid;
       gap: 4px;
+      border-inline-start: 1px solid #d6e4f8;
+      padding-inline-start: clamp(8px, 1.5vw, 20px);
     }
     .stat-card strong {
       font-size: clamp(1.3rem, 3vw, 1.85rem);
       color: #0d47ff;
+      line-height: 1.1;
     }
     .stat-card span {
       font-size: 0.82rem;
@@ -453,6 +508,10 @@ const DEFAULT_SUBJECT_PROGRESS: SubjectProgressItem[] = [
     @media (max-width: 560px) {
       .stat-grid {
         grid-template-columns: 1fr;
+      }
+      .stat-card {
+        justify-content: flex-start;
+        min-height: 76px;
       }
     }
   `],

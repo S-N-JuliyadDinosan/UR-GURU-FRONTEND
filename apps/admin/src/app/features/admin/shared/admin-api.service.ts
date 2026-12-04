@@ -456,6 +456,10 @@ export class AdminApiService {
     return this.http.post<StaffInterview>(`${this.base}/hr/teacher-applications/${teacherId}/interviews/${interviewId}/outcome`, { result, reason });
   }
 
+  retryHrInterviewNotification(teacherId: string, interviewId: string): Observable<StaffInterview> {
+    return this.http.post<StaffInterview>(`${this.base}/hr/teacher-applications/${teacherId}/interviews/${interviewId}/retry-notification`, {});
+  }
+
   // MVP-13-004 & Teacher Directory
   listTeachers(filters: { search?: string; verificationStatus?: string; isPublished?: string; page?: number; pageSize?: number }): Observable<AdminPagedResult<AdminTeacherDirectoryItem>> {
     let params = new HttpParams().set('page', filters.page ?? 1).set('pageSize', filters.pageSize ?? 20);
@@ -589,13 +593,18 @@ export class AdminApiService {
   }
 
   // Notifications & Account
-  listNotifications(page = 1, pageSize = 20): Observable<AdminPagedResult<StaffNotificationItem>> {
-    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+  listNotifications(page = 1, pageSize = 20, isRead?: boolean): Observable<AdminPagedResult<StaffNotificationItem>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (isRead !== undefined) params = params.set('isRead', String(isRead));
     return this.http.get<AdminPagedResult<StaffNotificationItem>>(`${this.base}/notifications`, { params });
   }
 
+  getUnreadNotificationCount(): Observable<{ unreadCount: number }> {
+    return this.http.get<{ unreadCount: number }>(`${this.base}/notifications/unread-count`);
+  }
+
   markNotificationRead(notificationId: string): Observable<unknown> {
-    return this.http.post(`${this.base}/notifications/${notificationId}/read`, {});
+    return this.http.patch(`${this.base}/notifications/${notificationId}/read`, {});
   }
 
   changePassword(currentPassword: string, newPassword: string): Observable<unknown> {
@@ -604,6 +613,94 @@ export class AdminApiService {
 
   logoutAll(): Observable<unknown> {
     return this.http.post(`${this.base}/auth/logout-all`, {});
+  }
+
+  // Support & Safeguarding Cases
+  listSupportCases(filters: {
+    page?: number;
+    pageSize?: number;
+    status?: string;
+    caseType?: string;
+    priority?: string;
+  }): Observable<AdminPagedResult<AdminSupportCaseItem>> {
+    let params = new HttpParams().set('page', filters.page ?? 1).set('pageSize', filters.pageSize ?? 20);
+    if (filters.status) params = params.set('status', filters.status);
+    if (filters.caseType) params = params.set('caseType', filters.caseType);
+    if (filters.priority) params = params.set('priority', filters.priority);
+    return this.http.get<AdminPagedResult<AdminSupportCaseItem>>(`${this.base}/admin/support/cases`, { params });
+  }
+
+  updateSupportCase(
+    caseId: string,
+    payload: { status?: string; priority?: string; assignedAdminId?: string; notes: string },
+  ): Observable<AdminSupportCaseItem> {
+    return this.http.patch<AdminSupportCaseItem>(`${this.base}/admin/support/cases/${caseId}`, payload);
+  }
+
+  // Community Reports & Content Moderation (MVP-15-006)
+  listCommunityReports(filters: { status?: string; page?: number; pageSize?: number }): Observable<AdminPagedResult<AdminCommunityReportItem>> {
+    let params = new HttpParams().set('page', filters.page ?? 1).set('pageSize', filters.pageSize ?? 20);
+    if (filters.status) params = params.set('status', filters.status);
+    return this.http.get<AdminPagedResult<AdminCommunityReportItem>>(`${this.base}/admin/community/reports`, { params });
+  }
+
+  moderateCommunityContent(
+    contentId: string,
+    contentType: 'post' | 'comment',
+    status: 'Hidden' | 'Deleted',
+    reason: string,
+  ): Observable<ModerateCommunityContentResponse> {
+    const params = new HttpParams().set('contentType', contentType);
+    return this.http.patch<ModerateCommunityContentResponse>(
+      `${this.base}/admin/community/content/${contentId}/status`,
+      { status, reason },
+      { params },
+    );
+  }
+
+  // Curriculum Catalogue (Read-Only)
+  listCurriculumStreams(): Observable<CurriculumStreamItem[]> {
+    return this.http.get<CurriculumStreamItem[]>(`${this.base}/curriculum/streams`);
+  }
+
+  listCurriculumSubjects(streamId: string, grade = 12, medium = 'English'): Observable<CurriculumSubjectItem[]> {
+    const params = new HttpParams().set('streamId', streamId).set('grade', grade).set('medium', medium);
+    return this.http.get<CurriculumSubjectItem[]>(`${this.base}/curriculum/subjects`, { params });
+  }
+
+  listCurriculumSyllabuses(subjectId: string): Observable<CurriculumSyllabusItem[]> {
+    const params = new HttpParams().set('subjectId', subjectId);
+    return this.http.get<CurriculumSyllabusItem[]>(`${this.base}/curriculum/syllabuses`, { params });
+  }
+
+  listCurriculumTopics(subjectId: string, syllabusVersionId: string): Observable<CurriculumTopicItem[]> {
+    const params = new HttpParams().set('subjectId', subjectId).set('syllabusVersionId', syllabusVersionId);
+    return this.http.get<CurriculumTopicItem[]>(`${this.base}/curriculum/topics`, { params });
+  }
+
+  // XACT Source Catalogue & Health (MVP-09-001..004)
+  getXactSourceStatus(): Observable<XactSourceHealth> {
+    return this.http.get<XactSourceHealth>(`${this.base}/xact/catalog/status`);
+  }
+
+  listXactPapers(filters?: { subject?: string; year?: number; medium?: string }): Observable<XactPaperSummary[]> {
+    let params = new HttpParams();
+    if (filters?.subject) params = params.set('subject', filters.subject);
+    if (filters?.year) params = params.set('year', filters.year);
+    if (filters?.medium) params = params.set('medium', filters.medium);
+    return this.http.get<XactPaperSummary[]>(`${this.base}/xact/catalog/papers`, { params });
+  }
+
+  listXactTopics(filters?: { subject?: string; medium?: string }): Observable<XactTopicSummary[]> {
+    let params = new HttpParams();
+    if (filters?.subject) params = params.set('subject', filters.subject);
+    if (filters?.medium) params = params.set('medium', filters.medium);
+    return this.http.get<XactTopicSummary[]>(`${this.base}/xact/catalog/topics`, { params });
+  }
+
+  listXactQuestionPreviews(topicId: string, medium: string, limit = 10): Observable<XactQuestionPreview[]> {
+    const params = new HttpParams().set('topicId', topicId).set('medium', medium).set('limit', limit);
+    return this.http.get<XactQuestionPreview[]>(`${this.base}/xact/catalog/questions`, { params });
   }
 
   // MVP-07-012 & MVP-07-013 Finance Oversight & Immutable Ledger
@@ -686,4 +783,139 @@ export interface AdminFinanceLedgerPage {
   totalDebitsInFilter: number;
   totalCreditsInFilter: number;
   isBalanced: boolean;
+}
+
+export interface SupportCaseDetail {
+  id: string;
+  caseType: 'HelpRequest' | 'Complaint' | 'Safeguarding' | string;
+  priority: 'Low' | 'Medium' | 'High' | 'Critical' | string;
+  subject: string;
+  description: string;
+  status: 'Open' | 'UnderReview' | 'Escalated' | 'Resolved' | 'Closed' | string;
+  createdAtUtc: string;
+  updatedAtUtc: string | null;
+  resolvedAtUtc: string | null;
+}
+
+export interface SupportCaseActionItem {
+  id: string;
+  actorUserId: string;
+  actionType: string;
+  notes: string;
+  createdAtUtc: string;
+}
+
+export interface AdminSupportCaseItem {
+  case: SupportCaseDetail;
+  reporterUserId: string;
+  assignedAdminId: string | null;
+  actions: SupportCaseActionItem[];
+}
+
+export interface AdminCommunityReportItem {
+  reportId: string;
+  contentType: 'Post' | 'Comment';
+  contentId: string;
+  postId: string;
+  subjectId: string;
+  contentTitle: string | null;
+  contentPreview: string;
+  contentStatus: string;
+  reportReason: string;
+  reportStatus: string;
+  reportedByUserId: string;
+  reviewedByAdminId: string | null;
+  reviewedAtUtc: string | null;
+  createdAtUtc: string;
+}
+
+export interface ModerateCommunityContentResponse {
+  contentId: string;
+  contentType: string;
+  status: string;
+  actionedReportsCount: number;
+  moderatedAtUtc: string;
+}
+
+export interface CurriculumStreamItem {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+}
+
+export interface CurriculumSubjectItem {
+  id: string;
+  code: string;
+  name: string;
+  isMandatory: boolean;
+}
+
+export interface CurriculumSyllabusItem {
+  id: string;
+  subjectId: string;
+  versionName: string;
+  effectiveYear: number;
+  isCurrent: boolean;
+}
+
+export interface CurriculumTopicItem {
+  id: string;
+  syllabusVersionId: string;
+  unitNumber: number;
+  name: string;
+  orderIndex: number;
+}
+
+export interface XactSourceHealth {
+  providerCode: string;
+  displayName: string;
+  isActive: boolean;
+  permissionStatus: string;
+  permissionReference: string | null;
+  allowedCachingPolicy: string;
+  isExternalServiceReachable: boolean;
+  serviceStatus: string;
+  message: string;
+  checkedAtUtc: string;
+}
+
+export interface XactPaperSummary {
+  paperId: string;
+  paperCode: string;
+  title: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  year: number;
+  medium: string;
+  availableQuestions: number;
+  sourceProvider: string;
+  attribution: string;
+  contentRightsStatus: string;
+}
+
+export interface XactTopicSummary {
+  topicId: string;
+  name: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  medium: string;
+  availableQuestionCount: number;
+  sourceProvider: string;
+}
+
+export interface XactQuestionPreview {
+  questionId: string;
+  topicId: string;
+  topicName: string;
+  medium: string;
+  stem: string;
+  options: { optionId: string; text: string }[];
+  optionCount: number;
+  sourcePaperYear: number | null;
+  sourceProvider: string;
+  attribution: string;
+  hasExplanationAvailable: boolean;
 }

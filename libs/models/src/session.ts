@@ -1,4 +1,4 @@
-export type PortalRole = 'student' | 'teacher' | 'admin' | 'academic-reviewer' | 'finance-reviewer' | 'operations';
+export type PortalRole = 'student' | 'teacher' | 'admin' | 'hr' | 'academic-reviewer' | 'finance-reviewer' | 'operations';
 
 export interface UserMe {
   userId?: string;

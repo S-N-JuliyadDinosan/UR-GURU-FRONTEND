@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 import { SessionService } from '@ur/core/auth/session.service';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 import { ADMIN_NAV_GROUPS } from './navigation';
+import { AdminThemeService } from './shared/admin-theme.service';
 
 @Component({
   selector: 'ur-admin-layout',
@@ -66,15 +67,6 @@ import { ADMIN_NAV_GROUPS } from './navigation';
 
           <div class="topbar-right">
             <span class="role-pill">{{ roleLabel() }}</span>
-            <label class="lang-label">
-              <span class="sr-only">{{ 'admin.language' | transloco }}</span>
-              <select class="adm-select lang-select" [value]="preference.current()" (change)="setLanguage($any($event.target).value)">
-                <option value="en">English</option>
-                <option value="ta">தமிழ்</option>
-                <option value="si">සිංහල</option>
-              </select>
-            </label>
-            <button type="button" class="adm-btn" (click)="signOut()">{{ 'admin.signOut' | transloco }}</button>
           </div>
         </header>
 
@@ -135,6 +127,7 @@ export class LayoutComponent {
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
   protected readonly preference = inject(LanguagePreference);
+  private readonly theme = inject(AdminThemeService);
 
   readonly mobileMenuOpen = signal(false);
   readonly currentPath = signal(this.router.url);

@@ -78,16 +78,19 @@ import { UserMe } from '@ur/models/session';
     </div>
   `,
   styles: [`
-    .profile-page { width:min(100%, 980px); box-sizing:border-box; margin:auto; padding:32px clamp(16px, 5vw, 54px); }
+    .profile-page { width:100%; box-sizing:border-box; padding:24px clamp(16px, 4vw, 54px) 40px; }
     .back { display:inline-block; padding:9px 0; font-weight:700; color:#164cce; }
     h1 { margin:10px 0 6px; font-size:clamp(1.8rem,4vw,2.5rem); }
-    h2 { margin:24px 0 10px; font-size:1.05rem; }
+    h2 { margin:22px 0 10px; font-size:1.15rem; }
     p { margin:6px 0; color:#526487; }
     .subtitle { margin-bottom:22px; }
-    .card, .account a, .logout { background:#fff; border:1px solid #d6e4f7; border-radius:15px; }
-    .card { padding:18px; }
+    .card, .account a, .logout { background:#fff; border:1px solid #cfe0f8; border-radius:16px; box-shadow:0 4px 16px #0d37850c; }
+    .card { padding:clamp(16px, 2.5vw, 24px); }
+    .card:not(.identity) { background:#fffffff0; }
     .identity { display:flex; gap:14px; align-items:center; }
-    .avatar { display:grid; place-items:center; flex:none; width:56px; height:56px; border-radius:14px; background:#ddecff; color:#1844a3; font-weight:800; }
+    .identity > div { min-width:0; overflow-wrap:anywhere; }
+    .identity strong { font-size:1.12rem; }
+    .avatar { display:grid; place-items:center; flex:none; width:56px; height:56px; border-radius:14px; background:linear-gradient(135deg,#e9f4ff,#c5ddfb); color:#1844a3; font-weight:800; }
     .badge { display:inline-block; margin-top:5px; border-radius:8px; padding:4px 8px; background:#edf2fa; font-size:.72rem; }
     dl { margin:0 0 14px; }
     dl div { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid #edf2fa; }

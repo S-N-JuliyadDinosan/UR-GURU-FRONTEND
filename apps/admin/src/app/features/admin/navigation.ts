@@ -18,15 +18,15 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupKey: 'admin.groups.overview',
     fallbackGroup: 'Overview',
     items: [
-      { path: 'dashboard', labelKey: 'admin.nav.dashboard', fallbackLabel: 'Operations Dashboard', roles: ['admin', 'operations', 'academic-reviewer', 'finance-reviewer'] },
-      { path: 'notifications', labelKey: 'admin.nav.notifications', fallbackLabel: 'Notifications', roles: ['admin', 'operations', 'academic-reviewer', 'finance-reviewer'] },
+      { path: 'dashboard', labelKey: 'admin.nav.dashboard', fallbackLabel: 'Operations Dashboard', roles: ['admin', 'hr', 'operations', 'academic-reviewer', 'finance-reviewer'] },
+      { path: 'notifications', labelKey: 'admin.nav.notifications', fallbackLabel: 'Notifications', roles: ['admin', 'hr', 'operations', 'academic-reviewer', 'finance-reviewer'] },
     ],
   },
   {
     groupKey: 'admin.groups.people',
     fallbackGroup: 'People & Verification',
     items: [
-      { path: 'teacher-approvals', labelKey: 'admin.nav.teacherReviews', fallbackLabel: 'Teacher Reviews', roles: ['admin', 'operations'] },
+      { path: 'teacher-approvals', labelKey: 'admin.nav.teacherReviews', fallbackLabel: 'Teacher Reviews', roles: ['admin', 'hr', 'operations'] },
       { path: 'teachers', labelKey: 'admin.nav.teachers', fallbackLabel: 'Teacher Directory', roles: ['admin', 'operations'] },
       { path: 'users', labelKey: 'admin.nav.users', fallbackLabel: 'User Directory', roles: ['admin', 'operations'] },
     ],
@@ -52,7 +52,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     fallbackGroup: 'Oversight & Account',
     items: [
       { path: 'audit-logs', labelKey: 'admin.nav.auditLogs', fallbackLabel: 'Audit Activity', roles: ['admin'] },
-      { path: 'account', labelKey: 'admin.nav.account', fallbackLabel: 'My Staff Account', roles: ['admin', 'operations', 'academic-reviewer', 'finance-reviewer'] },
     ],
   },
   {
@@ -64,6 +63,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { path: 'xact-review', labelKey: 'admin.nav.xactReview', fallbackLabel: 'XACT Review', roles: ['admin', 'academic-reviewer'] },
       { path: 'safety-reports', labelKey: 'admin.nav.safetyReports', fallbackLabel: 'Safety Reports', roles: ['admin', 'operations'] },
       { path: 'support', labelKey: 'admin.nav.support', fallbackLabel: 'Support Cases', roles: ['admin', 'operations'] },
+    ],
+  },
+  {
+    groupKey: 'admin.groups.preferences',
+    fallbackGroup: 'Preferences',
+    items: [
+      { path: 'settings', labelKey: 'admin.nav.settings', fallbackLabel: 'Settings', roles: ['admin', 'hr', 'operations', 'academic-reviewer', 'finance-reviewer'] },
     ],
   },
 ];

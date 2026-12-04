@@ -20,6 +20,8 @@ body {
   min-height: 100%;
   min-height: 100dvh;
   background-color: #f1f8ff;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
   overscroll-behavior-y: none;
 }
 
@@ -27,6 +29,12 @@ ur-root {
   display: block;
   min-height: 100dvh;
   background-color: #f1f8ff;
+}
+
+html:has(ur-student-layout),
+body:has(ur-student-layout) {
+  overflow-x: clip;
+  overscroll-behavior-x: none;
 }
 
 .dev3-wave-background {
@@ -40,6 +48,281 @@ ur-root {
   background-position: top right, bottom center, center, center;
   background-size: 100% clamp(140px, 22vw, 290px), 100% clamp(76px, 12vw, 155px), 100% 100%, 100% 100%;
   background-repeat: no-repeat;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-dashboard) {
+  background-image:
+    url('/assets/dashboard/open-book-sun.svg'),
+    url('/assets/dashboard/upper-right-icons.svg'),
+    url('/assets/dashboard/dashboard-waves.svg'),
+    linear-gradient(135deg, #edf4fc, #daeafa);
+  background-position: right 32px bottom 42px, right 36px top 72px, right bottom, center;
+  background-size: clamp(135px, 15vw, 240px) auto, clamp(110px, 12vw, 156px) auto, 100% 100%, cover;
+  background-attachment: fixed, fixed, fixed, scroll;
+}
+
+@media (max-width: 760px) {
+  ur-student-layout main.dev3-wave-background:has(> ur-student-dashboard) {
+    background-position: right 12px bottom calc(76px + env(safe-area-inset-bottom)), right 14px top 68px, right bottom, center;
+    background-size: 115px auto, 86px auto, 100% 100%, cover;
+  }
+}
+
+ur-student-layout main.dev3-wave-background:has(> :is(ur-student-progress, ur-student-exam-readiness)) {
+  background-color: #eaf4fe;
+  background-image:
+    url('/assets/progress/progress-motifs.svg'),
+    url('/assets/dashboard/dashboard-waves.svg'),
+    radial-gradient(ellipse at top right, #cce3fb, transparent 64%),
+    linear-gradient(135deg, #eef7ff, #e2effc);
+  background-position: right 12px center, right bottom, right top, center;
+  background-size: clamp(64px, 10vw, 148px) auto, 100% 100%, cover, cover;
+  background-attachment: fixed, fixed, fixed, scroll;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-subjects.explore-catalog) {
+  background-color: #e5f1fb;
+  background-image:
+    linear-gradient(#e5f1fb52, #e5f1fb52),
+    url('/assets/explore/explore-background.png'),
+    linear-gradient(135deg, #edf6fd, #dceefb);
+  background-position: center, right top, center;
+  background-size: cover, min(100%, 1320px, calc((100dvh - 68px) * 1.78)) auto, cover;
+  background-attachment: fixed, fixed, scroll;
+}
+
+@media (max-width: 900px) {
+  ur-student-layout main.dev3-wave-background:has(> ur-student-subjects.explore-catalog) {
+    --explore-art-height: clamp(240px, 72vw, 440px);
+    --explore-art-clearance: calc(var(--explore-art-height) * .56);
+    background-position: center, right bottom, center;
+    background-size: cover, auto var(--explore-art-height), cover;
+  }
+}
+
+@media (max-width: 760px) {
+  ur-student-layout main.dev3-wave-background:has(> ur-student-subjects.explore-catalog) {
+    background-position: center, right bottom calc(68px + env(safe-area-inset-bottom)), center;
+  }
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-classes) {
+  --student-page-art: url('/assets/classes/classes-background.png');
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-class-detail) {
+  --student-page-art: url('/assets/classes/class-detail-background.png');
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-class-calendar) {
+  --student-page-art: url('/branding/class-calendar-background.png');
+  --student-page-art-wash: #edf4fc85;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-forum) {
+  --student-page-art: url('/assets/forum/forum-background.png');
+  --student-page-art-wash: #edf4fc2e;
+}
+
+ur-student-layout main.dev3-wave-background:has(> :is(ur-student-materials, ur-student-ai-assistant.study-library-notes)) {
+  --student-page-art: url('/assets/learning-resources/study-library-background.png');
+  --student-page-art-wash: #edf4fc26;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-assignments) {
+  --student-page-art: url('/assets/assignments/assignments-background.png');
+  --student-page-art-wash: #edf4fc59;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-ai-assistant:not(.study-library-notes)) {
+  --student-page-art: url('/assets/ai-assistant/ai-assistant-background.png');
+  --student-page-art-wash: #edf4fc59;
+}
+
+ur-student-layout main.dev3-wave-background:has(> app-extended-services .academic-guidance-view) {
+  --student-page-art: url('/assets/academic-guidance/academic-guidance-background.png');
+  --student-page-art-wash: #edf4fc8c;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-account-settings) {
+  --student-page-art: url('/branding/settings-background.png');
+  --student-page-art-wash: #edf4fc75;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-profile) {
+  --student-page-art: url('/branding/profile-background.png');
+  --student-page-art-wash: #edf4fc4d;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-teachers [data-screen-id='DS-04']) {
+  --student-page-art: url('/assets/dashboard/dashboard-waves.svg');
+  --student-page-art-wash: #edf4fc40;
+  --teacher-art-width: clamp(220px, 28vw, 330px);
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset-block-start: 190px;
+    inset-inline-end: max(clamp(24px, 7vw, 108px), calc((100vw - 1180px - 222px) / 2 + 72px));
+    width: var(--teacher-art-width);
+    height: 122px;
+    background: url('/branding/teacher-discovery-background.png') 80% 18% / 220% auto no-repeat;
+    mask-image: radial-gradient(ellipse at 57% 45%, #000 57%, transparent 78%);
+    opacity: .65;
+    pointer-events: none;
+  }
+
+  @media (max-width: 899px) {
+    &::before {
+      inset-block-start: 212px;
+      inset-inline: 0;
+      width: min(calc(100vw - 32px), 320px);
+      margin-inline: auto;
+    }
+  }
+}
+
+ur-student-layout main.dev3-wave-background:has(> :is(ur-student-payments, ur-student-enrollment.payment-enrollment-step)) {
+  --student-page-art: url('/branding/payments-background.png');
+  --student-page-art-wash: #edf4fc85;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-enrollment:not(.payment-enrollment-step)) {
+  --student-page-art: url('/branding/class-batches-background.png');
+  --student-page-art-wash: #edf4fc99;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-teachers :is([data-screen-id='DS-03'], [data-screen-id='DS-05'])) {
+  --student-page-art: url('/branding/teacher-filter-profile-background.png');
+  --student-page-art-wash: #edf4fca6;
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-support) {
+  --student-page-art: url('/branding/help-and-safety-background.png');
+  --student-page-art-wash: #edf4fc75;
+  outline: 1px solid #d7ae567a;
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+
+ur-student-layout main.dev3-wave-background:has(> :is(ur-student-classes, ur-student-class-detail, ur-student-class-calendar, ur-student-forum, ur-student-materials, ur-student-assignments, ur-student-ai-assistant, ur-account-settings, ur-student-profile, ur-student-payments, ur-student-enrollment, ur-student-support), > app-extended-services .academic-guidance-view, > ur-student-teachers :is([data-screen-id='DS-03'], [data-screen-id='DS-04'], [data-screen-id='DS-05'])) {
+  background-color: #e5effa;
+  background-image:
+    linear-gradient(var(--student-page-art-wash, #edf4fc55), var(--student-page-art-wash, #edf4fc55)),
+    var(--student-page-art),
+    linear-gradient(135deg, #edf4fc, #daeafa);
+  background-attachment: fixed, fixed, scroll;
+  background-position: center, right bottom, center;
+  background-size: cover, auto 100dvh, cover;
+}
+
+@media (max-width: 760px) {
+  ur-student-layout main.dev3-wave-background:has(> :is(ur-student-classes, ur-student-class-detail, ur-student-class-calendar, ur-student-forum, ur-student-materials, ur-student-assignments, ur-student-ai-assistant, ur-account-settings, ur-student-profile, ur-student-payments, ur-student-enrollment, ur-student-support), > app-extended-services .academic-guidance-view, > ur-student-teachers :is([data-screen-id='DS-03'], [data-screen-id='DS-04'], [data-screen-id='DS-05'])) {
+    background-position: center, right bottom calc(68px + env(safe-area-inset-bottom)), center;
+    background-size: cover, auto 65dvh, cover;
+  }
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-support) {
+  background-position: center, right top 68px, center;
+  background-size: cover, auto calc(100dvh - 68px), cover;
+}
+
+@media (max-width: 760px) {
+  ur-student-layout main.dev3-wave-background:has(> ur-student-support) {
+    background-position: center, right top 64px, center;
+    background-size: cover, auto 65dvh, cover;
+  }
+}
+
+@media (min-width: 761px) {
+  ur-student-layout main.dev3-wave-background:has(> ur-student-class-calendar) {
+    background-size: cover, calc(100vw - 222px) 100dvh, cover;
+  }
+}
+
+ur-student-layout main.dev3-wave-background:has(> ur-student-profile) {
+  --profile-art-bottom: clamp(92px, 16dvh, 180px);
+  background-image:
+    linear-gradient(to bottom, var(--student-page-art-wash) calc(100% - var(--profile-art-bottom) - 48px), #e5effa calc(100% - var(--profile-art-bottom))),
+    var(--student-page-art);
+  background-attachment: fixed, fixed;
+  background-position: center, right bottom var(--profile-art-bottom);
+  background-size: cover, auto 108dvh;
+}
+
+@media (min-width: 761px) {
+  ur-student-layout main.dev3-wave-background:has(> ur-student-profile) {
+    --profile-art-height: clamp(220px, 34dvh, 315px);
+    --profile-art-top: clamp(-50px, -5dvh, -24px);
+    --profile-art-bottom: calc(100dvh - var(--profile-art-height) - var(--profile-art-top));
+    background-position: center, right clamp(16px, 5vw, 80px) top var(--profile-art-top);
+    background-size: cover, auto var(--profile-art-height);
+  }
+}
+
+@media (max-width: 760px) {
+  ur-student-layout main.dev3-wave-background:has(> ur-student-profile) {
+    --profile-art-bottom: calc(92px + env(safe-area-inset-bottom));
+    background-size: cover, auto 71dvh;
+  }
+}
+
+ur-account-settings .app-screen[data-screen-id='AC-01'] .app-content {
+  --settings-heading: #0b1b45;
+
+  .a-title {
+    color: var(--settings-heading);
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .a-sub {
+    font-size: 1rem;
+    margin: 0 0 clamp(12px, 3vw, 32px);
+  }
+
+  .a-sec {
+    color: var(--settings-heading);
+    font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+    margin: 16px 0 4px;
+  }
+
+  .option {
+    min-height: 52px;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #cfe0f8;
+    border-radius: 14px;
+    padding: 12px clamp(14px, 2vw, 22px);
+    box-shadow: 0 3px 12px #0d37850c;
+  }
+
+  .option b[style] {
+    font-size: .95rem !important;
+  }
+
+  .option[data-design-target]:hover {
+    background: #f5faff;
+    border-color: #a3c5f6;
+  }
+
+  .option[data-design-target]::before {
+    content: '';
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    margin-inline-end: 4px;
+    background: var(--settings-icon) center / contain no-repeat;
+  }
+
+  [data-design-target='AC-02'] { --settings-icon: url('/branding/settings-icons.svg#language'); }
+  [data-design-target='AC-03'] { --settings-icon: url('/branding/settings-icons.svg#security'); }
+  [data-design-target='PY-06'] { --settings-icon: url('/branding/settings-icons.svg#billing'); }
+  [data-design-target='AC-04'] { --settings-icon: url('/branding/settings-icons.svg#closure'); }
 }
 
 /* Student pages sit inside the shared .dev3-wave-background shell — keep inner page hosts transparent and full-bleed so no wrapper ends early or shows a white seam. */
@@ -70,11 +353,60 @@ ur-student-layout main.dev3-wave-background > router-outlet + * {
   background: transparent;
 }
 
+.dev3-wave-background ur-student-teachers .proto-host .app-screen:is([data-screen-id='DS-03'], [data-screen-id='DS-05']) {
+  background: transparent;
+
+  .app-content {
+    background: transparent;
+  }
+}
+
 .proto-host .app-screen[data-screen-id='DS-04'] .tf :is(.tf-district, .tf-search) {
   display: flex;
   align-items: center;
   width: 100%;
   box-sizing: border-box;
+}
+
+.dev3-wave-background ur-student-teachers .proto-host .app-screen[data-screen-id='DS-04'] {
+  background: transparent;
+
+  &::before {
+    content: none;
+  }
+
+  .app-content {
+    background: transparent;
+    padding: clamp(16px, 3vw, 28px) clamp(16px, 4vw, 48px) 36px;
+  }
+
+  .tf .a-title {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+
+  .tf {
+    @media (min-width: 900px) {
+      :is(.a-title, .a-sub) {
+        max-width: calc(100% - var(--teacher-art-width) - clamp(36px, 7vw, 96px));
+      }
+
+      .a-sub {
+        min-height: 74px;
+      }
+    }
+
+    @media (max-width: 899px) {
+      padding-block-start: 130px;
+    }
+  }
+
+  .tf :is(.a-sub, .tf-district-name, .tf-search input) {
+    font-size: .9rem;
+  }
+
+  .tf :is(.tf-district, .tf-search) {
+    min-height: 44px;
+  }
 }
 
 .proto-host .app-screen[data-screen-id='DS-04'] .tf-search input {
