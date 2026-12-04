@@ -4,14 +4,36 @@
   [aria-label]="'Back' | tutorText"
   [title]="'Back' | tutorText"
 ></a>
-<h1>{{ titles[kind()] | tutorText }}</h1>
+@let drafts = workspace.visibleMaterials().filter(byKind);
+@if (kind() === 'explanation-videos') {
+  <header class="explanation-hero">
+    <div>
+      <h1>{{ titles[kind()] | tutorText }}</h1>
+      <p>{{ 'Organize your concept explanation videos and supporting PDFs.' | tutorText }}</p>
+    </div>
+    <div class="explanation-hero-art" aria-hidden="true"></div>
+  </header>
+  <div class="explanation-overview">
+    <div class="panel explanation-count">
+      <span aria-hidden="true">▶</span>
+      <div>
+        {{ 'Video drafts' | tutorText }} <strong>{{ drafts.length }}</strong>
+      </div>
+    </div>
+    <button type="button" [disabled]="!workspace.subjects.length" (click)="videoTitle.focus()">
+      {{ 'Add a video' | tutorText }}
+    </button>
+  </div>
+} @else {
+  <h1>{{ titles[kind()] | tutorText }}</h1>
+}
 @if (!workspace.subjects.length) {
   <p class="panel">{{ 'Choose your teaching subjects during registration first.' | tutorText }}</p>
 }
 @if (workspace.error()) {
   <p role="alert">{{ workspace.error() | tutorText }}</p>
 }
-<div class="workspace-grid">
+<div class="workspace-grid" [class.explanation-library]="kind() === 'explanation-videos'">
   <form class="panel" ngNativeValidate (ngSubmit)="save(picker)">
     <h2>
       {{
@@ -20,7 +42,8 @@
       }}
     </h2>
     <label
-      >{{ 'Title' | tutorText }}<input name="title" required pattern=".*\S.*" [(ngModel)]="title"
+      >{{ 'Title' | tutorText
+      }}<input #videoTitle name="title" required pattern=".*\S.*" [(ngModel)]="title"
     /></label>
     <label
       >{{ 'Subject' | tutorText
@@ -80,24 +103,30 @@
       <button type="button" (click)="reset(picker)">{{ 'Cancel' | tutorText }}</button>
     }
   </form>
-  <section class="panel">
+  <section class="panel library-drafts">
     <h2>{{ 'My drafts' | tutorText }}</h2>
-    @for (item of workspace.visibleMaterials().filter(byKind); track item) {
-      <article>
-        <strong>{{ item.title }}</strong
-        ><small
-          >{{ item.subject | tutorText }} {{ '· Revision' | tutorText }}
-          {{ item.revision | tutorText }}</small
-        >
-        @if (item.question) {
-          <p>{{ item.question }}</p>
+    @for (item of drafts; track item) {
+      <article [class.explanation-draft]="kind() === 'explanation-videos'">
+        @if (kind() === 'explanation-videos') {
+          <div class="explanation-thumbnail" aria-hidden="true"></div>
         }
-        <small>{{ item.file.name }}</small>
-        <ur-document-preview [assetId]="item.assetId" />
-        @if (item.pdf) {
-          <ur-document-preview [assetId]="item.pdf.assetId" />
-        }
-        <button type="button" (click)="edit(item, picker)">{{ 'Replace file' | tutorText }}</button>
+        <div class="library-draft-details">
+          <strong>{{ item.title }}</strong><small
+            >{{ item.subject | tutorText }} {{ '· Revision' | tutorText }}
+            {{ item.revision | tutorText }}</small
+          >
+          @if (item.question) {
+            <p>{{ item.question }}</p>
+          }
+          <small>{{ item.file.name }}</small>
+          <ur-document-preview [assetId]="item.assetId" />
+          @if (item.pdf) {
+            <ur-document-preview [assetId]="item.pdf.assetId" />
+          }
+          <button type="button" (click)="edit(item, picker)">
+            {{ 'Replace file' | tutorText }}
+          </button>
+        </div>
       </article>
     } @empty {
       <p>{{ 'Saved drafts will appear here during this workspace session.' | tutorText }}</p>

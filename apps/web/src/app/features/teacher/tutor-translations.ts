@@ -1809,6 +1809,20 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
   '🎙 Mic': ['🎙 ஒலிவாங்கி', '🎙 මයික්‍රෆෝනය'],
   '📷 Camera': ['📷 கேமரா', '📷 කැමරාව'],
   'Tutor Portal': ['ஆசிரியர் நுழைவாயில்', 'ගුරු පිවිසුම'],
+  'Organize your concept explanation videos and supporting PDFs.': [
+    'உங்கள் கருத்து விளக்கக் காணொளிகளையும் துணை PDF கோப்புகளையும் ஒழுங்கமைக்கவும்.',
+    'ඔබේ සංකල්ප පැහැදිලි කිරීමේ වීඩියෝ සහ සහායක PDF ගොනු සංවිධානය කරන්න.',
+  ],
+  'Video drafts': ['காணொளி வரைவுகள்', 'වීඩියෝ කෙටුම්පත්'],
+  'Empower Learners, Create Brighter Futures': [
+    'மாணவர்களை வலுப்படுத்துங்கள், ஒளிமயமான எதிர்காலத்தை உருவாக்குங்கள்',
+    'සිසුන් සවිබල ගන්වා දීප්තිමත් අනාගතයක් ගොඩනඟන්න',
+  ],
+  'Teach, guide, and help students unlock their full potential.': [
+    'கற்பித்து, வழிகாட்டி, மாணவர்கள் தங்கள் முழுத் திறனை வெளிப்படுத்த உதவுங்கள்.',
+    'උගන්වා, මඟ පෙන්වා, සිසුන්ට ඔවුන්ගේ සම්පූර්ණ හැකියාව මතු කර ගැනීමට උදව් කරන්න.',
+  ],
+  'View My Classes': ['எனது வகுப்புகளைப் பார்க்கவும்', 'මගේ පන්ති බලන්න'],
   'Tutor Registration': ['ஆசிரியர் பதிவு', 'ගුරු ලියාපදිංචිය'],
   'Let’s get teaching': ['கற்பிக்கத் தொடங்குவோம்', 'ඉගැන්වීම අරඹමු'],
   'Join UR GURU to teach and inspire learners.': [

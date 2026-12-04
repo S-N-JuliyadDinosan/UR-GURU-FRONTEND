@@ -516,8 +516,11 @@ describe('T08 profile/photo UI', () => {
     const harness = await RouterTestingHarness.create('/teacher/dashboard');
     const fixture = { nativeElement: harness.routeNativeElement! };
     expect(account.preview()).toBe(false);
-    expect(fixture.nativeElement.querySelector('#welcome-heading')!.textContent).toContain(
+    expect(fixture.nativeElement.querySelector('.dashboard-tutor-name')!.textContent?.trim()).toBe(
       'Current Tutor',
+    );
+    expect(fixture.nativeElement.querySelector('#welcome-heading')!.textContent?.trim()).toBe(
+      'Empower Learners, Create Brighter Futures',
     );
     expect(
       Array.from(fixture.nativeElement.querySelectorAll('.metric strong'), (s: unknown) =>

@@ -102,24 +102,28 @@
     <ur-teacher-notification-bell />
   </header>
   <h1>{{ 'Tutor Dashboard' | tutorText }}</h1>
-  <p>{{ 'Your personal teaching workspace' | tutorText }}</p>
+  <p class="dashboard-tutor-name">
+    @if (account.profile(); as profile) {
+      {{ profile.displayName }}
+    } @else {
+      {{ 'Your personal teaching workspace' | tutorText }}
+    }
+  </p>
 
   <div class="dashboard-reference">
-  <div class="dashboard-primary">
   <section class="dashboard-hero" aria-labelledby="welcome-heading">
     <div>
-      <strong class="welcome-label">{{ 'Welcome back, tutor' | tutorText }}</strong>
       <h2 id="welcome-heading">
-        {{ greeting() | tutorText }}, {{ account.profile()?.displayName || ('Tutor' | tutorText) }}!
-        👋
+        {{ 'Empower Learners, Create Brighter Futures' | tutorText }}
       </h2>
-      <p>{{ 'Your personal teaching workspace' | tutorText }}</p>
+      <p>{{ 'Teach, guide, and help students unlock their full potential.' | tutorText }}</p>
+      <a class="dashboard-link" routerLink="/teacher/classes">
+        {{ 'View My Classes' | tutorText }} <span aria-hidden="true">→</span>
+      </a>
     </div>
-    <img class="hero-landscape" src="teacher-premium/light-blue-students.png" alt="" width="395" height="394" decoding="async" />
   </section>
 
-
-
+  <div class="dashboard-primary">
   <section class="dashboard-section" aria-labelledby="overview-heading">
     <h2 id="overview-heading">{{ 'Tutor Overview' | tutorText }}</h2>
     <div class="metrics">
@@ -170,9 +174,6 @@
       } @empty {
         <p>{{ 'Set up your A/L subjects and learning resources.' | tutorText }}</p>
       }
-      <a class="dashboard-link" routerLink="/teacher/classes">{{
-        'Manage Subjects & Classes' | tutorText
-      }}</a>
     </section>
     </div>
     <section class="dashboard-card quick-actions-card">

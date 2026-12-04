@@ -554,8 +554,7 @@ it.each([
 it('allows explicit protected preview in memory and closes bytes', async () => {
   const { materials: m } = setup();
   m.access(m.records()![0], 'version-a', 'preview');
-  await settle();
-  expect(m.accessBytes()).not.toBeNull();
+  await vi.waitFor(() => expect(m.accessBytes()).not.toBeNull());
   m.closeAccess();
   expect(m.accessBytes()).toBeNull();
 });
@@ -713,7 +712,8 @@ it('upload permission revocation clears local private bytes', async () => {
 });
 it('expires protected bytes without promising downloaded copy revocation', async () => {
   const { materials: m, port } = setup();
-  const expiresAt = Date.now() + 200;
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  const expiresAt = Date.now() + 60_000;
   port.authorizeAccess.mockReturnValue(
     of({
       ownerId: 'a',
@@ -726,9 +726,10 @@ it('expires protected bytes without promising downloaded copy revocation', async
     }),
   );
   m.access(m.records()![0], 'version-a', 'preview');
-  await settle();
+  await vi.waitFor(() => expect(m.accessBytes()).not.toBeNull());
+  await vi.advanceTimersByTimeAsync(expiresAt - Date.now() - 1);
   expect(m.accessBytes()).not.toBeNull();
-  await new Promise((r) => setTimeout(r, 220));
+  await vi.advanceTimersByTimeAsync(1);
   expect(m.accessBytes()).toBeNull();
   expect(m.message()).toContain('expired');
 });

@@ -43,16 +43,6 @@ export class DashboardPageComponent {
   protected readonly page = inject(ActivatedRoute).snapshot.data['page'];
   protected readonly data = inject(TutorActivity);
   protected readonly assignmentStore = inject(AssignmentStore);
-  protected readonly greeting = computed(() => {
-    const hour = Number(
-      new Intl.DateTimeFormat('en', {
-        timeZone: 'Asia/Colombo',
-        hour: 'numeric',
-        hourCycle: 'h23',
-      }).format(this.account.clock.now()),
-    );
-    return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  });
   protected formatLesson(lesson: ConfirmedLesson): string {
     return new Intl.DateTimeFormat(this.language.current(), {
       dateStyle: 'medium',

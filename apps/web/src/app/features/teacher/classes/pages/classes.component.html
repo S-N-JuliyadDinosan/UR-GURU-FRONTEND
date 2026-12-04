@@ -226,7 +226,9 @@
   <p role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
   <a routerLink="/teacher/classes">{{ 'Back to Subjects' | tutorText }}</a>
 } @else {
-  <h1>{{ 'Subjects & Classes' | tutorText }}</h1>
+  <header class="classes-hero">
+    <h1>{{ 'Subjects & Classes' | tutorText }}</h1>
+  </header>
   <div class="class-overview">
     <a
       class="overview-card subject-card"

@@ -1,0 +1,116 @@
+/* The academic theme is scoped to the Tutor workspace. */
+ur-teacher-layout .tutor-workspace {
+  --teacher-ink: #12234e;
+  --academic-edge: #d5e2f2;
+  --academic-panel: linear-gradient(155deg, #fff, #f4f8ff);
+
+  .content {
+    padding-inline: clamp(12px, 1.7vw, 30px);
+    background:
+      radial-gradient(ellipse at 85% 0, #e5f1ff 0%, transparent 46%),
+      linear-gradient(145deg, #f7faff, #edf4fd) !important;
+    scrollbar-color: #b3c9e5 transparent;
+
+    .teacher-page-scroll { padding-block-start: 16px; }
+    .portal-page-scroll > .notice { margin-bottom: 14px; }
+    :is(.card, .panel, .dashboard-card, .forum-card, .support-card,
+        .subject-card, .class-card, .batch-card, .profile-card, .settings-card) {
+      border-color: var(--academic-edge);
+      background: var(--academic-panel);
+      box-shadow: 0 3px 10px #143c7210;
+    }
+
+    .dashboard-reference .dashboard-hero { --academic-art: url('/teacher-premium/academic-dashboard.jpg'); }
+    ur-teacher-classes > .classes-hero { --academic-art: url('/teacher-premium/academic-classes.jpg'); }
+    ur-tutor-inbox > .inbox-heading { --academic-art: url('/teacher-premium/academic-inbox.jpg'); }
+    ur-teacher-profile .profile-card > header { --academic-art: url('/teacher-premium/academic-profile.jpg'); }
+
+    .dashboard-reference > .dashboard-hero,
+    .portal-page-scroll > router-outlet + ur-teacher-classes > header.classes-hero,
+    .portal-page-scroll > router-outlet + ur-tutor-inbox > header.inbox-heading,
+    ur-teacher-profile .profile-card > header {
+      position: relative;
+      box-sizing: border-box;
+      min-height: 190px;
+      padding: 20px 39% 20px clamp(18px, 3vw, 42px);
+      border: 1px solid #c5dbf6;
+      border-radius: 18px;
+      color: #102751;
+      background:
+        linear-gradient(90deg, #deeffe 15%, #deeffef2 32%, #deeffe00 65%),
+        var(--academic-art) right center / auto 125% no-repeat,
+        #deeffe !important;
+      &::after { content: none; }
+      :is(h1, h2, p) { color: inherit; }
+
+      @media (max-width: 700px) {
+        min-height: 0;
+        padding: 18px 18px 145px;
+        background:
+          linear-gradient(180deg, #deeffe 0%, #deeffe 42%, #deeffe00 78%),
+          var(--academic-art) right bottom / auto 160px no-repeat,
+          #deeffe !important;
+      }
+    }
+
+    .dashboard-reference > .dashboard-hero {
+      grid-area: auto;
+      grid-column: 1 / -1;
+      align-content: center;
+      overflow: hidden;
+      > div { width: 100%; }
+      h2 {
+        max-inline-size: 20ch;
+        margin: 5px 0;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(1.65rem, 3vw, 2.65rem);
+        line-height: 1.06;
+        text-wrap: balance;
+      }
+      p { margin: 0 0 10px; }
+      .dashboard-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        background: #075ada;
+        color: #fff;
+      }
+      .dashboard-link:hover { background: #064aa7; }
+
+      @media (min-width: 701px) {
+        padding-inline-end: 49%;
+        background:
+          linear-gradient(90deg, #deeffe 16%, #deeffee8 33%, #deeffe00 63%),
+          var(--academic-art) right center / auto 140% no-repeat,
+          #deeffe !important;
+      }
+    }
+    .classes-hero h1,
+    .inbox-heading h1 { margin: 0; }
+    .inbox-heading { margin-block-end: 16px; justify-content: flex-start; }
+    .inbox-heading a {
+      padding: 8px 13px;
+      border: 1px solid #abc8ef;
+      border-radius: 12px;
+      background: #f7fbff;
+    }
+    ur-teacher-profile .profile-card > header {
+      border: 0;
+      border-radius: 0;
+      @media (max-width: 700px) {
+        min-height: 160px;
+        padding: 15px;
+        background-size: auto, auto 100%, auto !important;
+      }
+    }
+    ur-tutor-inbox .inbox {
+      overflow: hidden;
+      border-radius: 18px;
+    }
+    ur-tutor-inbox .inbox-channels {
+      background: linear-gradient(180deg, #f9fcff, #ebf4ff);
+    }
+  }
+}

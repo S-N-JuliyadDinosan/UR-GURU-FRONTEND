@@ -13,14 +13,40 @@ header {
   gap: 14px;
 }
 .inbox-heading {
-  margin: 20px 0;
-  color: #f0f6ff;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  min-height: 220px;
+  margin: 16px 0;
+  overflow: hidden;
+  border: 1px solid #c8def4;
+  border-radius: 22px;
+  background: linear-gradient(115deg, #f1f8ff, #dcefff);
+  color: #10234f;
 }
-.eyebrow {
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  font-weight: 750;
-  text-transform: uppercase;
+.inbox-heading-copy {
+  padding: 22px clamp(16px, 3cqi, 35px);
+}
+.notification-art {
+  align-self: stretch;
+  min-height: 190px;
+  background: url('../../../../../../public/teacher-premium/notifications-hero.jpg') center /
+    contain no-repeat;
+}
+.heading-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #3186ed, #124fc9);
+  box-shadow: 0 5px 12px #1c59ba33;
+  color: #fff;
+}
+.heading-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 h1 {
   font-size: clamp(26px, 4cqi, 38px);
@@ -33,7 +59,13 @@ p {
   line-height: 1.65;
 }
 .count-label {
-  color: #edf5ff;
+  color: #1a477d;
+}
+.notification-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 16px;
+  align-items: start;
 }
 .inbox-card {
   min-width: 0;
@@ -45,6 +77,18 @@ p {
   color: #10234f;
   box-sizing: border-box;
   overflow-wrap: anywhere;
+}
+.notification-columns > .inbox-card {
+  margin: 0;
+}
+#notice-preferences-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+}
+#notice-preferences-heading .preferences-icon {
+  color: #145ac4;
 }
 .notice-state {
   border: 1px solid #a7c9f4;
@@ -126,6 +170,8 @@ select:focus-visible {
   outline-offset: 3px;
 }
 .notice-list {
+  display: grid;
+  gap: 10px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -133,13 +179,16 @@ select:focus-visible {
 .notice-list li {
   display: flex;
   gap: 16px;
-  padding: 24px 4px;
-  border-bottom: 1px solid #d8e4f5;
+  padding: 16px;
+  border: 1px solid #d8e7f6;
+  border-radius: 15px;
+  background: #fbfdff;
   min-width: 0;
 }
 .notice-list li.unread {
   border-inline-start: 4px solid #2462de;
   padding-inline-start: 14px;
+  background: linear-gradient(110deg, #f4faff, #e5f1ff);
 }
 .notice-copy {
   flex: 1;
@@ -187,6 +236,14 @@ select:focus-visible {
   background: #e1ecff;
   color: #2159c3;
   font-size: 23px;
+}
+.category-icon[data-category='finance'] {
+  background: #fff1ce;
+  color: #925a00;
+}
+.category-icon:is([data-category='class'], [data-category='assignment']) {
+  background: #d9f3f8;
+  color: #155f83;
 }
 .row-actions {
   display: flex;
@@ -249,6 +306,20 @@ dialog h2 {
 @container (max-width:650px) {
   .notice-filters {
     grid-template-columns: 1fr 1fr;
+  }
+}
+@container (max-width:760px) {
+  .notification-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width:560px) {
+  .inbox-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .notification-art {
+    min-height: 145px;
   }
 }
 @container (max-width:400px) {
