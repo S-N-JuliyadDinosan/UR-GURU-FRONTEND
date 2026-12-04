@@ -31,11 +31,6 @@ interface SubjectItem {
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
   template: `
     <main class="onboarding-page">
-      <svg class="bg-wave" viewBox="0 0 600 260" fill="none" aria-hidden="true">
-        <path d="M180 0H600V220C470 185 350 95 180 0Z" fill="#DDF2FC" opacity="0.75"/>
-        <path d="M320 0H600V165C500 138 415 70 320 0Z" fill="#C2E9FA" opacity="0.55"/>
-      </svg>
-
       <div class="onboarding-container">
         <a class="back-link" routerLink="/student/dashboard">‹ Back</a>
 
@@ -204,29 +199,36 @@ interface SubjectItem {
     </main>
   `,
   styles: [`
-    :host { display: block; min-height: 100vh; }
+    :host { display: block; }
     .onboarding-page {
-      position: relative;
-      min-height: 100vh;
-      background: linear-gradient(180deg, #F5FAFD 0%, #EFF7FC 100%);
-      padding: 28px 20px 56px;
+      --onboarding-art-wash: #f5fafd6b;
+      min-height: calc(100dvh - 68px);
+      background-color: #eff7fc;
+      background-image:
+        linear-gradient(var(--onboarding-art-wash), var(--onboarding-art-wash)),
+        url('/assets/subject-selection/subject-selection-background.png'),
+        linear-gradient(180deg, #f5fafd, #eff7fc);
+      background-repeat: no-repeat;
+      background-attachment: fixed, fixed, scroll;
+      background-position: center, right bottom, center;
+      background-size: cover, auto 100dvh, cover;
+      padding: 28px clamp(20px, 5vw, 80px) 56px;
       box-sizing: border-box;
-      overflow-x: hidden;
-    }
-    .bg-wave {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: min(520px, 80vw);
-      height: auto;
-      pointer-events: none;
-      z-index: 0;
     }
     .onboarding-container {
-      position: relative;
-      z-index: 1;
       max-width: 680px;
       margin: 0 auto;
+    }
+    @media (min-width: 1120px) {
+      .onboarding-container { width: 57%; margin-inline: 0 auto; }
+    }
+    @media (max-width: 760px) {
+      .onboarding-page {
+        --onboarding-art-wash: #f5fafdb8;
+        min-height: calc(100dvh - 64px);
+        background-position: center, right bottom calc(68px + env(safe-area-inset-bottom)), center;
+        background-size: cover, auto 65dvh, cover;
+      }
     }
     .back-link {
       display: inline-block;
@@ -245,6 +247,14 @@ interface SubjectItem {
       line-height: 1.2;
       margin: 0 0 12px;
       letter-spacing: -0.5px;
+    }
+    .page-title::after {
+      content: '';
+      display: block;
+      width: min(220px, 60%);
+      height: 2px;
+      margin-top: 10px;
+      background: linear-gradient(90deg, #c58a28, transparent);
     }
     .page-subtitle {
       font-size: 16px;

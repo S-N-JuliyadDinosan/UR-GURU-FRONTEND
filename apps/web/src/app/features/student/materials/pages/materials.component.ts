@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -7,6 +8,7 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
 
 @Component({
   selector: 'ur-student-materials',
+  host: { '[class.study-library-view]': "view() === 'LM-01'" },
   imports: [RouterLink, TranslocoPipe],
   styleUrl: '../materials.styles.scss',
   template: `
@@ -70,7 +72,7 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
 
                 <div class="sl-resources">
                   @if (filter() === 'All' || filter() === 'Documents') {
-                    <button type="button" class="sl-resource" (click)="view.set('LM-02')">
+                    <button type="button" class="sl-resource" (click)="openResource('LM-02')">
                       <span class="sl-resource-icon pdf" aria-hidden="true">
                         <svg viewBox="0 0 24 24">
                           <path d="M6 2h9l4 4v16H6V2Z" />
@@ -86,7 +88,7 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
                       </span>
                     </button>
 
-                    <button type="button" class="sl-resource" (click)="view.set('LM-02')">
+                    <button type="button" class="sl-resource" (click)="openResource('LM-02', true)">
                       <span class="sl-resource-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24">
                           <rect x="5" y="3" width="14" height="18" rx="2" />
@@ -104,7 +106,7 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
                   }
 
                   @if (filter() === 'All' || filter() === 'Videos') {
-                    <button type="button" class="sl-resource" (click)="view.set('LM-03')">
+                    <button type="button" class="sl-resource" (click)="openResource('LM-03')">
                       <span class="sl-resource-icon recording" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="m7 4 13 8-13 8V4Z" /></svg>
                       </span>
@@ -142,7 +144,7 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
                     </div>
                     <span class="sl-ai-badge">{{ 'materials.aiBadge' | transloco }}</span>
                   </div>
-                  <a class="btn" routerLink="/student/ai-assistant" [queryParams]="{ screen: 'AI-02' }">
+                  <a class="btn" routerLink="/student/ai-assistant" [queryParams]="{ screen: 'AI-02', from: 'study-library' }">
                     {{ 'materials.openAiBtn' | transloco }}
                   </a>
                 </div>
@@ -152,36 +154,40 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
         }
 
         @case ('LM-02') {
-          <div>
-            <h2 style="margin: 0 0 4px; font-size: 24px; font-weight: 820;">
-              {{ 'materials.viewerTitle' | transloco }}
-            </h2>
-            <p style="margin: 0 0 14px; font-size: 13px; color: #536784;">
-              {{ 'materials.viewerSub' | transloco }}
-            </p>
+          <div class="resource-detail">
+            <header class="resource-heading">
+              <h2>{{ (worksheet() ? 'materials.worksheetTitle' : 'materials.slidesTitle') | transloco }}</h2>
+              <p>{{ 'materials.viewerSub' | transloco }}</p>
+            </header>
             <div class="fake-doc">
               <div class="report-tag">{{ 'materials.viewerTag' | transloco }}</div>
               <h3>{{ 'materials.lessonHeading' | transloco }}</h3>
-              <p>1. A quadratic equation has the form <b>ax² + bx + c = 0</b>.</p>
-              <p>2. Identify the coefficients before substituting into the formula.</p>
-              <p>3. Review the worked example from your teacher.</p>
+              @if (worksheet()) {
+                <ol class="worksheet-questions">
+                  <li lang="en">Solve <b>x² − 5x + 6 = 0</b> by factoring.</li>
+                  <li lang="en">Find the discriminant of <b>2x² + 3x − 2 = 0</b>.</li>
+                  <li lang="en">Check your answers by substituting into the original equations.</li>
+                </ol>
+              } @else {
+                <p>1. A quadratic equation has the form <b>ax² + bx + c = 0</b>.</p>
+                <p>2. Identify the coefficients before substituting into the formula.</p>
+                <p>3. Review the worked example from your teacher.</p>
+              }
               <hr style="border: 0; border-top: 1px solid #e1e9f5; margin: 14px 0;" />
               <p style="margin: 0; font-size: 12px; color: #607490;">{{ 'materials.viewerNote' | transloco }}</p>
             </div>
-            <button type="button" class="btn secondary" (click)="view.set('LM-01')">
+            <button type="button" class="btn secondary" (click)="openResource('LM-01')">
               {{ 'materials.backToLibrary' | transloco }}
             </button>
           </div>
         }
 
         @case ('LM-03') {
-          <div>
-            <h2 style="margin: 0 0 4px; font-size: 24px; font-weight: 820;">
-              {{ 'materials.recordingPageTitle' | transloco }}
-            </h2>
-            <p style="margin: 0 0 14px; font-size: 13px; color: #536784;">
-              {{ 'materials.recordingPageSub' | transloco }}
-            </p>
+          <div class="resource-detail">
+            <header class="resource-heading">
+              <h2>{{ 'materials.recordingPageTitle' | transloco }}</h2>
+              <p>{{ 'materials.recordingPageSub' | transloco }}</p>
+            </header>
             <div class="video-placeholder">
               <div>
                 <div style="font-size: 40px; margin-bottom: 6px;">▷</div>
@@ -195,7 +201,7 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
               <span class="warn-badge">{{ 'materials.conditionalBadge' | transloco }}</span>
               <p>{{ 'materials.recordingPolicyNote' | transloco }}</p>
             </div>
-            <button type="button" class="btn secondary" (click)="view.set('LM-01')">
+            <button type="button" class="btn secondary" (click)="openResource('LM-01')">
               {{ 'materials.backToLibrary' | transloco }}
             </button>
           </div>
@@ -206,9 +212,17 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
 })
 export class MaterialsPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly viewportScroller = inject(ViewportScroller);
 
   readonly view = signal<MaterialView>('LM-01');
   readonly filter = signal<MaterialFilter>('All');
+  readonly worksheet = signal(false);
+
+  openResource(view: MaterialView, worksheet = false): void {
+    this.worksheet.set(worksheet);
+    this.view.set(view);
+    this.viewportScroller.scrollToPosition([0, 0]);
+  }
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe((params) => {

@@ -7,6 +7,7 @@ type BatchChoice = 'weekday' | 'weekend';
 
 @Component({
   selector: 'ur-student-enrollment',
+  host: { '[class.payment-enrollment-step]': "step() === 'EN-02' || step() === 'EN-03'" },
   imports: [RouterLink, TranslocoPipe],
   styleUrl: '../enrollment.styles.scss',
   template: `

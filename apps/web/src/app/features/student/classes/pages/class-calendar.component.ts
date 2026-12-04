@@ -132,7 +132,7 @@ type ViewMode = 'upcoming' | 'by-date';
           </div>
 
           <!-- Main calendar card matching prototype classCalendar() -->
-          <section class="card">
+          <section class="card timetable-card">
             @if (currentTab() === 'List') {
               <div style="display: grid; gap: 8px;">
                 @for (session of sessions(); track session.sessionId) {

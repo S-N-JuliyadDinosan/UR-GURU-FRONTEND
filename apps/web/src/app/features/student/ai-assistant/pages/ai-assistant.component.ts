@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { SessionService } from '@ur/core/auth/session.service';
 
 export type AiScreen = 'AI-01' | 'AI-02' | 'AI-03' | 'AI-04';
@@ -20,7 +22,8 @@ interface ChatTurn {
 @Component({
   selector: 'ur-student-ai-assistant',
   standalone: true,
-  imports: [FormsModule],
+  host: { '[class.study-library-notes]': "fromStudyLibrary() && screen() === 'AI-02'" },
+  imports: [FormsModule, RouterLink, TranslocoPipe],
   template: `
     <div class="ai-page">
       <div class="top-row">
@@ -124,6 +127,9 @@ interface ChatTurn {
         }
 
         @case ('AI-02') {
+          @if (fromStudyLibrary()) {
+            <a class="btn secondary" routerLink="/student/materials">{{ 'materials.backToLibrary' | transloco }}</a>
+          }
           <section class="hero-banner">
             <div>
               <h1>Tamil revision notes</h1>
@@ -198,12 +204,11 @@ interface ChatTurn {
         }
 
         @case ('AI-03') {
-          <section class="hero-banner">
+          <section class="hero-banner ask-hero">
             <div>
               <h1>Ask your learning assistant</h1>
               <p>Get curriculum-focused A/L explanations and step-by-step concept guidance.</p>
             </div>
-            <span class="hero-badge" aria-hidden="true">✦ AI</span>
           </section>
 
           <section class="chat-log" role="log" aria-label="Demo AI conversation">
@@ -321,7 +326,7 @@ interface ChatTurn {
   styles: [`
     :host { display: block; }
     .ai-page {
-      max-width: 960px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 28px clamp(16px, 4vw, 36px) 48px;
       display: grid;
@@ -361,6 +366,10 @@ interface ChatTurn {
       border-color: #0d47ff;
       color: #ffffff;
     }
+    .screen-tabs button:focus-visible, .note-tabs button:focus-visible {
+      outline: 2px solid #0d47ff;
+      outline-offset: 2px;
+    }
     .hero-banner {
       display: flex;
       align-items: center;
@@ -379,6 +388,41 @@ interface ChatTurn {
       margin: 0;
       color: #e0f2fe;
       font-size: 0.92rem;
+    }
+    .ask-hero {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-height: 156px;
+      box-sizing: border-box;
+      border-radius: 24px;
+      padding: 22px clamp(18px, 3vw, 34px);
+      background: linear-gradient(115deg, #0a2877 0%, #113daf 60%, #1260da 100%);
+
+      > div {
+        max-width: 68%;
+      }
+
+      h1 {
+        font-size: clamp(1.55rem, 3vw, 2.25rem);
+      }
+
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: -23% -7% -26% auto;
+        width: min(53%, 440px);
+        background: url('/assets/ai-assistant/robot-with-book.png') right center / contain no-repeat;
+        opacity: .78;
+        pointer-events: none;
+      }
+    }
+    @media (max-width: 640px) {
+      .ask-hero {
+        > div { max-width: 88%; }
+        &::before { width: 72%; opacity: .28; }
+      }
     }
     .hero-badge {
       padding: 8px 14px;
@@ -523,7 +567,12 @@ interface ChatTurn {
     }
     .chat-log {
       display: grid;
-      gap: 12px;
+      gap: 14px;
+      padding: clamp(12px, 2.4vw, 24px);
+      border: 1px solid #cbdcf6;
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 8px 20px rgba(27, 84, 162, .08);
     }
     .chat-row {
       display: flex;
@@ -552,7 +601,8 @@ interface ChatTurn {
       color: #3730a3;
     }
     .chat-bubble {
-      max-width: min(78%, 560px);
+      max-width: min(80%, 660px);
+      min-width: 0;
       padding: 12px 14px;
       border-radius: 14px;
       background: #f5f9ff;
@@ -573,6 +623,7 @@ interface ChatTurn {
       margin: 0;
       font-size: 0.9rem;
       line-height: 1.5;
+      overflow-wrap: anywhere;
     }
     .composer-row {
       display: grid;
@@ -687,6 +738,8 @@ export class AiAssistantPageComponent implements OnInit {
   private readonly session = inject(SessionService);
 
   readonly screen = signal<AiScreen>('AI-03');
+  readonly fromStudyLibrary = signal(false);
+  private readonly viewportScroller = inject(ViewportScroller);
   readonly transcriptFilter = signal<TranscriptStatus>('All Lessons');
   readonly noteTabs: StudyNoteTab[] = ['தமிழ்', 'English', 'Key ideas'];
   readonly noteTab = signal<StudyNoteTab>('தமிழ்');
@@ -740,8 +793,12 @@ export class AiAssistantPageComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParamMap.subscribe((params) => {
       const sc = params.get('screen');
+      this.fromStudyLibrary.set(params.get('from') === 'study-library');
       if (sc === 'AI-01' || sc === 'AI-02' || sc === 'AI-03' || sc === 'AI-04') {
         this.screen.set(sc);
+      }
+      if (sc === 'AI-02' && this.fromStudyLibrary()) {
+        this.viewportScroller.scrollToPosition([0, 0]);
       }
     });
   }

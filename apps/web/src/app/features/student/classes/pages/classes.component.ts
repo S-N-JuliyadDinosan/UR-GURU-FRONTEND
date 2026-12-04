@@ -176,10 +176,12 @@ const STATUS_KEYS: Record<EnrollmentStatus, { headingKey: string; descKey: strin
 
           @for (group of visibleGroups(); track group.status) {
             <section class="section-group" [attr.aria-labelledby]="'heading-' + group.status">
-              <div class="a-sec" [id]="'heading-' + group.status">
-                {{ group.headingKey | transloco }}
-                <span>{{ group.descKey | transloco }}</span>
-              </div>
+              <header class="section-group-header">
+                <h3 class="section-group-title" [id]="'heading-' + group.status">
+                  {{ group.headingKey | transloco }}
+                </h3>
+                <p class="section-group-description">{{ group.descKey | transloco }}</p>
+              </header>
 
               <div class="class-grid">
                 @for (item of group.items; track item.classId) {

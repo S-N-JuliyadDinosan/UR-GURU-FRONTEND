@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" fill="none" aria-hidden="true">
+  <!-- Graduation cap -->
+  <g stroke="#5b93df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.45">
+    <path d="M54 32L92 16L130 32L92 48L54 32Z" fill="#d9ecff" fill-opacity="0.35"/>
+    <path d="M68 38V56C68 62 79 67 92 67C105 67 116 62 116 56V38"/>
+    <path d="M126 34V54"/>
+    <circle cx="126" cy="57" r="2.5" fill="#5b93df"/>
+  </g>
+  <!-- Science atom -->
+  <g stroke="#689ee6" stroke-width="1.6" opacity="0.42" transform="translate(115, 64)">
+    <ellipse cx="26" cy="24" rx="22" ry="8.5" transform="rotate(30 26 24)"/>
+    <ellipse cx="26" cy="24" rx="22" ry="8.5" transform="rotate(-30 26 24)"/>
+    <ellipse cx="26" cy="24" rx="22" ry="8.5" transform="rotate(90 26 24)"/>
+    <circle cx="26" cy="24" r="3" fill="#689ee6"/>
+  </g>
+</svg>

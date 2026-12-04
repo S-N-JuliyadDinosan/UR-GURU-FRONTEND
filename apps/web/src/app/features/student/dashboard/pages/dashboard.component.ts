@@ -177,6 +177,8 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
 
     .home {
+      position: relative;
+      isolation: isolate;
       width: 100%;
       min-width: 0;
       margin: 0;
@@ -185,6 +187,13 @@ import { SessionService } from '@ur/core/auth/session.service';
       grid-template-columns: minmax(0, 1fr);
       gap: 16px;
       box-sizing: border-box;
+    }
+
+    .home-main,
+    .home-side,
+    .forum-banner {
+      position: relative;
+      z-index: 1;
     }
 
     .home-main,
@@ -605,8 +614,8 @@ import { SessionService } from '@ur/core/auth/session.service';
 
     .panel p,
     .panel small {
-      color: #526487;
-      font-size: 0.85rem;
+      color: #33476b;
+      font-size: 0.86rem;
       line-height: 1.5;
       overflow-wrap: break-word;
     }
@@ -752,42 +761,15 @@ import { SessionService } from '@ur/core/auth/session.service';
     @media (min-width: 1180px) {
       .home {
         grid-template-columns: minmax(0, 1fr) clamp(268px, 23vw, 336px);
-        align-items: stretch;
-      }
-
-      .home-main {
-        align-content: space-between;
-      }
-
-      .home-bottom .panel {
-        height: 100%;
+        align-items: start;
       }
 
       .home-side {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: repeat(4, minmax(auto, 1fr));
-        align-content: stretch;
-      }
-
-      .home-side .panel {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-      }
-
-      .home-side .panel-action {
-        margin-top: auto;
-        padding-top: 12px;
       }
 
       .forum-banner {
         grid-column: 1 / -1;
-      }
-    }
-
-    @media (min-width: 1400px) {
-      .shortcuts {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
       }
     }
   `],
