@@ -1,9 +1,10 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { roleGuard } from '@ur/core/guards/role.guard';
+import { rootEntryGuard, studentLogoutRouteGuard } from '@ur/core/guards/student-auth-route.guard';
 import { teacherSessionGuard } from './features/teacher/teacher-session.guard';
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'auth/splash' },
+  { path: '', pathMatch: 'full', canActivate: [rootEntryGuard], loadComponent: () => import('./features/auth/splash.component').then((m) => m.SplashComponent) },
   { path: 'auth', loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes) },
   { path: 'dev3-designs', pathMatch: 'full', redirectTo: 'dev3-designs/ST-01' },
   {
@@ -19,6 +20,9 @@ export const routes: Routes = [
   { path: 'student/register', loadComponent: () => import('./features/auth/student-register.component').then((m) => m.StudentRegisterComponent) },
   { path: 'student/verify-email', loadComponent: () => import('./features/auth/verify-email.component').then((m) => m.VerifyEmailComponent) },
   { path: 'student/login', loadComponent: () => import('./features/auth/student-signin.component').then((m) => m.StudentSignInComponent) },
+  { path: 'logout', canActivate: [studentLogoutRouteGuard], loadComponent: () => import('./features/auth/student-signin.component').then(m => m.StudentSignInComponent) },
+  { path: 'signout', canActivate: [studentLogoutRouteGuard], loadComponent: () => import('./features/auth/student-signin.component').then(m => m.StudentSignInComponent) },
+  { path: 'sign-out', canActivate: [studentLogoutRouteGuard], loadComponent: () => import('./features/auth/student-signin.component').then(m => m.StudentSignInComponent) },
   { path: 'teacher/login', redirectTo: () => inject(Router).createUrlTree(['/teacher/portal'], { queryParams: { step: 'sign-in' } }) },
   { path: 'teacher/register', redirectTo: () => inject(Router).createUrlTree(['/teacher/portal'], { queryParams: { step: 'register' } }) },
   {

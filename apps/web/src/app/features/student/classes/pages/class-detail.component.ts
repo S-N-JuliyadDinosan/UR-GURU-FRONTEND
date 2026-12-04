@@ -20,7 +20,7 @@ type ClassDetailState =
   imports: [RouterLink, StatePanelComponent, TranslocoPipe],
   styleUrl: '../classes.styles.scss',
   template: `
-    <div class="classes-page">
+    <div class="classes-page class-detail-page">
       <nav class="nav-actions" aria-label="Class detail navigation">
         <a class="btn secondary medium" routerLink="/student/classes">
           {{ 'classes.backToClasses' | transloco }}
@@ -148,7 +148,7 @@ type ClassDetailState =
                   </svg>
                   <span>{{ next.displayDate }} · {{ next.startTime }} – {{ next.endTime }}</span>
                 </p>
-                <div style="font-size: 13px; color: #536784;">
+                <div class="class-detail-topic">
                   <strong>{{ 'classes.lessonTopic' | transloco }}:</strong> {{ next.topic }}
                 </div>
               } @else {
@@ -172,7 +172,7 @@ type ClassDetailState =
             <!-- Tools Grid matching prototype .ec-tools -->
             <h2 class="ec-tools-heading">{{ 'classes.yourClassTools' | transloco }}</h2>
             <div class="ec-tools">
-              <button type="button" class="ec-tool" routerLink="/student/classes/calendar">
+              <button type="button" class="ec-tool schedule-tool" routerLink="/student/classes/calendar">
                 <span class="ec-tool-icon">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="5" width="18" height="16" rx="2"/>
@@ -186,7 +186,7 @@ type ClassDetailState =
                 <span class="ec-tool-desc">{{ 'classes.toolScheduleDesc' | transloco }}</span>
               </button>
 
-              <button type="button" class="ec-tool" routerLink="/student/materials">
+              <button type="button" class="ec-tool materials-tool" routerLink="/student/materials">
                 <span class="ec-tool-icon">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="5" y="3" width="14" height="18" rx="2"/>
@@ -200,7 +200,7 @@ type ClassDetailState =
                 <span class="ec-tool-desc">{{ 'classes.toolMaterialsDesc' | transloco }}</span>
               </button>
 
-              <button type="button" class="ec-tool" routerLink="/student/materials">
+              <button type="button" class="ec-tool notes-tool" routerLink="/student/materials">
                 <span class="ec-tool-icon">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/>
@@ -213,7 +213,7 @@ type ClassDetailState =
                 <span class="ec-tool-desc">{{ 'classes.toolAiNotesDesc' | transloco }}</span>
               </button>
 
-              <button type="button" class="ec-tool" routerLink="/student/assignments">
+              <button type="button" class="ec-tool assignments-tool" routerLink="/student/assignments">
                 <span class="ec-tool-icon">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>
@@ -228,9 +228,9 @@ type ClassDetailState =
             </div>
 
             <!-- Two detail cards: Class & Teacher and Access & Enrollment Specs -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 10px;">
+            <div class="class-detail-spec-grid">
               <section class="card">
-                <h3 style="margin: 0 0 12px; font-size: 16px; font-weight: 700; color: #07173f;">
+                <h3>
                   {{ 'classes.classAndTeacher' | transloco }}
                 </h3>
                 <div class="detail-specs">
@@ -266,7 +266,7 @@ type ClassDetailState =
               </section>
 
               <section class="card">
-                <h3 style="margin: 0 0 12px; font-size: 16px; font-weight: 700; color: #07173f;">
+                <h3>
                   {{ 'classes.accessAndNext' | transloco }}
                 </h3>
                 <div class="detail-specs">

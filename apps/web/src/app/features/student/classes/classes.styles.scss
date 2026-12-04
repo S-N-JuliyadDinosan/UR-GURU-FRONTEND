@@ -300,6 +300,31 @@
   gap: 14px;
 }
 
+.section-group-header {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin: 14px 0 10px;
+}
+
+.section-group-header .section-group-title {
+  margin: 0;
+  color: #07173f;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.section-group-description {
+  margin: 0;
+  background: #f1f7ff;
+  color: #263c61;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .class-card {
   display: flex;
   flex-direction: column;
@@ -694,7 +719,132 @@
   }
 }
 
+.class-detail-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  gap: 10px;
+  padding-inline: clamp(16px, 2vw, 32px);
+
+  .nav-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .btn {
+      width: 100%;
+      min-height: 36px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+  }
+
+  .ec-grade-card {
+    min-height: 0;
+    padding-block: 9px;
+  }
+
+  .ec-grade-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .ec-upcoming {
+    padding-block: 10px;
+  }
+
+  .class-detail-topic {
+    color: #415777;
+    font-size: 13px;
+  }
+
+  .ec-tools {
+    gap: 10px;
+  }
+
+  .ec-tool {
+    display: grid;
+    grid-template-columns: 37px minmax(0, 1fr);
+    align-content: center;
+    gap: 3px 10px;
+    min-height: 82px;
+    padding: 10px 96px 10px 12px;
+    background: linear-gradient(140deg, #fff 60%, #edf7ff);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-end: 17px;
+      width: 74px;
+      aspect-ratio: 1;
+      background: url('/assets/classes/class-detail-tools.png') var(--class-tool-art-position) / 200% 200% no-repeat;
+      pointer-events: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #0d64ee;
+      outline-offset: 2px;
+    }
+
+    .ec-tool-icon {
+      grid-row: 1 / span 2;
+      align-self: center;
+      margin: 0;
+    }
+
+    strong,
+    .ec-tool-desc {
+      grid-column: 2;
+      margin: 0;
+    }
+
+    .ec-tool-arrow {
+      z-index: 1;
+      top: 10px;
+      right: 9px;
+    }
+  }
+
+  .schedule-tool { --class-tool-art-position: left top; }
+  .materials-tool { --class-tool-art-position: right top; }
+  .notes-tool { --class-tool-art-position: left bottom; }
+  .assignments-tool { --class-tool-art-position: right bottom; }
+}
+
+.class-detail-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+  margin-top: 4px;
+
+  > .card {
+    min-width: 0;
+
+    > h3 {
+      margin: 0 0 10px;
+      color: #07173f;
+      font-size: 16px;
+      font-weight: 800;
+    }
+  }
+
+  .value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 640px) {
+  .class-detail-page .ec-tools {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* CL-03 Class Calendar */
+.card.timetable-card {
+  background: #ffffffed;
+}
+
 .calendar-tabs {
   display: flex;
   gap: 7px;

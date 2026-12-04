@@ -1,15 +1,28 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { catchError, EMPTY } from 'rxjs';
 import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
+import {
+  NotificationsPanelCloseReason,
+  StudentNotificationsPanelComponent,
+} from './notifications/student-notifications-panel.component';
+import { StudentNotificationsService } from './notifications/student-notifications.service';
 import { StudentSidebarComponent } from './student-sidebar.component';
 
 @Component({
   selector: 'ur-student-layout',
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe, StudentSidebarComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    TranslocoPipe,
+    StudentSidebarComponent,
+    StudentNotificationsPanelComponent,
+  ],
   template: `
     <div class="student-shell">
       <ur-student-sidebar
@@ -42,12 +55,34 @@ import { StudentSidebarComponent } from './student-sidebar.component';
           </div>
 
           <div class="header-actions">
-            <a routerLink="/student/notifications" class="icon-action" [attr.aria-label]="'notifications' | transloco">
-              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
-                   stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 17h14c-2-2-2-4-2-7a5 5 0 0 0-10 0c0 3 0 5-2 7Zm5 3h4"/>
-              </svg>
-            </a>
+            <div class="notifications-menu-wrap" (click)="$event.stopPropagation()">
+              <button
+                #bellTrigger
+                type="button"
+                class="icon-action bell-trigger"
+                [class.active]="notificationsOpen()"
+                [attr.aria-label]="'notifications.title' | transloco"
+                aria-haspopup="dialog"
+                [attr.aria-expanded]="notificationsOpen()"
+                aria-controls="student-notifications-panel"
+                (click)="toggleNotifications($event)"
+              >
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 17h14c-2-2-2-4-2-7a5 5 0 0 0-10 0c0 3 0 5-2 7Zm5 3h4"/>
+                </svg>
+                @if (notificationsService.unreadCount() > 0) {
+                  <span class="bell-unread-badge" aria-hidden="true"></span>
+                }
+              </button>
+
+              @if (notificationsOpen()) {
+                <ur-student-notifications-panel
+                  id="student-notifications-panel"
+                  (closePanel)="closeNotifications($event)"
+                />
+              }
+            </div>
 
             <div class="profile-menu-wrap">
               <button
@@ -139,6 +174,7 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       display:flex;
       min-height:100dvh;
       background-color:#f1f8ff;
+      overflow-x:clip;
     }
     ur-student-sidebar {
       background-color:#081638;
@@ -151,26 +187,41 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       min-height:100dvh;
       background-color:#f1f8ff;
     }
-    .student-header { display:flex; align-items:center; justify-content:space-between; min-height:68px;
-      padding:0 24px; border-bottom:1px solid #d6e4f8; background:#fff; gap:12px; }
+    .student-header {
+      --header-surface: #172e59;
+      --header-surface-hover: #214074;
+      --header-border: #57739e;
+      --header-text: #f8fbff;
+      --header-muted: #c7d8f2;
+      display:flex; align-items:center; justify-content:space-between; min-height:68px;
+      padding:0 24px; border-bottom:1px solid #243c69; background:var(--dev3-ink, #0b1b45);
+      color:var(--header-text); gap:12px;
+    }
     .header-left, .header-actions { display:flex; align-items:center; gap:12px; }
     .header-left { flex:1; min-width:0; }
     .header-actions { margin-inline-start:auto; flex-shrink:0; }
     .student-header a { color:inherit; text-decoration:none; }
-    .icon-action { display:grid; place-items:center; min-width:42px; min-height:42px; border-radius:11px;
-      border:1px solid #e2ecf9; background:#f8fbff; color:#0e1d44; }
+    .notifications-menu-wrap { position:relative; }
+    .icon-action { position:relative; display:grid; place-items:center; min-width:42px; min-height:42px; border-radius:11px;
+      border:1px solid var(--header-border); background:var(--header-surface); color:var(--header-text);
+      padding:0; cursor:pointer; font:inherit; }
+    .bell-unread-badge { position:absolute; top:9px; right:9px; width:8px; height:8px; border-radius:50%;
+      background:#80baff; box-shadow:0 0 0 2px var(--header-surface); pointer-events:none; }
     .desktop-search { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 14px;
-      width:min(100%, 360px); border:1px solid #d6e4f8; border-radius:12px; background:#f5f9ff; color:#465b83; }
-    .desktop-search input { border:0; outline:0; width:100%; background:transparent; font:inherit;
-      font-size:.86rem; color:#0e1d44; }
+      width:min(100%, 360px); border:1px solid var(--header-border); border-radius:12px;
+      background:var(--header-surface); color:var(--header-muted); }
+    .desktop-search input { border:0; outline:0; width:100%; min-width:0; background:transparent; font:inherit;
+      font-size:.9rem; color:var(--header-text); color-scheme:dark; }
+    .desktop-search input::placeholder { color:var(--header-muted); opacity:1; }
     .profile-menu-wrap { position:relative; }
     .profile-trigger { display:flex; align-items:center; gap:9px; padding:4px 10px 4px 5px;
-      border:1px solid #d6e4f8; border-radius:13px; background:#f8fbff; cursor:pointer; font:inherit; color:inherit; }
+      border:1px solid var(--header-border); border-radius:13px; background:var(--header-surface);
+      color:var(--header-text); cursor:pointer; font:inherit; }
     .avatar { display:grid; place-items:center; width:36px; height:36px; background:#c4dcff;
       border-radius:10px; color:#302a85; font-weight:800; font-size:.85rem; flex-shrink:0; }
     .profile-meta { display:grid; text-align:left; line-height:1.2; }
-    .profile-meta strong { font-size:.8rem; color:#0e1d44; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .profile-meta small { font-size:.7rem; color:#526487; }
+    .profile-meta strong { font-size:.875rem; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .profile-meta small { font-size:.75rem; color:var(--header-muted); }
     .profile-dropdown { position:absolute; right:0; top:calc(100% + 6px); min-width:176px; padding:6px;
       background:#fff; border:1px solid #d6e4f8; border-radius:14px; box-shadow:0 14px 36px rgba(9,30,80,.14);
       display:grid; gap:2px; z-index:45; }
@@ -179,8 +230,18 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       font:inherit; font-size:.86rem; font-weight:600; text-align:left; cursor:pointer; text-decoration:none; box-sizing:border-box; }
     .profile-dropdown a:hover, .profile-dropdown button:hover { background:#eef5ff; }
     .profile-dropdown .danger-item { color:#b91c1c; }
-    .mobile-menu-toggle { display:none; place-items:center; width:44px; height:44px; border:1px solid #d6e4f8;
-      border-radius:10px; background:#f5f9ff; color:#0e1d44; font-size:1.1rem; cursor:pointer; }
+    .mobile-menu-toggle { display:none; place-items:center; width:44px; height:44px;
+      border:1px solid var(--header-border); border-radius:10px; background:var(--header-surface);
+      color:var(--header-text); font-size:1.1rem; cursor:pointer; }
+    .icon-action:hover, .icon-action.active, .profile-trigger:hover, .profile-trigger[aria-expanded="true"],
+    .mobile-menu-toggle:hover, .mobile-menu-toggle[aria-expanded="true"] {
+      background:var(--header-surface-hover);
+    }
+    .desktop-search:focus-within, .icon-action:focus-visible, .profile-trigger:focus-visible,
+    .mobile-menu-toggle:focus-visible {
+      outline:2px solid #a4ccff;
+      outline-offset:2px;
+    }
     main {
       display:flow-root;
       flex:1;
@@ -220,10 +281,14 @@ import { StudentSidebarComponent } from './student-sidebar.component';
 })
 export class LayoutComponent implements OnInit {
   readonly session = inject(SessionService);
+  readonly notificationsService = inject(StudentNotificationsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  @ViewChild('bellTrigger') private readonly bellTrigger?: ElementRef<HTMLButtonElement>;
+
   readonly mobileMenuOpen = signal(false);
+  readonly notificationsOpen = signal(false);
   readonly profileMenuOpen = signal(false);
   readonly logoutConfirmOpen = signal(false);
   searchQuery = '';
@@ -245,6 +310,9 @@ export class LayoutComponent implements OnInit {
 
   @HostListener('document:click')
   onDocumentClick(): void {
+    if (this.notificationsOpen()) {
+      this.notificationsOpen.set(false);
+    }
     if (this.profileMenuOpen()) {
       this.profileMenuOpen.set(false);
     }
@@ -252,8 +320,13 @@ export class LayoutComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
+    const wasNotificationsOpen = this.notificationsOpen();
+    this.notificationsOpen.set(false);
     this.profileMenuOpen.set(false);
     this.logoutConfirmOpen.set(false);
+    if (wasNotificationsOpen) {
+      this.focusBellTrigger();
+    }
   }
 
   initials(): string {
@@ -272,9 +345,32 @@ export class LayoutComponent implements OnInit {
     });
   }
 
+  toggleNotifications(event: MouseEvent): void {
+    event.stopPropagation();
+    this.profileMenuOpen.set(false);
+    const nextOpen = !this.notificationsOpen();
+    this.notificationsOpen.set(nextOpen);
+    if (!nextOpen) {
+      this.focusBellTrigger();
+    }
+  }
+
+  closeNotifications(reason: NotificationsPanelCloseReason = 'button'): void {
+    if (!this.notificationsOpen()) return;
+    this.notificationsOpen.set(false);
+    if (reason === 'button' || reason === 'escape') {
+      this.focusBellTrigger();
+    }
+  }
+
   toggleProfileMenu(event: MouseEvent): void {
     event.stopPropagation();
+    this.notificationsOpen.set(false);
     this.profileMenuOpen.update((v) => !v);
+  }
+
+  private focusBellTrigger(): void {
+    this.bellTrigger?.nativeElement.focus({ preventScroll: true });
   }
 
   openLogoutConfirm(): void {
@@ -285,10 +381,10 @@ export class LayoutComponent implements OnInit {
   confirmLogout(): void {
     this.logoutConfirmOpen.set(false);
     this.auth.logout().subscribe({
-      next: () => void this.router.navigate(['/student/login']),
+      next: () => void this.router.navigate(['/student/login'], { replaceUrl: true }),
       error: () => {
         this.session.clear();
-        void this.router.navigate(['/student/login']);
+        void this.router.navigate(['/student/login'], { replaceUrl: true });
       },
     });
   }
