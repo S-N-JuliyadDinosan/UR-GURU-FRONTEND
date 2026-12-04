@@ -1,25 +1,10 @@
-import { teacherQualityTranslations } from './teacher-quality-translations';
-import { usabilityTranslations } from './workspace-usability-translations';
-import { supportTranslations } from './teacher-support-translations';
 // English keys keep UI copy reviewable; user-entered content is not translated.
 import { materialTranslations } from './learning-material-translations';
-import { communityTranslations } from './community-translations';
-import { financeTranslations } from './teacher-finance-translations';
-import { notificationTranslations } from './teacher-notification-translations';
 import { questionBankTranslations } from './xact-question-bank-translations';
 import { paperTranslations } from './xact-paper-translations';
-import { xactAssignmentTranslations } from './xact-assignment-translations';
 export const tutorTranslations: Record<string, readonly [string, string]> = {
-  ...teacherQualityTranslations,
-  ...usabilityTranslations,
-  ...supportTranslations,
-  ...communityTranslations,
-  ...financeTranslations,
-  ...notificationTranslations,
-  'Your teaching journey starts here.': ['உங்கள் கற்பித்தல் பயணம் இங்கே தொடங்குகிறது.', 'ඔබේ ඉගැන්වීමේ ගමන මෙතැනින් ඇරඹේ.'],
   ...questionBankTranslations,
   ...paperTranslations,
-  ...xactAssignmentTranslations,
   'Teach. Inspire.': ['கற்பியுங்கள். ஊக்குவியுங்கள்.', 'උගන්වන්න. දිරිගන්වන්න.'],
   'Shape the future.': ['எதிர்காலத்தை உருவாக்குங்கள்.', 'අනාගතය හැඩගස්වන්න.'],
   ...materialTranslations,

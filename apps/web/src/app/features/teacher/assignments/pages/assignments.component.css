@@ -211,10 +211,3 @@ p {
     grid-template-columns: 1fr;
   }
 }
-
-.assignment-create-layout {width:100%;max-width:820px;margin-inline:auto;box-sizing:border-box;}
-.assignment-create-layout .fields {width:100%;max-width:none;box-sizing:border-box;margin-inline:auto;}
-.assignment-create-layout h1 {font-size:clamp(26px,3vw,36px);color:#102b55;margin:18px 0 24px;}
-.assignment-create-layout > .panel {margin-bottom:18px;}
-.assignment-create-layout .fields > label {min-width:0;}
-.assignment-create-layout :is(input,select,textarea) {box-sizing:border-box;}

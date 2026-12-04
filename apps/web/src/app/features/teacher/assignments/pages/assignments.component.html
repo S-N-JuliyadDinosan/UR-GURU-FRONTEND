@@ -5,12 +5,11 @@
   <h1>{{ 'Assignments' | tutorText }}</h1>
   <p>{{ 'Live assignment data is currently unavailable.' | tutorText }}</p>
 } @else if (page() === 'create') {
-  <div class="assignment-create-layout">
   <a
     class="tutor-back-icon"
     routerLink="/teacher/assignments"
-    [aria-label]="'Back' | tutorText"
-    [title]="'Back' | tutorText"
+    [aria-label]="'Back to Assignments' | tutorText"
+    [title]="'Back to Assignments' | tutorText"
   ></a>
   <h1>{{ 'Create Assignment' | tutorText }}</h1>
   @if (!subjects().length) {
@@ -62,13 +61,12 @@
       >
     </div>
   </form>
-  </div>
 } @else if (page() === 'review') {
   <a
     class="tutor-back-icon"
     routerLink="/teacher/assignments"
-    [aria-label]="'Back' | tutorText"
-    [title]="'Back' | tutorText"
+    [aria-label]="'Back to Assignments' | tutorText"
+    [title]="'Back to Assignments' | tutorText"
   ></a>
   <h1>{{ 'Review Submissions' | tutorText }}</h1>
   @if (selected(); as assessment) {
@@ -177,15 +175,11 @@
     <p>{{ 'Assignment unavailable in this browser.' | tutorText }}</p>
   }
 } @else {
-  <header class="assignments-hero">
-    <div class="assignments-hero-copy">
-      <h1>{{ 'Assignments' | tutorText }}</h1>
-      <a class="primary" routerLink="/teacher/assignments" [queryParams]="{ step: 'create' }">{{
-        '+ Create Assignment' | tutorText
-      }}</a>
-    </div>
-    <img class="assignments-hero-art" src="teacher-premium/light-blue-paper-builder.png"
-      alt="" width="396" height="395" decoding="async" />
+  <header>
+    <h1>{{ 'Assignments' | tutorText }}</h1>
+    <a class="primary" routerLink="/teacher/assignments" [queryParams]="{ step: 'create' }">{{
+      '+ Create Assignment' | tutorText
+    }}</a>
   </header>
   <section class="panel">
     <p>{{ 'Your assignment drafts saved in this browser.' | tutorText }}</p>
@@ -193,12 +187,12 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">{{ 'Assignment' | tutorText }}</th>
-            <th scope="col">{{ 'Subject' | tutorText }}</th>
-            <th scope="col">{{ 'Due Date' | tutorText }}</th>
-            <th scope="col">{{ 'Submissions' | tutorText }}</th>
-            <th scope="col">{{ 'Status' | tutorText }}</th>
-            <th scope="col">{{ 'Action' | tutorText }}</th>
+            <th>{{ 'Assignment' | tutorText }}</th>
+            <th>{{ 'Subject' | tutorText }}</th>
+            <th>{{ 'Due Date' | tutorText }}</th>
+            <th>{{ 'Submissions' | tutorText }}</th>
+            <th>{{ 'Status' | tutorText }}</th>
+            <th>{{ 'Action' | tutorText }}</th>
           </tr>
         </thead>
         <tbody>
@@ -229,7 +223,4 @@
       </table>
     </div>
   </section>
-}
-@if (page() !== 'create') {
-  <ur-teacher-xact-assignments />
 }

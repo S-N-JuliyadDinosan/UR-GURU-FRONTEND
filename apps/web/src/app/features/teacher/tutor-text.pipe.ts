@@ -1,18 +1,17 @@
-import { teacherUiText } from './teacher-ui-text';
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 import { tutorTranslations } from './tutor-translations';
 @Pipe({ name: 'tutorText', pure: false })
 export class TutorTextPipe implements PipeTransform {
   private readonly language = inject(LanguagePreference);
-  transform(value: unknown, parameters: Readonly<Record<string, string | number>> = {}): string {
+  transform(value: unknown): string {
     if (value === null || value === undefined) return '';
     const text = String(value),
       lang = this.language.current();
-    if (lang === 'en') return teacherUiText(text, lang, parameters);
+    if (lang === 'en') return text;
     const index = lang === 'ta' ? 0 : 1;
     const direct = tutorTranslations[text.trim()]?.[index];
-    if (direct) return teacherUiText(text, lang, parameters);
+    if (direct) return direct;
     const gradeSubject = text.match(
       /^(Grade (?:12|13)) (Biology|Physics|Chemistry|Combined Mathematics)$/,
     );

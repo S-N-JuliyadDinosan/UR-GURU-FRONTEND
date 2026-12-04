@@ -1,3 +1,0 @@
-# Expanded light blue Tutor banners
-Generated using the built-in image_gen tool.
-Prompt: Ten independent wide 3:1 education banners in a two-column, five-row atlas. Pale sky-blue waves and blank left area for real page titles, large polished education illustrations on the right. No labels, borders, inset tiles, purple or dark backgrounds. Reading order: students with teacher, attendance calendar, verification identity shield, classes laptop and cap, batches group and calendar, demo monitor and clapper, live lesson and headset, resources book and lightbulb, earnings wallet and bars, paper builder clipboard and pencil.

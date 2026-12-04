@@ -736,7 +736,6 @@
     "notConfigured": "Login integration is not configured."
   },
   "tutor": {
-    "Community Forum": "Community Forum",
     "Attendance": "Attendance",
     "Tutor Workspace": "Tutor Workspace",
     "Language": "Language",
@@ -774,7 +773,5 @@
     "Confirm New Password": "Confirm New Password",
     "Update Password": "Update Password",
     "Preferences saved for this session": "Preferences saved for this session"
-  },
-  "tutorRole": "Tutor",
-  "continueTutor": "Continue as Tutor"
+  }
 }

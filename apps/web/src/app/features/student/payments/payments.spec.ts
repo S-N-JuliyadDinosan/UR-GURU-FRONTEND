@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -14,11 +13,6 @@ import {
 } from '@ur/integrations/payhere/payhere-checkout';
 import { afterEach, describe, expect, it } from 'vitest';
 import english from '../../../../../public/i18n/en.json';
-import {
-  TeacherEarningsApiService,
-  TeacherEarningsSummaryResponse,
-  TeacherPayoutsPage,
-} from '../../teacher/earnings/services/teacher-earnings-api.service';
 import { EarningsPageComponent } from '../../teacher/earnings/pages/earnings.component';
 import { PaymentsPageComponent } from './pages/payments.component';
 
@@ -39,10 +33,7 @@ describe('Student Payments, PayHere Sandbox Checkout, and Live Teacher Earnings'
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        {
-          provide: PAYHERE_FORM_SUBMITTER,
-          useValue: (s: PayHereHostedFormSubmission) => submissions.push(s),
-        },
+        { provide: PAYHERE_FORM_SUBMITTER, useValue: (s: PayHereHostedFormSubmission) => submissions.push(s) },
       ],
     });
     const service = TestBed.inject(PayHereCheckoutService);
@@ -88,12 +79,9 @@ describe('Student Payments, PayHere Sandbox Checkout, and Live Teacher Earnings'
         { provide: APP_SETTINGS, useValue: { apiBaseUrl: '/api/v1' } },
         {
           provide: SessionService,
-          useValue: { previewRole: () => null, current: signal({ role: 'student' }) },
+          useValue: { previewRole: () => null, current: () => ({ role: 'student' }) },
         },
-        {
-          provide: PAYHERE_FORM_SUBMITTER,
-          useValue: (s: PayHereHostedFormSubmission) => submissions.push(s),
-        },
+        { provide: PAYHERE_FORM_SUBMITTER, useValue: (s: PayHereHostedFormSubmission) => submissions.push(s) },
       ],
     });
 
@@ -215,7 +203,7 @@ describe('Student Payments, PayHere Sandbox Checkout, and Live Teacher Earnings'
     expect(statusText).not.toContain('Verified Paid & Enrolled');
   });
 
-  it('loads backend earnings and manual payouts without inventing amounts when OD-03 is unconfigured', () => {
+  it('loads live teacher earnings & manual payouts and shows Pending Policy when OD-03 is unconfigured', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -224,36 +212,21 @@ describe('Student Payments, PayHere Sandbox Checkout, and Live Teacher Earnings'
         { provide: APP_SETTINGS, useValue: { apiBaseUrl: '/api/v1' } },
         {
           provide: SessionService,
-          useValue: {
-            previewRole: () => null, // SessionService.current is a signal: repeated reads must retain object identity.
-            current: signal({
-              role: 'teacher',
-              accessToken: 'synthetic-test-token',
-              identity: { id: 'tp-1', email: 'tutor@example.test' },
-            }),
-          },
+          useValue: { previewRole: () => null, current: () => ({ role: 'teacher' }) },
         },
       ],
     });
 
     const http = TestBed.inject(HttpTestingController);
-    const api = TestBed.inject(TeacherEarningsApiService);
-    let summary: TeacherEarningsSummaryResponse | undefined;
-    let payouts: TeacherPayoutsPage | undefined;
-    api.getMyEarnings().subscribe((value) => {
-      summary = value;
-    });
-    api.listMyPayouts().subscribe((value) => {
-      payouts = value;
-    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/teacher/earnings', EarningsPageComponent);
 
     http.expectOne('/api/v1/teacher/me/earnings').flush({
       teacherProfileId: 'tp-1',
       currencyCode: 'LKR',
       commissionPolicyConfigured: false,
       configuredCommissionPercentage: null,
-      policyStatusNote:
-        'Commission, tax, and payout reserve rules are pending stakeholder approval (OD-03 / OD-04).',
+      policyStatusNote: 'Commission, tax, and payout reserve rules are pending stakeholder approval (OD-03 / OD-04).',
       activePaidEnrollmentsCount: 3,
       verifiedTuitionGmv: 12000,
       recordedGrossEarnings: null,
@@ -267,62 +240,29 @@ describe('Student Payments, PayHere Sandbox Checkout, and Live Teacher Earnings'
       recentEarnings: [],
     });
 
-    http
-      .expectOne((req) => req.url === '/api/v1/teacher/me/payouts')
-      .flush({
-        items: [
-          {
-            payoutId: 'po-1',
-            amount: 2500,
-            currencyCode: 'LKR',
-            status: 'InstructionRecorded',
-            bankReference: 'BOC-009',
-            reason: 'Manual settlement',
-            createdAtUtc: '2026-12-01T10:00:00Z',
-            processedAtUtc: null,
-          },
-        ],
-        page: 1,
-        pageSize: 20,
-        totalCount: 1,
-        totalPages: 1,
-      });
-
-    expect(summary?.verifiedTuitionGmv).toBe(12000);
-    expect(summary?.commissionPolicyConfigured).toBe(false);
-    expect(summary?.policyStatusNote).toContain('OD-03 / OD-04');
-    expect(summary?.recordedGrossEarnings).toBeNull();
-    expect(summary?.accruedNetEarnings).toBeNull();
-    expect(summary?.availableForPayoutInstruction).toBeNull();
-    expect(payouts?.items[0].bankReference).toBe('BOC-009');
-    expect(payouts?.items[0].status).toBe('InstructionRecorded');
-    expect(payouts?.items[0].amount).toBe(2500);
-  });
-
-  it('keeps the current earnings route unavailable without an approved finance adapter', async () => {
-    const current = signal({
-      role: 'teacher',
-      accessToken: 'synthetic-test-token',
-      identity: { id: 'tp-1', email: 'tutor@example.test' },
-    });
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([{ path: 'teacher/earnings', component: EarningsPageComponent }]),
-        { provide: APP_SETTINGS, useValue: { apiBaseUrl: '/api/v1' } },
-        { provide: SessionService, useValue: { previewRole: () => null, current } },
+    http.expectOne(req => req.url === '/api/v1/teacher/me/payouts').flush({
+      items: [
+        {
+          payoutId: 'po-1',
+          amount: 2500,
+          currencyCode: 'LKR',
+          status: 'InstructionRecorded',
+          bankReference: 'BOC-009',
+          reason: 'Manual settlement',
+          createdAtUtc: '2026-12-01T10:00:00Z',
+          processedAtUtc: null,
+        },
       ],
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+      totalPages: 1,
     });
-    // A new object on every read continuously retriggers finance ownership effects.
-    expect(current()).toBe(current());
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/teacher/earnings', EarningsPageComponent);
+
     harness.detectChanges();
     const content = harness.routeNativeElement?.textContent ?? '';
-    expect(content).toContain('Financial integration is unavailable');
-    expect(content).not.toContain('12,000.00');
-    expect(content).not.toContain('BOC-009');
-    TestBed.inject(HttpTestingController).expectNone(() => true);
+    expect(content).toContain('12,000.00');
+    expect(content).toContain('Pending Policy');
+    expect(content).toContain('BOC-009');
   });
 });
