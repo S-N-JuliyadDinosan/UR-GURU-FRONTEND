@@ -69,20 +69,21 @@ import { ProtoScreenRendererComponent } from '../../shared/proto-screen-renderer
     }
     .screen-tabs {
       display: flex;
-      gap: 6px;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
       max-width: 100%;
     }
     .screen-tabs button {
-      padding: 6px 12px;
+      padding: 8px 12px;
       border: 1px solid #cbd5e1;
       background: #f8fafc;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: .8rem;
       font-weight: 600;
       color: #475569;
       cursor: pointer;
-      white-space: nowrap;
+      max-inline-size: 100%;
       transition: all 0.15s;
     }
     .screen-tabs button.active {

@@ -1,6 +1,6 @@
 import { Component, Input, OnChanges, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { CommonModule, ViewportScroller } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { PROTOTYPE_HTML_SCREENS } from '../prototype-screens.data';
 
@@ -133,6 +133,8 @@ export class ProtoScreenRendererComponent implements OnChanges {
 
   private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly viewportScroller = inject(ViewportScroller);
 
 
   safeContent: SafeHtml = '';
@@ -256,8 +258,22 @@ export class ProtoScreenRendererComponent implements OnChanges {
         this.goBack();
         return;
       }
-      const route = this.routeMap[designTarget.dataset['designTarget'] ?? ''];
-      if (route) void this.router.navigateByUrl(route);
+      const destination = designTarget.dataset['designTarget'] ?? '';
+      const route = this.routeMap[destination];
+      if (route) {
+        const teacher = destination === 'DS-05'
+          ? designTarget.dataset['designTeacher']
+          : destination === 'TR-01' && this.screenId === 'DS-05'
+            ? this.route.snapshot.queryParamMap.get('sampleTeacher')
+            : null;
+        const target = this.router.parseUrl(route);
+        if (teacher) target.queryParams['sampleTeacher'] = teacher;
+        void this.router.navigateByUrl(target).then(navigated => {
+          if (navigated && (destination === 'DS-05' || destination === 'TR-01')) {
+            this.viewportScroller.scrollToPosition([0, 0]);
+          }
+        });
+      }
       return;
     }
 

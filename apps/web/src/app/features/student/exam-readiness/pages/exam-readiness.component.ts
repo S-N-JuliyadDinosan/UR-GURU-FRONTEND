@@ -137,6 +137,8 @@ const EXAM_DATE_STORAGE_KEY = 'urguru-exam-target-date';
       color: #465b83;
     }
     .hero-card {
+      position: relative;
+      overflow: hidden;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -146,6 +148,26 @@ const EXAM_DATE_STORAGE_KEY = 'urguru-exam-target-date';
       border-radius: 20px;
       background: linear-gradient(125deg, #0d2254 0%, #1d4ed8 62%, #0284c7 100%);
       color: #ffffff;
+    }
+    .hero-card::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 8px;
+      inset-inline-end: 210px;
+      width: clamp(150px, 22vw, 308px);
+      height: clamp(120px, 15vw, 188px);
+      background: url('/assets/exam-readiness/exam-planner-art.png') center / contain no-repeat;
+      opacity: .34;
+      pointer-events: none;
+    }
+    .hero-copy, .countdown-box {
+      position: relative;
+    }
+    @media (max-width: 900px) {
+      .hero-card::before {
+        inset-inline-end: clamp(12px, 7vw, 64px);
+        opacity: .22;
+      }
     }
     .hero-copy {
       max-width: 600px;

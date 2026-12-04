@@ -114,7 +114,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
       </div>
 
       <!-- SECTION 2: Academic Guidance (CN-01, CN-02, CN-03) -->
-      <div *ngIf="activeTab === 'counselling'" class="tab-content">
+      <div *ngIf="activeTab === 'counselling'" class="tab-content academic-guidance-view">
         <header class="tab-header">
           <div class="tag-row">
             <span class="badge badge-amber">Future Scope / Proposed Service</span>
@@ -214,8 +214,8 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
   `,
   styles: [`
     .services-container { max-width: 960px; margin: 0 auto; padding: 24px 16px; font-family: inherit; }
-    .nav-tabs { display: flex; gap: 8px; border-bottom: 2px solid #e2e8f0; margin-bottom: 24px; overflow-x: auto; }
-    .tab-btn { padding: 10px 16px; border: none; background: transparent; font-weight: 500; font-size: 14px; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 2px solid #e2e8f0; margin-bottom: 24px; }
+    .tab-btn { max-inline-size: 100%; padding: 10px 16px; border: none; background: transparent; font-weight: 500; font-size: 14px; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; white-space: normal; }
     .tab-btn.active { color: #4f46e5; border-bottom-color: #4f46e5; font-weight: 600; }
     .tab-header { margin-bottom: 20px; }
     .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; align-items: center; }

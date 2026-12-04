@@ -39,45 +39,48 @@ interface ClassPage {
 
 @Component({
   selector: 'ur-student-subjects',
+  host: { '[class.explore-catalog]': "screen() === 'DS-01'" },
   imports: [FormsModule, RouterLink, TranslocoPipe],
   template: `
     <div class="discovery-page">
       <a class="back" [routerLink]="screen() === 'DS-01' ? '/student/dashboard' : '/student/subjects'">{{ 'back' | transloco }}</a>
       @if (screen() === 'DS-01') {
-        <h1 class="a-title">{{ 'exploreSubjects' | transloco }}</h1>
-        <p class="a-sub">{{ 'browseClasses' | transloco }}</p>
-        @if (catalog().profile; as profile) {
-          <section class="card soft">
-            <b>{{ 'gradeValue' | transloco: { grade: profile.grade ?? 12 } }}</b>
-            <p class="hint">{{ 'mediumValue' | transloco: { medium: (((profile.medium || 'Tamil').toLowerCase()) | transloco) } }}</p>
-          </section>
-          <a class="btn secondary" routerLink="/student/onboarding">{{ 'changeGradeAndSubjects' | transloco }}</a>
-        }
-        <div class="heading">
-          <h2 class="a-sec">{{ 'subjects' | transloco }}</h2>
-          <a routerLink="/student/subjects" [queryParams]="{screen: 'HO-02'}">{{ 'searchLearningLink' | transloco }}</a>
-        </div>
-        @if (catalog().loading) {
-          <p role="status">{{ 'loadingSubjects' | transloco }}</p>
-        } @else if (catalog().error) {
-          <p class="card soft" role="alert">{{ 'loadSubjectsError' | transloco }}</p>
-        } @else if (!catalog().items.length) {
-          <section class="card soft">
-            <p class="a-sub">{{ 'setupSubjectsHint' | transloco }}</p>
-            <a class="btn" routerLink="/student/onboarding">{{ 'chooseSubjects' | transloco }}</a>
-          </section>
-        } @else {
-          <div class="subject-grid">
-            @for (subject of catalog().items; track subject.id) {
-              <a class="subject subject-tile" routerLink="/student/subjects"
-                [queryParams]="{screen: 'DS-02', subjectId: subject.id}">
-                <span class="s-icon" aria-hidden="true">▤</span>
-                <h3>{{ subject.name }}</h3>
-                <p>{{ 'exploreClasses' | transloco }}</p>
-              </a>
-            }
+        <div class="explore-content">
+          <h1 class="a-title">{{ 'exploreSubjects' | transloco }}</h1>
+          <p class="a-sub">{{ 'browseClasses' | transloco }}</p>
+          @if (catalog().profile; as profile) {
+            <section class="card soft">
+              <b>{{ 'gradeValue' | transloco: { grade: profile.grade ?? 12 } }}</b>
+              <p class="hint">{{ 'mediumValue' | transloco: { medium: (((profile.medium || 'Tamil').toLowerCase()) | transloco) } }}</p>
+            </section>
+            <a class="btn secondary" routerLink="/student/onboarding">{{ 'changeGradeAndSubjects' | transloco }}</a>
+          }
+          <div class="heading">
+            <h2 class="a-sec">{{ 'subjects' | transloco }}</h2>
+            <a routerLink="/student/subjects" [queryParams]="{screen: 'HO-02'}">{{ 'searchLearningLink' | transloco }}</a>
           </div>
-        }
+          @if (catalog().loading) {
+            <p role="status">{{ 'loadingSubjects' | transloco }}</p>
+          } @else if (catalog().error) {
+            <p class="card soft" role="alert">{{ 'loadSubjectsError' | transloco }}</p>
+          } @else if (!catalog().items.length) {
+            <section class="card soft">
+              <p class="a-sub">{{ 'setupSubjectsHint' | transloco }}</p>
+              <a class="btn" routerLink="/student/onboarding">{{ 'chooseSubjects' | transloco }}</a>
+            </section>
+          } @else {
+            <div class="subject-grid">
+              @for (subject of catalog().items; track subject.id) {
+                <a class="subject subject-tile" routerLink="/student/subjects"
+                  [queryParams]="{screen: 'DS-02', subjectId: subject.id}">
+                  <span class="s-icon" aria-hidden="true">▤</span>
+                  <h3>{{ subject.name }}</h3>
+                  <p>{{ 'exploreClasses' | transloco }}</p>
+                </a>
+              }
+            </div>
+          }
+        </div>
       } @else {
         @if (screen() === 'HO-02') {
           <h1 class="a-title">{{ 'searchLearning' | transloco }}</h1>
@@ -136,6 +139,10 @@ interface ClassPage {
   `,
   styles: [`
     .discovery-page { box-sizing:border-box; width:min(100%,1120px); margin:auto; padding:32px clamp(16px,5vw,60px); }
+    .explore-content { width:55%; }
+    @media (max-width: 900px) {
+      .explore-content { width:100%; padding-bottom:var(--explore-art-clearance); }
+    }
     .back { display:inline-block; margin-bottom:18px; color:var(--dev3-blue); font-weight:750; }
     .discovery-page .a-title { font-size:clamp(1.65rem,4vw,2.4rem); font-weight:850; }
     .discovery-page .a-sub { margin-bottom:16px; }
