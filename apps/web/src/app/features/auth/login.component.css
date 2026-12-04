@@ -75,6 +75,3 @@ h1 {
 .role-card .access-primary {
   width: 100%;
 }
-
-/* Keep role pictograms independent of the page text font and source encoding. */
-.role-icon {font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;font-size:26px;line-height:1;flex-shrink:0;overflow:hidden;}

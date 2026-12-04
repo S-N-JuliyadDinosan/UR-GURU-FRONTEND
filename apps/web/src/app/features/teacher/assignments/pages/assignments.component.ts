@@ -6,7 +6,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
-import { XactAssignmentComponent } from './xact-assignment.component';
 
 interface Assessment {
   id: string;
@@ -33,7 +32,7 @@ function isAssessment(value: unknown): value is Assessment {
 
 @Component({
   selector: 'ur-teacher-assignments',
-  imports: [TutorTextPipe, RouterLink, DocumentPreviewComponent, XactAssignmentComponent],
+  imports: [TutorTextPipe, RouterLink, DocumentPreviewComponent],
   templateUrl: './assignments.component.html',
   styleUrl: './assignments.component.css',
 })

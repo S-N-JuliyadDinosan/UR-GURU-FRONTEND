@@ -1,6 +1,3 @@
-import { TeacherFinance } from '../../teacher-finance.service';
-import { NotificationBellComponent } from '../../notification-bell.component';
-import { formatMoney } from '../../teacher-finance.model';
 import { TeacherApplication } from '../../teacher-application.service';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { TutorActivity } from '../../tutor-activity.service';
@@ -24,18 +21,16 @@ import { LanguagePreference } from '@ur/core/localization/language-preference.se
 
 @Component({
   selector: 'ur-teacher-dashboard',
-  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet, LucideAngularModule, NotificationBellComponent],
+  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet, LucideAngularModule],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
 export class DashboardPageComponent {
   protected readonly account = inject(TeacherAccount);
-  protected readonly finance = inject(TeacherFinance);
   private readonly language = inject(LanguagePreference);
   ngOnInit(): void {
     this.account.refreshProfile();
     this.account.refreshDashboard();
-    this.finance.openOverview();
     if (this.application.available && !this.application.snapshot()) this.application.refresh();
   }
   protected readonly application = inject(TeacherApplication);
@@ -124,8 +119,14 @@ export class DashboardPageComponent {
     {
       icon: Wallet,
       label: 'Gross Earnings',
-      value: formatMoney(this.finance.report()?.summary?.gross, this.language.current()),
-      description: this.finance.report()?.summary?.gross ? 'Current reporting period' : 'Earnings unavailable. No confirmed amount has been received.',
+      value: this.account.preview()
+        ? 'LKR ' + this.data.gross().toLocaleString()
+        : this.account.dashboard()?.earnings
+          ? this.account.dashboard()!.earnings!.currency +
+            ' ' +
+            this.account.dashboard()!.earnings!.amount.toLocaleString()
+          : '—',
+      description: this.account.preview() ? 'Development preview data' : 'Backend earnings only',
     },
   ]);
   protected readonly actions = [

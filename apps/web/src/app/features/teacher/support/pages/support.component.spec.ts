@@ -6,7 +6,7 @@ import { SessionService } from '@ur/core/auth/session.service';
 import { expect, it, vi } from 'vitest';
 import { SupportPageComponent } from './support.component';
 
-it('navigates settings, validates passwords, applies preferences and gates the controlled support center', async () => {
+it('navigates settings, validates passwords, applies preferences and reviews a demo report', async () => {
   const clear = vi.fn();
   const session = {
     clear,
@@ -51,7 +51,13 @@ it('navigates settings, validates passwords, applies preferences and gates the c
   expect(passwords[0].type).toBe('text');
   expect(passwords[1].type).toBe('password');
   toggle.click();
-  expect(view().querySelector('button[type=submit]')?.hasAttribute('disabled')).toBe(true);
+  ['Example1!', 'Example2!', 'mismatch'].forEach((value, i) => (passwords[i].value = value));
+  view().querySelector('form')!.requestSubmit();
+  expect(TestBed.inject(Router).url).toContain('step=security');
+  passwords[2].value = passwords[1].value;
+  view().querySelector('form')!.requestSubmit();
+  await harness.fixture.whenStable();
+  expect(TestBed.inject(Router).url).toBe(base);
   await harness.navigateByUrl(base + '?step=preferences');
   for (const [code, heading] of [
     ['si', 'භාෂාව සහ මනාප'],
@@ -68,13 +74,14 @@ it('navigates settings, validates passwords, applies preferences and gates the c
   await harness.fixture.whenStable();
   expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('ta');
   await harness.navigateByUrl(base + '?step=report');
-  expect(view().querySelector('ur-teacher-support-center')).not.toBeNull();
-  expect(view().querySelector('dialog[open]')).toBeNull();
-  expect(view().querySelector('button.new-request')?.hasAttribute('disabled')).toBe(true);
-  expect(view().querySelector('.support-grid')).toBeNull();
-  await harness.navigateByUrl(base + '?step=help');
-  expect(view().querySelector('.support-grid')).not.toBeNull();
-  expect(view().querySelector('button.new-request')?.hasAttribute('disabled')).toBe(true);
+  view().querySelector('input')!.value = 'Class schedule';
+  view().querySelector('select')!.value = 'Live Class';
+  view().querySelector('textarea')!.value = 'Please check my sample schedule.';
+  view().querySelector('form')!.requestSubmit();
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+  expect(TestBed.inject(Router).url).toBe(base + '?step=help');
+  expect(view().textContent).toContain('Please check my sample schedule.');
   await harness.navigateByUrl(base);
   view().querySelector('button')!.click();
   harness.detectChanges();

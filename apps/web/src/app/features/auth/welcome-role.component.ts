@@ -20,7 +20,7 @@ import { Router, RouterLink } from '@angular/router';
 
         <section class="card soft" style="margin-bottom: 16px;">
           <div class="row-start" style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-            <span class="icon-round" aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;">&#x1F393;</span>
+            <span class="icon-round" style="width: 40px; height: 40px; border-radius: 50%; background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;">🎓</span>
             <div>
               <b style="font-size: 15px;">{{ 'student' | transloco }}</b>
               <div class="hint" style="font-size: 13px; color: #64748b;">{{ 'studentHint' | transloco }}</div>
@@ -33,21 +33,20 @@ import { Router, RouterLink } from '@angular/router';
 
         <section class="card soft">
           <div class="row-start" style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-            <span class="icon-round" aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;">&#x1F469;&#x200D;&#x1F3EB;</span>
+            <span class="icon-round" style="width: 40px; height: 40px; border-radius: 50%; background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;">👩‍🏫</span>
             <div>
               <b style="font-size: 15px;">{{ 'teacher' | transloco }}</b>
               <div class="hint" style="font-size: 13px; color: #64748b;">{{ 'teacherHint' | transloco }}</div>
             </div>
           </div>
           <div>
-            <button type="button" class="btn teacher-join secondary" (click)="continueAsTeacher()">{{ 'continueTeacher' | transloco }}</button>
+            <button type="button" class="btn" (click)="continueAsTeacher()">{{ 'continueTeacher' | transloco }}</button>
           </div>
         </section>
       </div>
     </main>
   `,
   styles: [`
-    .icon-round {font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;line-height:1;}
     .page-container {
       display: block;
     }
@@ -75,6 +74,6 @@ export class WelcomeRoleComponent {
   }
 
   continueAsTeacher(): void {
-    this.router.navigate(['/teacher/portal'], { queryParams: { step: 'welcome' } });
+    this.router.navigate(['/teacher/login']);
   }
 }

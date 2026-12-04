@@ -8,7 +8,6 @@ export const navigation: NavItem[] = [
     ]
   },
   { path: 'inbox', label: 'Tutor Inbox', roles: ['teacher'] },
-  { path: 'community', label: 'Community Forum', roles: ['teacher'] },
   { path: 'students', label: 'My Students', roles: ['teacher'] },
   { path: 'attendance', label: 'Attendance', roles: ['teacher'] },
   {

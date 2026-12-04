@@ -18,9 +18,3 @@ h2 { margin-top: 0; }
 .logout-dialog { width:min(100%,480px); box-shadow:0 20px 60px #07173f33; }
 
 .password-control { position:relative; }.password-control input {padding-right:50px}.password-control button {position:absolute;right:3px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;padding:0;background:transparent;color:#355782;}
-
-.settings-form-layout {width:100%;max-width:720px;margin:20px auto 0;box-sizing:border-box;}
-.settings-form-layout h1 {font-size:clamp(26px,3vw,36px);margin:0 0 24px;color:#102b55;}
-.settings-form-layout > form {width:100%;max-width:none;box-sizing:border-box;}
-.settings-form-layout :is(input,select,textarea) {box-sizing:border-box;}
-.settings-form-layout > ur-teacher-password-change {display:block;width:100%;}

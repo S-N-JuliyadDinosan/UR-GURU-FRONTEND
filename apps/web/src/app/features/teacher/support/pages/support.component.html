@@ -12,19 +12,136 @@
     class="tutor-back-icon"
     routerLink="/teacher/settings"
     (click)="notice.set('')"
-    [aria-label]="'Back' | tutorText"
-    [title]="'Back' | tutorText"
+    [aria-label]="'Back to Settings Dashboard' | tutorText"
+    [title]="'Back to Settings Dashboard' | tutorText"
   ></a>
 }
 @switch (page()) {
   @case ('security') {
-    <div class="settings-form-layout">
-    <h1>{{ 'Account & Security' | tutorText }}</h1>
-    <ur-teacher-password-change />
-    </div>
+    <h1>{{ 'tutor.Account & Security' | transloco }}</h1>
+    <form class="card" (submit)="checkPassword($event, password, confirmation)">
+      <p>
+        {{
+          'Try the form with sample passwords. Password updates are currently unavailable.'
+            | tutorText
+        }}
+      </p>
+      <div class="password-field">
+        <label for="security-current">{{ 'tutor.Current Password' | transloco }}</label>
+        <div class="password-control">
+          <input
+            id="security-current"
+            #current
+            type="password"
+            autocomplete="off"
+            required
+          /><button
+            type="button"
+            [attr.aria-label]="
+              (current.type === 'password' ? 'Show ' : 'Hide ') + 'current password' | tutorText
+            "
+            (click)="current.type = current.type === 'password' ? 'text' : 'password'"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              @if (current.type !== 'password') {
+                <path d="M3 3l18 18" />
+              }
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="password-field">
+        <label for="security-password">{{ 'tutor.New Password' | transloco }}</label>
+        <div class="password-control">
+          <input
+            id="security-password"
+            #password
+            type="password"
+            autocomplete="new-password"
+            required
+            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+            aria-describedby="rules"
+          /><button
+            type="button"
+            [attr.aria-label]="
+              (password.type === 'password' ? 'Show ' : 'Hide ') + 'new password' | tutorText
+            "
+            (click)="password.type = password.type === 'password' ? 'text' : 'password'"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              @if (password.type !== 'password') {
+                <path d="M3 3l18 18" />
+              }
+            </svg>
+          </button>
+        </div>
+      </div>
+      <small id="rules">{{
+        'Use at least 8 characters, including uppercase, lowercase, a number and a symbol.'
+          | tutorText
+      }}</small>
+      <div class="password-field">
+        <label for="security-confirmation">{{ 'tutor.Confirm New Password' | transloco }}</label>
+        <div class="password-control">
+          <input
+            id="security-confirmation"
+            #confirmation
+            type="password"
+            autocomplete="new-password"
+            required
+          /><button
+            type="button"
+            [attr.aria-label]="
+              (confirmation.type === 'password' ? 'Show ' : 'Hide ') + 'confirm new password'
+                | tutorText
+            "
+            (click)="confirmation.type = confirmation.type === 'password' ? 'text' : 'password'"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              @if (confirmation.type !== 'password') {
+                <path d="M3 3l18 18" />
+              }
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="links">
+        <button>{{ 'tutor.Update Password' | transloco }}</button
+        ><a routerLink="/teacher/settings">{{ 'tutor.Cancel' | transloco }}</a>
+      </div>
+    </form>
   }
   @case ('preferences') {
-    <div class="settings-form-layout">
     <h1>{{ 'tutor.Language & Preferences' | transloco }}</h1>
     <form class="card" (submit)="savePreferences($event, language.value)">
       <label
@@ -46,19 +163,90 @@
         </select></label
       >
       <div class="links">
-        <button>{{ 'tutor.Save Preferences' | transloco }}</button><a
-          routerLink="/teacher/settings"
-          >{{ 'tutor.Cancel' | transloco }}</a
-        >
+        <button>{{ 'tutor.Save Preferences' | transloco }}</button
+        ><a routerLink="/teacher/settings">{{ 'tutor.Cancel' | transloco }}</a>
       </div>
     </form>
-    </div>
   }
   @case ('help') {
-    <ur-teacher-support-center />
+    <h1>{{ 'tutor.Help & Support' | transloco }}</h1>
+    <div class="grid">
+      <section class="card faq">
+        <h2>{{ 'Frequently Asked Questions' | tutorText }}</h2>
+        <a routerLink="/teacher/portal" [queryParams]="{ step: 'verification-status' }">{{
+          'How do I verify my profile?' | tutorText
+        }}</a>
+        <p>{{ 'Review the documents and status of your tutor application.' | tutorText }}</p>
+        <a routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">{{
+          'How do I create a subject?' | tutorText
+        }}</a>
+        <p>
+          {{ 'Enter subject details, add learning resources and review your subject.' | tutorText }}
+        </p>
+        <a routerLink="/teacher/earnings">{{ 'Where can I see earnings?' | tutorText }}</a>
+        <p>{{ 'Open Earnings to view your summary and transaction history.' | tutorText }}</p>
+      </section>
+      <section class="card">
+        <h2>{{ 'Need more help?' | tutorText }}</h2>
+        <p>{{ 'Use the support form to describe an issue.' | tutorText }}</p>
+        <a
+          routerLink="/teacher/settings"
+          [queryParams]="{ step: 'report' }"
+          (click)="notice.set('')"
+          >{{ 'tutor.Report a Problem' | transloco }}</a
+        >
+        @if (report(); as item) {
+          <h3>{{ 'Latest demo report' | tutorText }}</h3>
+          <strong>{{ item.title }}</strong>
+          <p>{{ item.category }} · {{ item.description }}</p>
+        }
+      </section>
+    </div>
   }
   @case ('report') {
-    <ur-teacher-support-center [reportProblem]="true" />
+    <h1>{{ 'tutor.Report a Problem' | transloco }}</h1>
+    <form #form class="card" (submit)="submitReport($event, form)">
+      <p>
+        {{
+          'Preview reports stay in this session. Live support ticket delivery is unavailable.'
+            | tutorText
+        }}
+      </p>
+      <label
+        >{{ 'Issue Title' | tutorText
+        }}<input
+          name="title"
+          [placeholder]="'Briefly describe the problem' | tutorText"
+          pattern=".*\S.*"
+          required
+      /></label>
+      <label
+        >{{ 'Issue Category' | tutorText
+        }}<select name="category" required>
+          <option value="">{{ 'Select category' | tutorText }}</option>
+          <option value="Account">{{ 'Account' | tutorText }}</option>
+          <option value="Subject">{{ 'Subject' | tutorText }}</option>
+          <option value="Live Class">{{ 'Live Class' | tutorText }}</option>
+          <option value="Payment">{{ 'Payment' | tutorText }}</option>
+          <option value="Other">{{ 'Other' | tutorText }}</option>
+        </select></label
+      >
+      <label
+        >{{ 'Description' | tutorText
+        }}<textarea
+          name="description"
+          rows="4"
+          [placeholder]="'Explain what happened' | tutorText"
+          required
+        ></textarea>
+      </label>
+      <div class="links">
+        <button>{{ 'Submit Demo Report' | tutorText }}</button
+        ><a routerLink="/teacher/settings" [queryParams]="{ step: 'help' }">{{
+          'tutor.Cancel' | transloco
+        }}</a>
+      </div>
+    </form>
   }
   @default {
     <h1>{{ 'tutor.Settings Dashboard' | transloco }}</h1>

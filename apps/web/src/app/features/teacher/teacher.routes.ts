@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 export const routes: Routes = [
-  {path:'community', title:'UR GURU | Community Forum', loadComponent:()=>import('./community/pages/community.component').then(m=>m.CommunityPageComponent)},
   {path:'attendance', canDeactivate:[(component: import('./attendance/pages/attendance.component').AttendanceComponent)=>component.confirmLeave()], title:'UR GURU | Attendance',loadComponent:()=>import('./attendance/pages/attendance.component').then(m=>m.AttendanceComponent)},
   {path:'',pathMatch:'full',redirectTo:'dashboard'},
   {path: 'students', title: 'UR GURU | My Students', loadComponent: () => import('./students/pages/students.component').then(m => m.StudentsComponent)},

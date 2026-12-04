@@ -17,7 +17,6 @@
     <label class="picker"
       >{{ (files.documents()[category()] ? 'Replace document' : 'Choose document') | tutorText }}
       <input
-        class="document-file-input"
         type="file"
         accept=".pdf,.jpg,.jpeg,.png"
         [disabled]="files.checking()"

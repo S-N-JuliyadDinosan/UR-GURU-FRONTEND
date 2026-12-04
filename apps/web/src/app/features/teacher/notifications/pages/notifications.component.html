@@ -1,328 +1,42 @@
-<a class="tutor-back-icon" routerLink="/teacher/dashboard" [aria-label]="'Back' | tutorText"></a>
-<header class="inbox-heading">
-  <div>
-    <p class="eyebrow">{{ 'Your in-app inbox' | tutorText }}</p>
-    <h1>{{ 'Notifications' | tutorText }}</h1>
-    <p>{{ 'Authorized updates, with confirmed read status.' | tutorText }}</p>
-  </div>
-  <a class="notice-link" [routerLink]="[]" fragment="notification-preferences">{{
-    'Notification preferences' | tutorText
-  }}</a>
+<header>
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/dashboard"
+    [aria-label]="'Back to Dashboard' | tutorText"
+    [title]="'Back to Dashboard' | tutorText"
+  ></a>
+  <a class="notice-link" routerLink="/teacher/dashboard">{{ 'Dashboard' | tutorText }}</a>
 </header>
-<div class="notice-state" role="status" aria-live="polite">{{ stateText() | tutorText }}</div>
-<p class="count-label">
-  {{ 'Unread notifications' | tutorText }}:
-  <strong>{{
-    notices.state() === 'loading'
-      ? ('Loading' | tutorText)
-      : (notices.unreadCount() ?? ('Unread count unavailable' | tutorText))
-  }}</strong>
-</p>
-@if (readText()) {
-  <p class="notice-state" role="status">{{ readText() | tutorText }}</p>
-}
-@if (notices.readState() === 'uncertain') {
-  <button
-    type="button"
-    [disabled]="!notices.readReconciliationAvailable"
-    (click)="notices.reconcileRead()"
-  >
-    {{ 'Reconcile read status' | tutorText }}
-  </button>
-}
-<section class="inbox-card">
-  <details class="optional-filters">
-    <summary>{{ 'Filter notifications (optional)' | tutorText }}</summary>
-    <p class="muted">
-      {{ 'Read notifications without filters, or narrow the list when needed.' | tutorText }}
-    </p>
-    <form class="notice-filters" (submit)="filter($event)">
-      <label
-        >{{ 'Read status' | tutorText
-        }}<select
-          name="read"
-          [value]="notices.query().read"
-          [disabled]="!notices.capabilities.readFilter || notices.readLocked()"
-        >
-          <option value="all">{{ 'All notifications' | tutorText }}</option>
-          <option value="unread">{{ 'Unread' | tutorText }}</option>
-          <option value="read">{{ 'Read' | tutorText }}</option>
-        </select></label
-      >
-      <label
-        >{{ 'Category' | tutorText
-        }}<select
-          name="category"
-          [value]="notices.query().category ?? ''"
-          [disabled]="!notices.capabilities.categoryFilter || notices.readLocked()"
-        >
-          <option value="">{{ 'All categories' | tutorText }}</option>
-          @for (c of notices.inbox()?.categories ?? []; track c) {
-            <option [value]="c">{{ categoryLabels[c] | tutorText }}</option>
-          }
-        </select></label
-      >
-      <label
-        >{{ 'From date' | tutorText
-        }}<input
-          name="from"
-          type="date"
-          [value]="notices.query().from ?? ''"
-          [readOnly]="!notices.capabilities.dates || notices.readLocked()"
-      /></label>
-      <label
-        >{{ 'To date' | tutorText
-        }}<input
-          name="to"
-          type="date"
-          [value]="notices.query().to ?? ''"
-          [readOnly]="!notices.capabilities.dates || notices.readLocked()"
-      /></label>
-      <button
-        [disabled]="
-          !notices.available ||
-          !notices.authorized() ||
-          notices.readLocked() ||
-          notices.state() === 'loading' ||
-          notices.state() === 'denied'
-        "
-      >
-        {{ 'Apply filters' | tutorText }}
-      </button>
-      <button
-        type="button"
-        class="secondary"
-        [disabled]="
-          !notices.available ||
-          !notices.authorized() ||
-          notices.readLocked() ||
-          notices.state() === 'loading' ||
-          notices.state() === 'denied'
-        "
-        (click)="notices.refresh()"
-      >
-        {{ 'Refresh inbox' | tutorText }}
-      </button>
-    </form>
-  </details>
-  @if (validation()) {
-    <p role="alert">{{ validation() | tutorText }}</p>
-  }
-  <p class="muted">
-    {{
-      'Filters use authorized backend records. Loaded pages do not represent the complete inbox.'
-        | tutorText
-    }}
-  </p>
-</section>
-<section
-  class="inbox-card"
-  [attr.aria-label]="'Notification list' | tutorText"
-  [attr.aria-busy]="notices.state() === 'loading'"
->
-  @if (notices.state() === 'loading') {
-    <div class="notice-skeleton" aria-hidden="true"></div>
-    <div class="notice-skeleton" aria-hidden="true"></div>
-    <div class="notice-skeleton" aria-hidden="true"></div>
-  } @else if (notices.inbox(); as inbox) {
-    <header>
-      <p>
-        {{ 'Loaded notifications' | tutorText }}: {{ inbox.items.length }} ·
-        {{ 'Matching records' | tutorText }}: {{ inbox.total ?? ('Not provided' | tutorText) }}
-      </p>
-      <small>{{ 'Updated' | tutorText }}: {{ date(inbox.asOf) }}</small>
-    </header>
-    <ul class="notice-list">
-      @for (n of inbox.items; track n.id) {
-        <li [class.unread]="n.readAt === null">
-          <span class="category-icon" aria-hidden="true">{{ icons[n.category] }}</span>
-          <div class="notice-copy">
-            <div class="notice-meta">
-              <span>{{ categoryLabels[n.category] | tutorText }}</span><span class="read-pill">{{
-                (n.readAt ? 'Read' : 'Unread') | tutorText
-              }}</span>
-            </div>
-            <h2>
-              <button type="button" class="notice-title" (click)="open(n.id, $event)">
-                {{ copy(n)?.title ?? ('Message unavailable in selected language.' | tutorText) }}
-              </button>
-            </h2>
-            @if (copy(n); as text) {
-              <p>{{ text.summary }}</p>
-            }
-            <time [attr.datetime]="n.createdAt">{{ date(n.createdAt) }}</time>
-            @if (n.eventReference) {
-              <small>{{ 'Event reference' | tutorText }}: {{ n.eventReference }}</small>
-            }
-            <div class="row-actions">
-              <button type="button" class="secondary" (click)="open(n.id, $event)">
-                {{ 'Read details' | tutorText }}
-              </button>
-              @if (n.readAt === null) {
-                <button
-                  type="button"
-                  [disabled]="!notices.readAvailable || notices.readLocked()"
-                  (click)="notices.markRead(n.id)"
-                >
-                  {{ 'Mark as read' | tutorText }}
-                </button>
-              }
-            </div>
-          </div>
-        </li>
-      } @empty {
-        <li class="empty-inbox">{{ emptyText() | tutorText }}</li>
-      }
-    </ul>
-    <div class="row-actions">
-      <button
-        type="button"
-        class="secondary"
-        [disabled]="!notices.canBack()"
-        (click)="notices.back()"
-      >
-        {{ 'Previous page' | tutorText }}</button><button
-        type="button"
-        [disabled]="!inbox.next || !notices.capabilities.pagination || notices.readLocked()"
-        (click)="notices.next()"
-      >
-        {{ 'Next page' | tutorText }}
-      </button>
-    </div>
-  } @else {
-    <p>{{ 'No confirmed notifications are available.' | tutorText }}</p>
-  }
-</section>
-<section
-  class="inbox-card"
-  id="notification-preferences"
-  aria-labelledby="notice-preferences-heading"
->
-  <h2 id="notice-preferences-heading">{{ 'Notification preferences' | tutorText }}</h2>
-  <p>{{ 'Preferences do not confirm email, SMS or push delivery.' | tutorText }}</p>
-  <p role="status">{{ prefText() | tutorText }}</p>
-  @if (saveText()) {
-    <p class="notice-state" role="status">{{ saveText() | tutorText }}</p>
-  }
-  @if (notices.changes().length) {
-    <p>{{ 'Unsaved notification preferences' | tutorText }}</p>
-  }
-  @if (notices.preferences(); as preferences) {
-    <form (submit)="$event.preventDefault(); notices.savePreferences()">
-      <div class="preference-list">
-        @for (item of preferences.items; track item.key) {
-          <label class="preference-row"
-            ><input
-              #toggle
-              type="checkbox"
-              [checked]="notices.preferenceDraft()[item.key] ?? item.enabled"
-              [disabled]="
-                item.mandatory ||
-                !item.editable ||
-                !notices.preferencesSaveAvailable ||
-                notices.saveLocked()
-              "
-              (change)="notices.editPreference(item.key, toggle.checked)"
-            /><span
-              >{{ categoryLabels[item.category] | tutorText }} · {{ item.channel | tutorText
-              }}<small>{{
-                (item.mandatory
-                  ? 'Mandatory notice — locked'
-                  : item.editable
-                    ? 'Optional preference'
-                    : 'Read-only preference'
-                ) | tutorText
-              }}</small></span
-            ></label
-          >
-        } @empty {
-          <p>{{ 'No preference options were provided.' | tutorText }}</p>
+<h1>{{ 'Notifications' | tutorText }}</h1>
+<p>{{ 'Important updates and alerts' | tutorText }}</p>
+@if (role() === 'teacher') {
+  <ul [aria-label]="'Tutor updates' | tutorText">
+    @for (item of updates(); track $index; let first = $first) {
+      <li>
+        <img [src]="'illustrations/' + item.picture + '.svg'" alt="" width="48" height="48" />
+        <div>
+          <h2>{{ item.title | tutorText }}</h2>
+          <p>{{ item.detail | tutorText }}</p>
+        </div>
+        @if (first) {
+          <small>{{ 'Recent' | tutorText }}</small>
         }
-      </div>
-      <div class="row-actions">
-        <button
-          [disabled]="
-            !notices.changes().length || notices.saveLocked() || !notices.preferencesSaveAvailable
-          "
+        <a
+          class="notice-link"
+          [routerLink]="item.route"
+          [queryParams]="item.query"
+          [attr.aria-label]="'View ' + item.title | tutorText"
+          >{{ 'View' | tutorText }}</a
         >
-          {{ 'Save notification preferences' | tutorText }}</button><button
-          type="button"
-          class="secondary"
-          [disabled]="notices.saveLocked()"
-          (click)="notices.cancelPreferences()"
-        >
-          {{ 'Cancel changes' | tutorText }}
-        </button>
-      </div>
-    </form>
-  }
-  @if (notices.saveState() === 'uncertain') {
-    <button
-      type="button"
-      [disabled]="!notices.preferenceReconciliationAvailable"
-      (click)="notices.reconcilePreferences()"
-    >
-      {{ 'Reconcile preference save' | tutorText }}
-    </button>
-  }
-  <button
-    type="button"
-    class="secondary"
-    [disabled]="
-      !notices.preferencesAvailable ||
-      !notices.authorized() ||
-      notices.saveLocked() ||
-      notices.preferenceState() === 'loading' ||
-      notices.preferenceState() === 'denied'
-    "
-    (click)="notices.loadPreferences()"
-  >
-    {{ 'Refresh notification preferences' | tutorText }}
-  </button>
-</section>
-<dialog #detail aria-labelledby="notice-detail-heading" (close)="closed()">
-  <header>
-    <h2 id="notice-detail-heading">{{ 'Notification details' | tutorText }}</h2>
-    <button type="button" class="secondary" (click)="close()">{{ 'Close' | tutorText }}</button>
-  </header>
-  @if (notices.selected(); as n) {
-    <p>
-      {{ categoryLabels[n.category] | tutorText }} ·
-      {{ (n.readAt ? 'Read' : 'Unread') | tutorText }}
-    </p>
-    @if (copy(n); as text) {
-      <h3>{{ text.title }}</h3>
-      <p class="notice-body">{{ text.body }}</p>
-    } @else {
-      <p>{{ 'Message unavailable in selected language.' | tutorText }}</p>
+      </li>
     }
-    <p>{{ 'Created' | tutorText }}: {{ date(n.createdAt) }}</p>
-    @if (n.readAt) {
-      <p>{{ 'Read at' | tutorText }}: {{ date(n.readAt) }}</p>
-    }
-    @if (n.eventReference) {
-      <p>{{ 'Event reference' | tutorText }}: {{ n.eventReference }}</p>
-    }
-    @if (readText()) {
-      <p role="status">{{ readText() | tutorText }}</p>
-    }
-    @if (n.readAt === null) {
-      <button
-        type="button"
-        [disabled]="!notices.readAvailable || notices.readLocked()"
-        (click)="notices.markRead(n.id)"
-      >
-        {{ 'Mark as read' | tutorText }}
-      </button>
-    }
-    @if (route(n.action); as target) {
-      <a
-        class="notice-link"
-        [routerLink]="target.path"
-        [queryParams]="target.query"
-        (click)="close()"
-        >{{ 'Open related Teacher page' | tutorText }}</a
-      >
-    }
-  }
-</dialog>
+  </ul>
+} @else {
+  <section>
+    <h2>{{ 'Tutor updates' | tutorText }}</h2>
+    <p>{{ 'Live notifications are currently unavailable.' | tutorText }}</p>
+    <a class="notice-link" routerLink="/teacher/verification">{{
+      'View verification status' | tutorText
+    }}</a>
+  </section>
+}

@@ -1,7 +1,7 @@
 <a
   class="tutor-back-icon"
   routerLink="/teacher/schedule"
-  [attr.aria-label]="'Back' | tutorText"
+  [attr.aria-label]="'Class Schedule' | tutorText"
 ></a>
 <a class="button secondary" routerLink="/teacher/attendance" [queryParams]="{session:live.context()?.sessionReference,classId:live.context()?.classReference,batchId:live.context()?.batchReference}">{{ 'Attendance' | tutorText }}</a>
 <header class="page-heading">
