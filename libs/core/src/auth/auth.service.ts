@@ -197,28 +197,39 @@ export class AuthService {
     });
   }
 
-  private extractRoleFromJwt(token: string): PortalRole {
+  private extractRolesFromJwt(token: string): string[] {
     try {
       const parts = token.split('.');
-      if (parts.length < 2) return 'student';
+      if (parts.length < 2) return [];
       const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
       const json = JSON.parse(atob(base64));
       const raw = json['role'] ?? json['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
-      const first = Array.isArray(raw) ? raw[0] : raw;
-      const normalized = String(first || '').trim().toLowerCase();
-      switch (normalized) {
-        case 'teacher': return 'teacher';
-        case 'admin': return 'admin';
-        case 'operations': return 'operations';
-        case 'academicreviewer':
-        case 'academic-reviewer': return 'academic-reviewer';
-        case 'financereviewer':
-        case 'finance-reviewer': return 'finance-reviewer';
-        default: return 'student';
-      }
+      const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+      return list.map((r) => String(r).trim()).filter(Boolean);
     } catch {
-      return 'student';
+      return [];
     }
+  }
+
+  private mapBackendRoleToPortalRole(rawRole: string): PortalRole {
+    switch (rawRole.trim().toLowerCase()) {
+      case 'teacher': return 'teacher';
+      case 'admin': return 'admin';
+      case 'hr': return 'hr';
+      case 'operations': return 'operations';
+      case 'academicreviewer':
+      case 'academic-reviewer': return 'academic-reviewer';
+      case 'financereviewer':
+      case 'finance-reviewer': return 'finance-reviewer';
+      default: return 'student';
+    }
+  }
+
+  private extractRoleFromJwt(token: string): PortalRole {
+    const roles = this.extractRolesFromJwt(token).map((r) => this.mapBackendRoleToPortalRole(r));
+    if (roles.includes('admin')) return 'admin';
+    if (roles.includes('hr')) return 'hr';
+    return roles[0] ?? 'student';
   }
 
   login(payload: LoginPayload): Observable<TokenResponse> {
@@ -229,13 +240,15 @@ export class AuthService {
     }).pipe(
       tap((res) => {
         this.rememberStudentSignInCredentials(normalizedEmail, payload.password);
+        const jwtRoles = this.extractRolesFromJwt(res.accessToken);
         this.sessionService.acceptBackendSession({
           role: this.extractRoleFromJwt(res.accessToken),
           accessToken: res.accessToken,
           refreshToken: res.refreshToken,
           expiresAtUtc: res.expiresAtUtc,
           user: {
-            email: normalizedEmail
+            email: normalizedEmail,
+            ...(jwtRoles.length > 0 ? { roles: jwtRoles } : {})
           }
         });
       })

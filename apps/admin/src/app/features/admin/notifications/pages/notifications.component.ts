@@ -15,8 +15,21 @@ import { ColomboTimePipe } from '../../shared/colombo-time.pipe';
       title="Staff Notifications"
       subtitle="Account notifications and linked administrative cases."
     >
+      @if (unreadCount() !== null) {
+        <ur-admin-status-badge [label]="unreadCount() + ' unread'" [tone]="unreadCount()! > 0 ? 'info' : 'neutral'" />
+      }
       <button type="button" class="adm-btn" (click)="load()" [disabled]="loading()">Refresh</button>
     </ur-admin-page-header>
+
+    <div class="tabs-bar" role="tablist" aria-label="Notification read status">
+      <button type="button" role="tab" [attr.aria-selected]="readFilter() === 'all'" class="adm-btn" [class.primary]="readFilter() === 'all'" (click)="setFilter('all')">All</button>
+      <button type="button" role="tab" [attr.aria-selected]="readFilter() === 'unread'" class="adm-btn" [class.primary]="readFilter() === 'unread'" (click)="setFilter('unread')">Unread</button>
+      <button type="button" role="tab" [attr.aria-selected]="readFilter() === 'read'" class="adm-btn" [class.primary]="readFilter() === 'read'" (click)="setFilter('read')">Read</button>
+    </div>
+
+    @if (actionError()) {
+      <div class="adm-banner adm-banner-danger" role="alert">{{ actionError() }}</div>
+    }
 
     @if (stateMode() !== 'ready') {
       <ur-admin-state-panel
@@ -56,6 +69,7 @@ import { ColomboTimePipe } from '../../shared/colombo-time.pipe';
     }
   `,
   styles: [`
+    .tabs-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .notif-list { display: grid; gap: 12px; }
     .notif-card { display: grid; gap: 10px; }
     .notif-card.unread { border-left: 4px solid #0d47ff; }
@@ -74,13 +88,22 @@ export class NotificationsPageComponent implements OnInit {
   readonly page = signal(1);
   readonly totalPages = signal(0);
   readonly totalCount = signal(0);
+  readonly unreadCount = signal<number | null>(null);
+  readonly readFilter = signal<'all' | 'unread' | 'read'>('all');
   readonly loading = signal(false);
   readonly busyId = signal<string | null>(null);
   readonly stateMode = signal<'loading' | 'ready' | 'empty' | 'error' | 'unavailable'>('loading');
   readonly stateHeading = signal('Notifications');
   readonly errorMsg = signal('');
+  readonly actionError = signal('');
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  setFilter(next: 'all' | 'unread' | 'read'): void {
+    this.readFilter.set(next);
+    this.page.set(1);
     this.load();
   }
 
@@ -93,8 +116,14 @@ export class NotificationsPageComponent implements OnInit {
     }
 
     this.loading.set(true);
+    this.actionError.set('');
     this.stateMode.set('loading');
-    this.api.listNotifications(this.page(), 20).subscribe({
+    const isReadParam = this.readFilter() === 'unread' ? false : this.readFilter() === 'read' ? true : undefined;
+    this.api.getUnreadNotificationCount().subscribe({
+      next: (c) => this.unreadCount.set(c.unreadCount),
+      error: () => this.unreadCount.set(null),
+    });
+    this.api.listNotifications(this.page(), 20, isReadParam).subscribe({
       next: (res) => {
         this.loading.set(false);
         this.items.set(res.items);
@@ -103,14 +132,14 @@ export class NotificationsPageComponent implements OnInit {
         this.stateMode.set(res.items.length === 0 ? 'empty' : 'ready');
         if (res.items.length === 0) {
           this.stateHeading.set('No notifications');
-          this.errorMsg.set('You have no staff notifications.');
+          this.errorMsg.set('You have no staff notifications matching this filter.');
         }
       },
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
         this.stateMode.set('error');
         this.stateHeading.set('Unable to load notifications');
-        this.errorMsg.set('Please try again.');
+        this.errorMsg.set(err?.error?.detail || 'Please try again.');
       },
     });
   }
@@ -122,15 +151,16 @@ export class NotificationsPageComponent implements OnInit {
 
   markRead(id: string): void {
     this.busyId.set(id);
+    this.actionError.set('');
     this.api.markNotificationRead(id).subscribe({
       next: () => {
         this.busyId.set(null);
         this.items.update((list) => list.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+        this.unreadCount.update((c) => (c !== null && c > 0 ? c - 1 : c));
       },
-      error: () => {
+      error: (err) => {
         this.busyId.set(null);
-        this.stateMode.set('error');
-        this.errorMsg.set('Failed to update notification status.');
+        this.actionError.set(err?.error?.detail || 'Failed to update notification status.');
       },
     });
   }

@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { SessionService } from '@ur/core/auth/session.service';
 import { AdminApiService, AdminDemoDetail } from '../../shared/admin-api.service';
 import { AdminConfirmDialogComponent, AdminPageHeaderComponent, AdminStatePanelComponent, AdminStatusBadgeComponent } from '../../shared/admin-ui.components';
 import { ColomboTimePipe } from '../../shared/colombo-time.pipe';
@@ -44,8 +45,12 @@ import { ColomboTimePipe } from '../../shared/colombo-time.pipe';
           }
 
           <div class="action-row">
-            <button type="button" class="adm-btn success" [disabled]="!canApprove()" (click)="openDecision('Approve')">Approve Demo</button>
-            <button type="button" class="adm-btn danger" [disabled]="d.moderationStatus !== 'Pending'" (click)="openDecision('Reject')">Reject Demo</button>
+            @if (isLiveAdmin()) {
+              <button type="button" class="adm-btn success" [disabled]="!canApprove()" (click)="openDecision('Approve')">Approve Demo</button>
+              <button type="button" class="adm-btn danger" [disabled]="d.moderationStatus !== 'Pending'" (click)="openDecision('Reject')">Reject Demo</button>
+            } @else {
+              <p class="muted">Live Admin role required to approve or reject demos.</p>
+            }
           </div>
           @if (!canApprove() && d.moderationStatus === 'Pending') {
             <p class="muted">Approval is disabled until ProcessingStatus is Ready and RightsDeclared is present.</p>
@@ -90,6 +95,7 @@ import { ColomboTimePipe } from '../../shared/colombo-time.pipe';
 export class DemoReviewCaseComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(AdminApiService);
+  private readonly session = inject(SessionService);
 
   readonly demo = signal<AdminDemoDetail | null>(null);
   readonly videoBlobUrl = signal<string | null>(null);
@@ -104,9 +110,11 @@ export class DemoReviewCaseComponent implements OnInit, OnDestroy {
   readonly busy = signal(false);
   readonly dialogErr = signal('');
 
+  readonly isLiveAdmin = computed(() => !this.session.previewRole() && this.session.hasRole(['admin']));
+
   readonly canApprove = computed(() => {
     const d = this.demo();
-    return !!d && d.moderationStatus === 'Pending' && d.processingStatus === 'Ready' && d.rightsDeclared && !!d.rightsEvidence;
+    return this.isLiveAdmin() && !!d && d.moderationStatus === 'Pending' && d.processingStatus === 'Ready' && d.rightsDeclared && !!d.rightsEvidence;
   });
 
   readonly publicVisibilityText = computed(() => {
