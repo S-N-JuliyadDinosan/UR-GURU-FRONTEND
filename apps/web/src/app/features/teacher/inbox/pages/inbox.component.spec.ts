@@ -1,15 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { SessionService } from '@ur/core/auth/session.service';
 import { expect, it } from 'vitest';
 import { InboxComponent } from './inbox.component';
-it('retains the inbox route as controlled own-case support and ignores arbitrary conversation parameters', async () => {
+it('shows separate conversation channels and ignores arbitrary conversation parameters', async () => {
   TestBed.configureTestingModule({
-    providers: [
-      provideRouter([{ path: 'teacher/inbox', component: InboxComponent }]),
-      { provide: SessionService, useValue: { current: () => null, previewRole: () => 'teacher' } },
-    ],
+    providers: [provideRouter([{ path: 'teacher/inbox', component: InboxComponent }])],
   });
   const harness = await RouterTestingHarness.create('/teacher/inbox?conversation=admin');
   for (const url of [
@@ -19,12 +15,20 @@ it('retains the inbox route as controlled own-case support and ignores arbitrary
   ]) {
     await harness.navigateByUrl(url);
     harness.detectChanges();
-    expect(harness.routeNativeElement!.querySelector('ur-teacher-support-center')).not.toBeNull();
-    expect(harness.routeNativeElement!.querySelector('dialog[open]')).toBeNull();
-    expect(harness.routeNativeElement!.querySelector('[role=log]')).toBeNull();
-    expect(
-      harness.routeNativeElement!.querySelector('.new-request')?.hasAttribute('disabled'),
-    ).toBe(true);
-    expect(harness.routeNativeElement!.textContent).not.toContain('Official communication channel');
+    const root = harness.routeNativeElement!;
+    expect(root.querySelector('h1')?.textContent).toBe('Tutor Inbox');
+    expect(root.querySelector('ur-teacher-support-center')).toBeNull();
+    expect(root.querySelector('a')?.getAttribute('href')).toBe('/teacher/support');
+    expect(root.querySelector('.inbox-conversation h2')?.textContent?.trim()).toBe(
+      'Admin conversations',
+    );
+    expect(root.querySelector('[role=log], form')).toBeNull();
   }
+  const root = harness.routeNativeElement!;
+  root.querySelectorAll('button')[1].click();
+  harness.detectChanges();
+  expect(root.querySelector('.inbox-conversation h2')?.textContent?.trim()).toBe(
+    'Student conversations',
+  );
+  expect(root.textContent).toContain('Direct messaging is currently unavailable.');
 });

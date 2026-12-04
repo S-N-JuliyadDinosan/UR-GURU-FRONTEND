@@ -1,1 +1,29 @@
-<ur-teacher-support-center />
+<header class="inbox-heading">
+  <h1>{{ 'Tutor Inbox' | tutorText }}</h1>
+  <a routerLink="/teacher/support">{{ 'Help & Support' | tutorText }}</a>
+</header>
+<section class="card inbox" aria-labelledby="inbox-conversations">
+  <div class="inbox-channels">
+    <h2 id="inbox-conversations">{{ 'Conversations' | tutorText }}</h2>
+    <button
+      type="button"
+      [attr.aria-pressed]="channel() === 'admin'"
+      (click)="channel.set('admin')"
+    >
+      {{ 'Admin' | tutorText }}
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="channel() === 'students'"
+      (click)="channel.set('students')"
+    >
+      {{ 'Students' | tutorText }}
+    </button>
+  </div>
+  <div class="inbox-conversation" aria-live="polite">
+    <h2>
+      {{ (channel() === 'admin' ? 'Admin conversations' : 'Student conversations') | tutorText }}
+    </h2>
+    <p>{{ 'Direct messaging is currently unavailable.' | tutorText }}</p>
+  </div>
+</section>

@@ -2,3 +2,45 @@
   display: block;
   min-width: 0;
 }
+.inbox-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(180px, 24%) minmax(0, 1fr);
+  min-height: 280px;
+}
+.inbox-channels,
+.inbox-conversation {
+  padding: 24px;
+}
+.inbox-channels {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  border-inline-end: 1px solid #c6d4f5;
+}
+.inbox h2 {
+  margin-top: 0;
+}
+.inbox button {
+  min-height: 44px;
+  text-align: start;
+}
+.inbox button[aria-pressed='true'] {
+  background: #dbe8ff;
+  color: #172c60;
+}
+@media (max-width: 700px) {
+  .inbox {
+    grid-template-columns: 1fr;
+  }
+  .inbox-channels {
+    border-inline-end: 0;
+    border-bottom: 1px solid #c6d4f5;
+  }
+}

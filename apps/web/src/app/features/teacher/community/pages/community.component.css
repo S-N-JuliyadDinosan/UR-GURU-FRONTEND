@@ -244,7 +244,7 @@ dialog h3 {
   .forum-actions button {
     flex: 1 1 140px;
   }
-  .forum-heading > button {
+  .forum-heading button {
     width: 100%;
   }
 }

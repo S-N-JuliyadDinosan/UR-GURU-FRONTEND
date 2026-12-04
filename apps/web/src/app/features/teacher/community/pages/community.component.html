@@ -8,14 +8,15 @@
     <p class="eyebrow">{{ 'Learn together. Teach together.' | tutorText }}</p>
     <h1>{{ 'Community Forum' | tutorText }}</h1>
     <p>{{ 'Shared academic discussions across authorized subjects.' | tutorText }}</p>
+    <button
+      type="button"
+      [disabled]="!forum.canPost() || forum.locked() || !forum.mayRetry()"
+      (click)="openCompose($event)"
+    >
+      {{ 'Create academic post' | tutorText }}
+    </button>
   </div>
-  <button
-    type="button"
-    [disabled]="!forum.canPost() || forum.locked() || !forum.mayRetry()"
-    (click)="openCompose($event)"
-  >
-    {{ 'Create academic post' | tutorText }}
-  </button>
+  <div class="forum-hero-art" aria-hidden="true"></div>
 </header>
 <p class="forum-state" role="status" aria-live="polite">
   {{ stateText(forum.state()) | tutorText }}
