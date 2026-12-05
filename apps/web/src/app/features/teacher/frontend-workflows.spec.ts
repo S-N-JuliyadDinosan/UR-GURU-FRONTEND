@@ -38,7 +38,7 @@ afterEach(() => {
   TestBed.resetTestingModule();
 });
 
-it('restores batches, papers, payout details and evaluation data, then clears all on logout', () => {
+it('restores batches, papers and nonfinancial preferences, then clears all on logout', () => {
   sessionStorage.clear();
   const create = () =>
     TestBed.runInInjectionContext(() => {
@@ -46,28 +46,28 @@ it('restores batches, papers, payout details and evaluation data, then clears al
       return {
         batches: state.field('batches', [] as { name: string }[]),
         papers: state.field('papers', [] as { title: string }[]),
-        payout: state.field('payout', { bank: '', account: '' }),
+        preference: state.field('test-preference', { display: '' }),
       };
     });
   let data = create();
   data.batches.set([{ name: 'Biology revision' }]);
   data.papers.set([{ title: 'Cell biology' }]);
-  data.payout.set({ bank: 'Test Bank', account: '012345' });
+  data.preference.set({ display: 'compact' });
   TestBed.flushEffects();
   TestBed.resetTestingModule();
   data = create();
   expect(data.batches()[0].name).toBe('Biology revision');
   expect(data.papers()[0].title).toBe('Cell biology');
-  expect(data.payout().account).toBe('012345');
+  expect(data.preference().display).toBe('compact');
   TestBed.inject(SessionLifecycle).ended.next();
   TestBed.flushEffects();
   expect(data.batches()).toEqual([]);
   expect(data.papers()).toEqual([]);
-  expect(data.payout()).toEqual({ bank: '', account: '' });
+  expect(data.preference()).toEqual({ display: '' });
   TestBed.resetTestingModule();
   data = create();
   expect(data.batches()).toEqual([]);
-  expect(data.payout().account).toBe('');
+  expect(data.preference().display).toBe('');
 });
 
 it('rejects invalid grades and keeps evaluations within registered subjects', () => {
@@ -108,10 +108,9 @@ it('rejects invalid grades and keeps evaluations within registered subjects', ()
   expect(store.grade('s1', 12, 'Changed')).toBe(false);
 });
 
-it('uses the same scoped records for dashboard, schedules, students and earnings', () => {
+it('uses the same scoped records for dashboard, schedules and students', () => {
   const tutor = prepare();
   const activity = TestBed.inject(TutorActivity);
-  expect(activity.gross()).toBe(0);
   expect(activity.enrolled()).toEqual([]);
   expect(activity.schedule()).toEqual([]);
   tutor.subjectDraft.set({
@@ -129,39 +128,8 @@ it('uses the same scoped records for dashboard, schedules, students and earnings
   expect(activity.schedule()).toEqual([]);
   expect(TestBed.inject(TeacherClasses).importLegacy()).toBeTruthy();
   expect(activity.schedule().map((row) => row.title)).toEqual(['Biology lesson']);
-  activity.transactions.set([
-    {
-      reference: 'ours',
-      date: '2026-11-26',
-      subject: 'Biology',
-      grade: 'Grade 12',
-      gross: 1000,
-      status: 'Pending',
-    },
-    {
-      reference: 'other',
-      date: '2026-11-26',
-      subject: 'Physics',
-      grade: 'Grade 12',
-      gross: 9000,
-      status: 'Pending',
-    },
-    {
-      reference: 'grade13',
-      date: '2026-11-26',
-      subject: 'Biology',
-      grade: 'Grade 13',
-      gross: 4000,
-      status: 'Pending',
-    },
-  ]);
-  expect(activity.payments().length).toBe(1);
-  expect(activity.gross()).toBe(1000);
-  expect(activity.commission()).toBe(150);
-  expect(activity.pendingPayout()).toBe(850);
   tutor.subjects.set([]);
   expect(activity.schedule()).toEqual([]);
-  expect(activity.payments()).toEqual([]);
 });
 
 it('translates Tamil and Sinhala labels without changing saved subject values and remembers the language', () => {

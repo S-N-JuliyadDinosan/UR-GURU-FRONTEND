@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { EMPTY, Observable, catchError, defer, filter, finalize, tap, throwError } from 'rxjs';
+import { EMPTY, Observable, catchError, defer, filter, finalize, map, tap, throwError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionLifecycle } from '@ur/core/auth/session-lifecycle';
 import { ApiClient } from '@ur/api/http/api-client.service';
@@ -29,18 +29,19 @@ export interface LoginResponse {
 }
 
 export interface TeacherRegisterRequest {
-  firstName: string;
-  lastName: string;
   email: string;
-  phone: string;
   password: string;
+  fullName: string;
+  nicNumber: string;
+  headline: string | null;
+  dateOfBirth: string;
+  contactNumber: string;
+  districtCity: string;
 }
 
 export interface TeacherRegisterResponse {
-  success?: boolean;
-  message?: string;
-  userId?: string;
-  requireVerification?: boolean;
+  nicCheckStatus?: string;
+  warning?: string | null;
 }
 
 export interface VerifyContactRequest {
@@ -363,19 +364,19 @@ export class TeacherAuthService {
       this.isEmailVerified.set(false);
       this.verifiedFor.set('');
       this.otpError.set(null);
-      return this.apiClient.post<VerifyContactResponse>('/auth/verify-contact', req).pipe(
+      return this.apiClient.postResponse<unknown>('/auth/verify-contact', {
+        email: req.email,
+        code: req.code,
+      }).pipe(
         filter(() => generation === this.generation),
         tap((response) => {
-          if (
-            response?.verified !== true ||
-            (response?.success !== undefined && response.success !== true) ||
-            (response?.user && response.user.email?.trim().toLowerCase() !== this.email)
-          ) {
+          if (response.status !== 204) {
             throw new Error('Verification was not confirmed. Please try again.');
           }
           this.verifiedFor.set(this.email);
           this.isEmailVerified.set(true);
         }),
+        map(() => ({ verified: true })),
         catchError((error) => {
           if (generation !== this.generation) return EMPTY;
           this.otpError.set(this.mapError(error, 'verification'));
@@ -400,20 +401,19 @@ export class TeacherAuthService {
       this.resetVerificationState();
       const generation = this.generation;
       this.isResendingOtp.set(true);
-      return this.apiClient.post<ResendVerificationResponse>('/auth/resend-verification', req).pipe(
+      return this.apiClient.postResponse<unknown>('/auth/resend-verification', {
+        email: req.email,
+      }).pipe(
         filter(() => generation === this.generation),
         tap((response) => {
-          if (response?.success !== true)
+          if (response.status !== 202)
             throw new Error('Verification request was not confirmed. Please try again.');
-          this.retryAfterSeconds.set(
-            this.validDelay(response.cooldownSeconds ?? response.retryAfter),
-          );
-          this.resendAvailableAt = Date.now() + this.retryAfterSeconds() * 1000;
-          this.expiresAt = this.validDelay(response.expiresIn)
-            ? Date.now() + this.validDelay(response.expiresIn) * 1000
-            : 0;
-          this.resendMessage.set('Verification code resent successfully.');
+          this.retryAfterSeconds.set(0);
+          this.resendAvailableAt = 0;
+          this.expiresAt = 0;
+          this.resendMessage.set('If this email has an unverified account, a new code was requested.');
         }),
+        map(() => ({ success: true })),
         catchError((error) => {
           if (generation !== this.generation) return EMPTY;
           if (error instanceof HttpErrorResponse && error.status === 429) {
@@ -490,6 +490,11 @@ export class TeacherAuthService {
       }
       if (error.status === 409) {
         return 'An account with this email address already exists.';
+      }
+      if (context === 'registration' && error.status === 400) {
+        return typeof error.error?.error === 'string'
+          ? error.error.error
+          : 'Invalid registration details. Please check the form fields.';
       }
       if (error.status === 422) {
         return (

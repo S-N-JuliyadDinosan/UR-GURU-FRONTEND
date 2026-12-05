@@ -83,11 +83,12 @@ export const MATERIAL_PDF_RENDERER = new InjectionToken<{
   imports: [TutorTextPipe],
   template: `<div class="pdf-preview">
     <p role="status">{{ message() | tutorText }}</p>
+    <p>{{ 'PDF graphics preview does not provide accessible document text.' | tutorText }}</p>
     <canvas #canvas [attr.aria-label]="'PDF page preview' | tutorText" role="img"></canvas>
     <div class="controls">
       <button type="button" (click)="page.set(page() - 1)" [disabled]="busy() || page() <= 1">
-        {{ 'Previous page' | tutorText }}</button
-      ><span>{{ 'Page' | tutorText }} {{ page() }} / {{ pages() || '—' }}</span
+        {{ 'Previous page' | tutorText }}</button><span
+        >{{ 'Page' | tutorText }} {{ page() }} / {{ pages() || '—' }}</span
       ><button
         type="button"
         (click)="page.set(page() + 1)"

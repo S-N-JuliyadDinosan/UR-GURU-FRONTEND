@@ -1,0 +1,357 @@
+/* Tutor authentication only: student screens and the teaching workspace keep their styles. */
+ur-tutor-portal .tutor-light-auth.access-screen #tutor-email,
+ur-tutor-portal .tutor-light-auth.access-screen #tutor-password {
+  padding-left: 50px;
+  background-repeat: no-repeat;
+  background-position: 17px center;
+  background-size: 20px;
+}
+ur-tutor-portal .tutor-light-auth.access-screen #tutor-email {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23637b9e' stroke-width='1.8'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 6 9 7 9-7'/%3E%3C/svg%3E");
+}
+ur-tutor-portal .tutor-light-auth.access-screen #tutor-password {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23637b9e' stroke-width='1.8'%3E%3Crect x='5' y='10' width='14' height='11' rx='2'/%3E%3Cpath d='M8 10V6a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+}
+ur-tutor-portal
+  .tutor-light-auth.access-screen
+  .teacher-auth-layout
+  .portal-content
+  #registration-heading {
+  color: #152447;
+}
+ur-tutor-portal
+  .tutor-light-auth.access-screen
+  .teacher-auth-layout
+  .portal-content
+  > .registration-steps {
+  margin-bottom: 26px;
+}
+@media (min-width: 901px) {
+  ur-tutor-portal .tutor-light-auth.access-screen.light-registration .portal-panel .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+ur-tutor-portal .tutor-light-auth.access-screen {
+  background: #fff;
+  color: #152447;
+  min-height: 100vh;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .portal-header {
+  background: #fff;
+  color: #152447;
+  border-color: #e2ebf8;
+  backdrop-filter: none;
+  min-height: 64px;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: 0;
+  max-width: none;
+  padding: 0;
+  align-items: stretch;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-visual {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-height: 650px;
+  border: 0;
+  border-radius: 0 9% 7% 0 / 0 48% 45% 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(150deg, #0759e3, #1042b8);
+  overflow: hidden;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-visual::after,
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-visual-caption {
+  display: none;
+}
+ur-tutor-portal
+  .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome)
+  .teacher-auth-copy {
+  display: none;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-visual > img {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center;
+  opacity: 1;
+  filter: none;
+  margin: 0;
+  order: 2;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .portal-content {
+  width: 100%;
+  max-width: 780px;
+  min-width: 0;
+  margin: auto;
+  padding: 40px clamp(24px, 5vw, 80px);
+  color: #152447;
+  box-sizing: border-box;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .portal-panel,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-intro,
+ur-tutor-portal .tutor-light-auth.access-screen .otp-glass {
+  background: #fff;
+  color: #152447;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  backdrop-filter: none;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .portal-content h1,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-content h2,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-content label {
+  color: #152447;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .portal-content h1 {
+  font-size: clamp(27px, 2.6vw, 38px);
+}
+ur-tutor-portal .tutor-light-auth.access-screen .portal-status,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-content small,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-intro > p {
+  color: #607391;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .portal-field input,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-field select,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-field textarea {
+  background: #f1f6ff;
+  color: #152447;
+  border: 1px solid #d6e4fa;
+  border-radius: 12px;
+  min-height: 52px;
+  box-shadow: none;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .access-primary {
+  background: #124cf5;
+  border-color: #124cf5;
+  border-radius: 12px;
+  box-shadow: 0 5px 14px #1648bd18;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .cancel-link {
+  color: #124cf5;
+  background: #fff;
+  border-color: #bfd3f6;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .password-toggle {
+  color: #637b9e;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .light-panel-logo {
+  display: block;
+  object-fit: contain;
+  margin: 0 auto 18px;
+}
+ur-tutor-portal .tutor-light-auth.access-screen #portal-heading,
+ur-tutor-portal .tutor-light-auth.access-screen #sign-in-status {
+  text-align: center;
+}
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-layout {
+  grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.24fr);
+}
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual,
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual {
+  border-radius: 0;
+}
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-copy,
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-copy {
+  position: relative;
+  order: 1;
+  background: none;
+  padding: 36px 38px 8px;
+  z-index: 1;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-copy h2 {
+  margin: 30px 0 18px;
+  color: #fff;
+  font-size: clamp(30px, 3vw, 46px);
+}
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-copy h2 span {
+  color: #91eaff;
+}
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual > img,
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual > img {
+  object-fit: contain;
+  flex: 1;
+  height: 380px;
+  width: 100%;
+  margin: auto 0 0;
+  min-height: 250px;
+}
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .portal-content {
+  max-width: 1050px;
+  margin-block: 0;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .registration-steps li {
+  background: #edf4ff;
+  border-color: #d6e4fa;
+  color: #506d95;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .registration-steps li[aria-current='step'] {
+  background: #124cf5;
+  color: white;
+}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual {
+  height: 100vh;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .intro-content {
+  max-width: 620px;
+}
+@media (max-width: 900px) {
+  ur-tutor-portal
+    .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome)
+    .teacher-auth-visual
+    > img {
+    object-fit: contain;
+    object-position: center;
+    background: #0754ce;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-layout,
+  ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-visual,
+  ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual {
+    position: relative;
+    height: 310px;
+    min-height: 0;
+    border-radius: 0;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-visual > img {
+    object-position: center 58%;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual,
+  ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-copy {
+    padding: 22px !important;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-copy h2 {
+    font-size: 28px;
+    margin-top: 18px;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-copy > p {
+    display: none;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual > img,
+  ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual > img {
+    height: 290px;
+    min-height: 0;
+  }
+}
+@media (max-width: 540px) {
+  ur-tutor-portal
+    .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome)
+    .teacher-auth-visual
+    > img {
+    object-fit: contain;
+    object-position: center;
+    background: #0754ce;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-visual,
+  ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual {
+    height: 230px;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-copy h2 {
+    font-size: 24px;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .visual-brand {
+    font-size: 18px;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .visual-brand small {
+    font-size: 10px;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .visual-brand img {
+    width: 30px;
+    height: 30px;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen .portal-content {
+    padding: 30px 22px 40px;
+  }
+  ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual > img,
+  ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual > img {
+    height: 220px;
+  }
+}
+
+/* Registration artwork fills the viewport after removing its redundant bar. */
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-layout {min-height:100dvh;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual {height:100dvh;min-height:100dvh;align-self:start;background:linear-gradient(150deg,#0759e3,#1042b8);}
+@media(max-width:1000px){
+ ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual {height:auto;min-height:310px;}
+}
+@media(max-width:600px){
+ ur-tutor-portal .tutor-light-auth.access-screen.light-registration .teacher-auth-visual {min-height:230px;}
+}
+
+/* Role selection opens a focused account-choice screen. */
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-visual {display:none;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-layout {grid-template-columns:minmax(0,1fr);min-height:100dvh;background:#fff;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content {max-width:520px;width:100%;margin:auto;padding:40px 24px;background:#fff;}
+
+/* Shared soft-blue presentation for Teacher forgot and reset password routes. */
+ur-teacher-password-recovery .access-screen {min-height:100dvh;background:radial-gradient(ellipse at 0 100%,#d8eaff,transparent 60%),linear-gradient(135deg,#f6faff,#e8f2ff);color:#15335c;}
+ur-teacher-password-recovery .access-screen .portal-header {background:#f8fbff;border-bottom:1px solid #d8e7fa;color:#173c6d;backdrop-filter:none;}
+ur-teacher-password-recovery .access-screen .teacher-auth-layout {align-items:center;gap:clamp(24px,4vw,64px);padding-block:40px;}
+ur-teacher-password-recovery .access-screen .teacher-auth-visual.auth-illustration {background:radial-gradient(ellipse at 50% 85%,#bddcff,transparent 65%),linear-gradient(145deg,#e1efff,#c4ddfa);border:1px solid #c4daf5;box-shadow:0 12px 40px #315c9410;border-radius:26px;min-height:560px;}
+ur-teacher-password-recovery .access-screen .teacher-auth-visual .teacher-auth-copy :is(h2,p),
+ur-teacher-password-recovery .access-screen .teacher-auth-visual .visual-brand {color:#153b70;}
+ur-teacher-password-recovery .access-screen .teacher-auth-visual .visual-brand small {color:#4b6b94;}
+ur-teacher-password-recovery .access-screen .teacher-auth-visual > img {filter:none;max-height:320px;object-fit:contain;}
+ur-teacher-password-recovery .access-screen .portal-content {color:#15335c;min-width:0;}
+ur-teacher-password-recovery .access-screen .portal-panel {background:linear-gradient(145deg,#fff,#f7fbff);border:1px solid #d4e4f8;box-shadow:0 12px 36px #315c9412;border-radius:24px;}
+ur-teacher-password-recovery .access-screen .portal-panel :is(h1,label) {color:#15335c;}
+ur-teacher-password-recovery .access-screen .portal-status {color:#536d91;}
+ur-teacher-password-recovery .access-screen .portal-panel input {background:#f4f8ff;border-color:#bdd4f3;color:#17365f;}
+ur-teacher-password-recovery .access-screen .cancel-link {background:#f0f7ff;border-color:#c4daf7;color:#165dc1;}
+@media(max-width:1000px){
+ ur-teacher-password-recovery .access-screen .teacher-auth-layout {grid-template-columns:minmax(0,1fr);padding:24px 18px;}
+ ur-teacher-password-recovery .access-screen .teacher-auth-visual.auth-illustration {min-height:260px;width:100%;max-width:640px;margin-inline:auto;}
+ ur-teacher-password-recovery .access-screen .teacher-auth-visual > img {height:200px;}
+ ur-teacher-password-recovery .access-screen .portal-content {width:100%;max-width:640px;margin-inline:auto;}
+}
+
+/* Reuse the existing role-selection waves on Tutor authentication surfaces. */
+ur-tutor-portal .tutor-light-auth.access-screen,
+ur-teacher-password-recovery .access-screen {
+ background-color:#f1f8ff;
+ background-image:url('/assets/ur-guru-top-wave.svg'),url('/assets/ur-guru-soft-wave.svg'),radial-gradient(ellipse 90% 30% at 100% 0%,#08b8f417,transparent 75%),linear-gradient(180deg,#eef6ff,#f1f8ff);
+ background-position:top right,bottom center,center,center;
+ background-size:100% clamp(140px,22vw,290px),100% clamp(76px,12vw,155px),100% 100%,100% 100%;
+ background-repeat:no-repeat;
+}
+ur-tutor-portal .tutor-light-auth.access-screen .teacher-auth-layout,
+ur-tutor-portal .tutor-light-auth.access-screen .portal-content,
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .teacher-auth-layout,
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content,
+ur-teacher-password-recovery .access-screen .teacher-auth-layout {background:transparent;}
+
+/* Readable, responsive Tutor account choices on large and small screens. */
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content {max-width:680px;padding:clamp(24px,5vw,56px) 24px;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro {width:100%;max-width:none;box-sizing:border-box;background:transparent;padding:clamp(12px,3vw,28px);text-align:center;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro .portal-logo {width:clamp(104px,10vw,136px);height:auto;margin-inline:auto;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro #intro-heading {font-size:clamp(30px,3vw,44px);line-height:1.2;margin:26px 0 18px;overflow-wrap:anywhere;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro > p {font-size:clamp(16px,1.3vw,19px);line-height:1.7;margin-bottom:30px;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .intro-actions {display:grid;gap:14px;width:100%;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .intro-actions > a {font-size:clamp(16px,1.3vw,19px);line-height:1.5;min-height:60px;padding:16px 20px;box-sizing:border-box;white-space:normal;display:flex;align-items:center;justify-content:center;}
+ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro > small {display:block;font-size:clamp(13px,1vw,15px);line-height:1.7;margin-top:24px;}
+@media(max-width:480px){
+ ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-content {padding:28px 16px;}
+ ur-tutor-portal .tutor-light-auth.access-screen.light-welcome .portal-intro {padding:8px 0;}
+}
+
+/* Login uses the same soft glass treatment as the supplied Tutor reference. */
+ur-tutor-portal .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome) .portal-panel {padding:clamp(24px,4vw,48px);border:1px solid #ffffffde;border-radius:32px;background:linear-gradient(135deg,#ffffffc9,#e1e9ffcf);box-shadow:0 18px 65px #2443a421;backdrop-filter:blur(14px);}
+ur-tutor-portal .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome) .teacher-auth-visual {border-radius:0 12% 25% 0 / 0 35% 28% 0;}
+ur-tutor-portal .tutor-light-auth.access-screen:not(.light-registration):not(.light-welcome) .access-primary {background:linear-gradient(105deg,#345bff,#1149e8,#00a6ce);border-radius:18px;box-shadow:0 8px 22px #2a50df25;}

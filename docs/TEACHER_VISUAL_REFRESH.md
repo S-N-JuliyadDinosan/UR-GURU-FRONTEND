@@ -115,3 +115,24 @@ Assets saved in apps/web/public/teacher-premium/. Generated originals retained i
 **reset-shield.png** (transparent background requested):
 
 > A premium 3D decorative illustration of a luminous blue glass shield holding a glossy closed padlock, small rounded blank password field beneath with abstract circular dots, elegant subtle orbit ring, cobalt cyan violet highlights, soft studio product rendering, centered compact composition on fully transparent background. No text, no letters, no readable passwords, no logo, no UI screen, no watermark. For a teacher reset-password screen.
+
+## Light Tutor authentication follow-up — 30 November 2026
+
+Tutor welcome, sign-in and registration now use a white/light-blue form area with blue tutor artwork, matching the supplied Student layout direction. Student pages/styles are unchanged. Shared role selection adds separate tutor/continueTutor locale keys, labels the role Tutor, and navigates to /teacher/portal?step=welcome. The existing Create tutor account and I already have an account links still enter the existing register/sign-in workflow. Existing auth/registration handlers, required fields and step validation were retained.
+
+Styles live in apps/web/src/_teacher-auth-light.scss and are scoped to ur-tutor-portal .tutor-light-auth. Desktop registration fields use two columns; narrower layouts stack. Tablet/mobile login art uses contain sizing so faces are not cropped. Registration/OTP steps retain their existing progression. No dashboard, Student or Admin theme change is included.
+
+Browser evidence: clicked Continue as Tutor, observed the welcome account-choice page, followed existing-account link to Tutor Sign In and Create tutor account link to Tutor Registration. Welcome/sign-in/register were checked at 1366x900, 768x1024 and 390x844: white page background, no horizontal overflow, loaded tutor artwork and no browser console errors. Registration heading contrast and desktop two-column alignment were checked. No credentials, OTP or agreement were submitted. Production build and full regression results are reported in the task completion.
+
+New generated project assets (originals retained under Codex generated_images):
+
+- apps/web/public/teacher-premium/tutor-login-light.png
+- apps/web/public/teacher-premium/tutor-register-light.png
+
+Exact login artwork prompt:
+
+> Premium polished 3D editorial illustration for a Sri Lankan tutor platform authentication screen. Three friendly adult Sri Lankan tutors, woman in elegant royal blue sari, man in pale blue professional shirt, woman in smart white blouse, collaborating around a laptop and open teaching books at a desk. Clearly adult professional teachers, no school uniforms or backpacks. Cobalt and azure blue studio background with subtle shelves, plant and small golden sparkle accents. Portrait composition, people and desk in lower two thirds, complete faces visible, refined natural expressive faces, high-quality dimensional illustration, soft lighting. No text, no letters, no logos, no UI or watermark.
+
+Exact registration artwork prompt (transparent background requested):
+
+> A single friendly adult Sri Lankan woman tutor, elegant royal blue sari with subtle silver border, holding a few teaching books and a slim tablet, confident welcoming smile, full face and upper body completely visible, standing three-quarter pose. Premium polished 3D editorial illustration with natural expressive face, soft studio lighting, refined education brand artwork. Fully transparent background, generous margin around head and hands. No school uniform, no backpack, no students, no text, no letters, no logo, no UI or watermark.

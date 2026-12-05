@@ -493,3 +493,15 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .otp-screen *, .otp-screen *::before { animation: none; transition: none; }
 }
+
+/* Keep short fields compact beside taller document cards. */
+.form-grid {align-items:start;gap:24px;}
+.portal-field {align-self:start;align-content:start;grid-auto-rows:max-content;}
+.portal-field > :is(input,select) {height:54px;min-height:54px;align-self:start;}
+.portal-field > textarea {min-height:100px;}
+.portal-field > ur-identity-document {display:block;min-width:0;}
+
+/* Finish ordinary fields before document cards so card height cannot create
+   empty rows between short inputs. Keep DOM and keyboard reading order aligned. */
+.form-grid > .full-width-field {grid-column:1 / -1;}
+.identity-form-grid, .qualification-form-grid {row-gap:18px;}

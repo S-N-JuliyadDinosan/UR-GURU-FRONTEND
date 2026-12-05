@@ -6,7 +6,7 @@
   <div class="roles">
     <section class="role-card">
       <div class="role-head">
-        <span class="role-icon" aria-hidden="true">🎓</span>
+        <span class="role-icon" aria-hidden="true">&#x1F393;</span>
         <div>
           <h2>{{ 'student' | transloco }}</h2>
           <p>{{ 'studentHint' | transloco }}</p>
@@ -17,13 +17,13 @@
 
     <section class="role-card">
       <div class="role-head">
-        <span class="role-icon" aria-hidden="true">👩‍🏫</span>
+        <span class="role-icon" aria-hidden="true">&#x1F469;&#x200D;&#x1F3EB;</span>
         <div>
           <h2>{{ 'teacher' | transloco }}</h2>
           <p>{{ 'teacherHint' | transloco }}</p>
         </div>
       </div>
-      <a class="access-primary" routerLink="/teacher/login">{{ 'continueTeacher' | transloco }}</a>
+      <a class="access-primary" routerLink="/teacher/portal" [queryParams]="{ step: 'welcome' }">{{ 'continueTeacher' | transloco }}</a>
     </section>
   </div>
 </main>

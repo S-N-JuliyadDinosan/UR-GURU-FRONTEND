@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
@@ -76,7 +76,7 @@ function setup(available = true) {
         provide: APP_SETTINGS,
         useValue: { production: true, previewEnabled: true, apiBaseUrl: '/api/v1' },
       },
-      { provide: ApiClient, useValue: { post } },
+      { provide: ApiClient, useValue: { post, postResponse: vi.fn().mockReturnValue(of(new HttpResponse({ status: 204 }))) } },
       { provide: TEACHER_APPLICATION_PORT, useValue: available ? port : null },
     ],
   });

@@ -1,0 +1,250 @@
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+  color: #14294c;
+}
+.forum-heading,
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.forum-heading {
+  margin: 22px 0;
+  color: #f2f7ff;
+}
+.eyebrow {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-weight: 750;
+}
+h1 {
+  margin: 6px 0;
+  font-size: clamp(27px, 4cqi, 38px);
+}
+h2 {
+  font-size: 20px;
+  line-height: 1.5;
+}
+p {
+  line-height: 1.7;
+}
+.forum-state {
+  padding: 16px;
+  border: 1px solid #a9c9f4;
+  border-radius: 14px;
+  background: #eaf3ff;
+  color: #173e70;
+}
+.forum-card {
+  min-width: 0;
+  margin: 18px 0;
+  padding: clamp(18px, 3cqi, 28px);
+  border: 1px solid #cddff8;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff, #f1f7ff);
+  color: #14294c;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+.safety {
+  border-inline-start: 4px solid #52b9ef;
+}
+.safety p {
+  margin-bottom: 0;
+}
+.forum-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+label {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #b6cceb;
+  border-radius: 11px;
+  padding: 12px;
+  background: #f4f8ff;
+  color: #14294c;
+  font: inherit;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #2354bc;
+  border-radius: 11px;
+  background: #1754db;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.secondary {
+  background: #fff;
+  color: #18459a;
+  border-color: #b6cbee;
+}
+button:disabled,
+input:read-only,
+textarea:read-only,
+select:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #17a9eb;
+  outline-offset: 3px;
+}
+.forum-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 18px 0 10px;
+}
+.muted,
+small {
+  color: #536986;
+  font-size: 13px;
+}
+small {
+  display: block;
+  line-height: 1.6;
+  margin-top: 9px;
+}
+.feed-count {
+  color: #eef6ff;
+}
+.subject-chip,
+.status-chip,
+.teacher-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #c2d5f1;
+  border-radius: 18px;
+  padding: 5px 11px;
+  background: #e8f0fd;
+  color: #214982;
+  font-size: 12px;
+  font-weight: 650;
+}
+.teacher-badge.verified {
+  background: #dff5ed;
+  color: #175b47;
+  border-color: #a5d5c3;
+}
+.author-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.post-title {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #183d82;
+  font-size: 20px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  min-height: 34px;
+}
+.post-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.summary {
+  max-height: 11em;
+  overflow: auto;
+}
+.forum-skeleton {
+  height: 130px;
+  margin: 18px 0;
+  border-radius: 18px;
+  background: linear-gradient(90deg, #d7e4fa, #f3f7ff, #d7e4fa);
+}
+.comments {
+  list-style: none;
+  padding: 0;
+}
+.comments li {
+  padding: 20px 0;
+  border-bottom: 1px solid #d6e2f2;
+}
+.comments button {
+  margin-top: 12px;
+}
+.reply-form,
+.report-review {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #cdddef;
+}
+dialog {
+  box-sizing: border-box;
+  width: min(780px, calc(100vw - 28px));
+  max-height: 88vh;
+  overflow: auto;
+  border: 1px solid #bad1f4;
+  border-radius: 20px;
+  padding: clamp(18px, 4vw, 30px);
+  background: #f8fbff;
+  color: #14294c;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #061536a8;
+}
+dialog h2 {
+  margin: 0;
+}
+dialog h3 {
+  line-height: 1.6;
+}
+@container (max-width:650px) {
+  .forum-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .forum-filters button {
+    grid-column: 1/-1;
+  }
+}
+@container (max-width:400px) {
+  .forum-filters {
+    grid-template-columns: 1fr;
+  }
+  .forum-actions button {
+    flex: 1 1 140px;
+  }
+  .forum-heading button {
+    width: 100%;
+  }
+}
