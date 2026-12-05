@@ -110,7 +110,7 @@ describe('T07 Teacher session security', () => {
       .expectOne('/api/v1/auth/login')
       .flush({ accessToken: 'test', user: { role: 'teacher', ...teacher().identity } });
     auth.verifyContact({ email: 'a@example.com', code: '123456' }).subscribe();
-    requests.expectOne('/api/v1/auth/verify-contact').flush({ verified: true });
+    requests.expectOne('/api/v1/auth/verify-contact').flush(null, { status: 204, statusText: 'No Content' });
     expect(auth.isVerifiedFor('a@example.com')).toBe(true);
     await session.logout();
     expect(auth.isVerifiedFor('a@example.com')).toBe(false);

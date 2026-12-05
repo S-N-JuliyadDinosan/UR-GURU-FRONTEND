@@ -459,9 +459,16 @@ export class TutorPortalComponent implements OnDestroy {
     const lastName = String(data.get('family-name') ?? '').trim();
     const email = String(data.get('email') ?? '').trim();
     const mobile = String(data.get('tel') ?? '').trim();
+    const dateOfBirth = String(data.get('dateOfBirth') ?? '').trim();
+    const nicNumber = String(data.get('nicNumber') ?? '').trim();
+    const districtCity = String(data.get('districtCity') ?? '').trim();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       this.registerErrorMessage.set('Enter a valid email address.');
+      return;
+    }
+    if (!dateOfBirth || dateOfBirth > new Date().toISOString().slice(0, 10) || !nicNumber || !districtCity) {
+      this.registerErrorMessage.set('Complete your date of birth, NIC number and district.');
       return;
     }
 
@@ -469,20 +476,30 @@ export class TutorPortalComponent implements OnDestroy {
     this.authService.setVerificationEmail(email);
     this.draft.identity.clear();
     this.draft.registration.set({ firstName, lastName, email, mobile });
+    this.draft.profile.update((profile) => ({
+      ...profile,
+      name: `${firstName} ${lastName}`.trim(),
+      district: districtCity,
+    }));
+    this.draft.onboardingDetails.update((details) => ({
+      ...details,
+      'date-of-birth': dateOfBirth,
+      'nic-number': nicNumber,
+    }));
+    this.applicationSummary.tutor = `${firstName} ${lastName}`.trim();
+    this.addressDistrict = districtCity;
     this.registerErrorMessage.set(null);
-
-    if (this.dashboardPreviewEnabled) {
-      void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'verify-contact' } });
-      return;
-    }
 
     this.authService
       .registerTeacher({
-        firstName,
-        lastName,
         email,
-        phone: mobile,
         password: password.value,
+        fullName: `${firstName} ${lastName}`.trim(),
+        nicNumber,
+        headline: null,
+        dateOfBirth,
+        contactNumber: mobile,
+        districtCity,
       })
       .subscribe({
         next: () => {

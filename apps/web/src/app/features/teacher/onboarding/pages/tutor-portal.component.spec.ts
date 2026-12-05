@@ -7,7 +7,7 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { expect, it, describe, vi } from 'vitest';
 import { of, Subject, throwError } from 'rxjs';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { TeacherAuthService } from '../../teacher-auth.service';
 import { TutorPortalComponent } from './tutor-portal.component';
 
@@ -20,7 +20,7 @@ describe('TutorPortalComponent', () => {
           provide: APP_SETTINGS,
           useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' },
         },
-        { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})) } },
+        { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})), postResponse: vi.fn().mockReturnValue(of(new HttpResponse({ status: 204 }))) } },
       ],
     });
 
@@ -84,7 +84,7 @@ describe('TutorPortalComponent', () => {
           provide: APP_SETTINGS,
           useValue: { production: true, previewEnabled: false, apiBaseUrl: '/api/v1' },
         },
-        { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})) } },
+        { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})), postResponse: vi.fn().mockReturnValue(of(new HttpResponse({ status: 204 }))) } },
       ],
     });
 
@@ -105,7 +105,7 @@ describe('TutorPortalComponent', () => {
           provide: APP_SETTINGS,
           useValue: { production: false, previewEnabled: true, apiBaseUrl: '/api/v1' },
         },
-        { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})) } },
+        { provide: ApiClient, useValue: { post: vi.fn().mockReturnValue(of({})), postResponse: vi.fn().mockReturnValue(of(new HttpResponse({ status: 204 }))) } },
       ],
     });
     expect(teachingStreams).toHaveLength(2);
@@ -125,6 +125,12 @@ describe('TutorPortalComponent', () => {
     enter('confirm-password', 'Example!42');
     expect(field('confirm-password').validity.valid).toBe(true);
     await harness.navigateByUrl(base + 'verify-otp');
+    expect(harness.routeNativeElement!.textContent).toContain(
+      'Check your inbox for the verification code.',
+    );
+    expect(harness.routeNativeElement!.textContent).not.toContain(
+      'Session restoration is unavailable.',
+    );
     enter('verification-code', '12345');
     field('verification-code').form!.requestSubmit();
     expect(TestBed.inject(Router).url).toContain('verify-otp');
@@ -133,7 +139,7 @@ describe('TutorPortalComponent', () => {
       email: 'teacher@example.com',
     }));
     const api = TestBed.inject(ApiClient);
-    vi.mocked(api.post).mockReturnValue(of({ verified: true }));
+    vi.mocked(api.postResponse).mockReturnValue(of(new HttpResponse({ status: 204 })));
     harness.detectChanges();
     enter('verification-code', '123456');
     field('verification-code').form!.requestSubmit();
@@ -158,8 +164,8 @@ describe('TutorPortalComponent', () => {
     expect(field('institution').value).toBe('Sample University');
   });
 });
-it('continues local registration without posting sample credentials', async () => {
-  const post = vi.fn();
+it('submits the backend teacher contract before opening verification', async () => {
+  const post = vi.fn().mockReturnValue(of({ nicCheckStatus: 'Matched' }));
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
@@ -177,13 +183,25 @@ it('continues local registration without posting sample credentials', async () =
   fill('#last-name', 'Tutor');
   fill('#registration-email', 'demo@example.com');
   fill('#mobile', '0771234567');
+  fill('#registration-date-of-birth', '1990-05-03');
+  fill('#registration-nic-number', '901234567V');
+  fill('#registration-district', 'Colombo');
   fill('#new-password', 'Example!42');
   fill('#confirm-password', 'Example!42');
   form.querySelector<HTMLInputElement>('input[type=checkbox]')!.checked = true;
   form.requestSubmit();
   await harness.fixture.whenStable();
   expect(TestBed.inject(Router).url).toContain('verify-contact');
-  expect(post).not.toHaveBeenCalled();
+  expect(post).toHaveBeenCalledWith('/auth/register/teacher', {
+    email: 'demo@example.com',
+    password: 'Example!42',
+    fullName: 'Demo Tutor',
+    nicNumber: '901234567V',
+    headline: null,
+    dateOfBirth: '1990-05-03',
+    contactNumber: '0771234567',
+    districtCity: 'Colombo',
+  });
 });
 
 it('requires a teaching medium, supports all three checkboxes, and restores the choices without a preferred-language field', async () => {
@@ -239,12 +257,12 @@ it('requires a teaching medium, supports all three checkboxes, and restores the 
 
 it('production OTP waits for backend proof and rejects direct navigation using persisted draft proof', async () => {
   const response = new Subject<unknown>(),
-    post = vi.fn().mockReturnValue(response);
+    postResponse = vi.fn().mockReturnValue(response);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
       { provide: APP_SETTINGS, useValue: { production: true, previewEnabled: true } },
-      { provide: ApiClient, useValue: { post } },
+      { provide: ApiClient, useValue: { postResponse } },
     ],
   });
   const draft = TestBed.inject(TutorDraftService);
@@ -260,10 +278,10 @@ it('production OTP waits for backend proof and rejects direct navigation using p
   input.form!.requestSubmit();
   input.form!.requestSubmit();
   harness.detectChanges();
-  expect(post).toHaveBeenCalledTimes(1);
+  expect(postResponse).toHaveBeenCalledTimes(1);
   expect(TestBed.inject(Router).url).toContain('verify-otp');
   expect(TestBed.inject(TeacherAuthService).isEmailVerified()).toBe(false);
-  response.next({ verified: true });
+  response.next(new HttpResponse({ status: 204 }));
   response.complete();
   await harness.fixture.whenStable();
   harness.detectChanges();
@@ -273,7 +291,7 @@ it('production OTP waits for backend proof and rejects direct navigation using p
 it.each([false, null, 'missing', 401, 410, 503])(
   'does not advance production OTP for failed confirmation %s',
   async (result) => {
-    const post = vi
+    const postResponse = vi
       .fn()
       .mockReturnValue(
         typeof result === 'number'
@@ -284,7 +302,7 @@ it.each([false, null, 'missing', 401, 410, 503])(
       providers: [
         provideRouter([{ path: 'teacher/portal', component: TutorPortalComponent }]),
         { provide: APP_SETTINGS, useValue: { production: true, previewEnabled: false } },
-        { provide: ApiClient, useValue: { post } },
+        { provide: ApiClient, useValue: { postResponse } },
       ],
     });
     TestBed.inject(TutorDraftService).registration.update((value) => ({

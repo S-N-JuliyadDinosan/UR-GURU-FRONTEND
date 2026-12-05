@@ -4,7 +4,9 @@
   [class.light-welcome]="showingWelcome()"
   [class.otp-screen]="registrationStep() === 3"
 >
-  <ur-teacher-session-notice />
+  @if (!registrationStep()) {
+    <ur-teacher-session-notice />
+  }
   <div class="teacher-auth-layout">
     <aside
       class="teacher-auth-visual"
@@ -588,11 +590,9 @@
                     {{ 'Enter the verification code for' | tutorText }}
                     <strong>{{ registeredEmail() || 'your registered email' | tutorText }}</strong>.
                   </p>
-                  @if (!dashboardPreviewEnabled) {
-                    <p class="portal-status">
-                      {{ 'Check your inbox for the verification code.' | tutorText }}
-                    </p>
-                  }
+                  <p class="portal-status">
+                    {{ 'Check your inbox for the verification code.' | tutorText }}
+                  </p>
                 </div>
 
                 @if (authService.otpError(); as err) {
@@ -653,8 +653,7 @@
                 </div>
 
                 <div class="otp-meta-actions">
-                  @if (!dashboardPreviewEnabled) {
-                    <div class="resend-wrapper">
+                  <div class="resend-wrapper">
                       @if (resendCooldown() > 0) {
                         <span class="cooldown-text"
                           >{{ 'Resend code in' | tutorText }} {{ resendCooldown() | tutorText
@@ -673,8 +672,7 @@
                           }}
                         </button>
                       }
-                    </div>
-                  }
+                  </div>
                   <button type="button" class="change-email-btn" (click)="changeEmail()">
                     {{ 'Change Email' | tutorText }}
                   </button>
@@ -714,12 +712,10 @@
                 <strong>{{ registeredEmail() || 'your email' | tutorText }}</strong>
               </p>
               <p class="portal-status">
-                {{
-                  (dashboardPreviewEnabled
-                    ? 'Continue with a sample code for this preview.'
-                    : 'A one-time verification code will be sent to complete your registration.'
-                  ) | tutorText
-                }}
+                {{ 'A verification code was requested when you submitted registration.' | tutorText }}
+              </p>
+              <p class="portal-status">
+                {{ 'Check your inbox for the verification code.' | tutorText }}
               </p>
               <div class="form-actions">
                 <a
@@ -727,7 +723,7 @@
                   routerLink="/teacher/portal"
                   [queryParams]="{ step: 'verify-otp' }"
                 >
-                  {{ 'Continue to Verification →' | tutorText }}
+                  {{ 'Enter Verification Code →' | tutorText }}
                 </a>
                 <a
                   class="cancel-link"
@@ -746,12 +742,7 @@
               (submit)="continueRegistration($event, registrationPassword, confirmPassword)"
             >
               <p class="portal-status" id="registration-status">
-                {{
-                  (dashboardPreviewEnabled
-                    ? 'Try tutor registration with sample details.'
-                    : 'Create your tutor account to begin onboarding.'
-                  ) | tutorText
-                }}
+                {{ 'Create your tutor account to begin onboarding.' | tutorText }}
               </p>
               @if (registerErrorMessage() || authService.registerError(); as err) {
                 <div class="auth-alert" role="alert">
@@ -808,6 +799,37 @@
                     required
                     [value]="draft.registration().mobile"
                   />
+                </div>
+                <div class="portal-field">
+                  <label for="registration-date-of-birth">{{ 'Date of Birth' | tutorText }}</label>
+                  <input
+                    id="registration-date-of-birth"
+                    name="dateOfBirth"
+                    type="date"
+                    required
+                    [value]="draft.onboardingDetails()['date-of-birth'] || ''"
+                    (input)="rememberDetail('date-of-birth', $event)"
+                  />
+                </div>
+                <div class="portal-field">
+                  <label for="registration-nic-number">{{ 'NIC Number' | tutorText }}</label>
+                  <input
+                    id="registration-nic-number"
+                    name="nicNumber"
+                    required
+                    maxlength="20"
+                    [value]="draft.onboardingDetails()['nic-number'] || ''"
+                    (input)="rememberDetail('nic-number', $event)"
+                  />
+                </div>
+                <div class="portal-field">
+                  <label for="registration-district">{{ 'District' | tutorText }}</label>
+                  <select id="registration-district" name="districtCity" required [value]="draft.profile().district">
+                    <option value="">{{ 'Select your district' | tutorText }}</option>
+                    @for (district of districts; track district) {
+                      <option [value]="district">{{ district | tutorText }}</option>
+                    }
+                  </select>
                 </div>
                 <div class="portal-field">
                   <label for="new-password">{{ 'Create Password' | tutorText }}</label>
