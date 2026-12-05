@@ -161,7 +161,7 @@ ur-teacher-layout .topbar .btn.secondary {
 }
 ur-teacher-layout .content > .notice,
 ur-teacher-layout .content .data-notice,
-ur-teacher-layout .content > router-outlet + * > :is(.publish-note, .profile-notice, .notice) {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > :is(.publish-note, .profile-notice, .notice) {
   padding: 12px 16px;
   border: 1px solid #6eaeff45;
   border-radius: 12px;
@@ -169,20 +169,20 @@ ur-teacher-layout .content > router-outlet + * > :is(.publish-note, .profile-not
   color: #d8e8ff;
   font-size: 14px;
 }
-ur-teacher-layout .content > router-outlet + * {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * {
   color: var(--teacher-ink);
 }
-ur-teacher-layout .content > router-outlet + * > :is(h1, h2, h3),
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > :is(h1, h2, h3),
 ur-teacher-layout .content .dashboard-section > h2 {
   color: #f1f7ff;
   letter-spacing: -0.035em;
 }
-ur-teacher-layout .content > router-outlet + * > h1 {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > h1 {
   font-size: clamp(26px, 3vw, 36px);
   font-weight: 760;
   margin: 18px 0 8px;
 }
-ur-teacher-layout .content > router-outlet + * > p {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > p {
   color: #c1d3ee;
   line-height: 1.7;
 }
@@ -677,7 +677,7 @@ ur-tutor-portal .access-screen .teacher-auth-layout .registration-steps li[aria-
 }
 
 /* Specificity here intentionally exceeds Angular's existing emulated form rules. */
-ur-teacher-layout .content > router-outlet + :not(ur-teacher-dashboard) > h1 {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1 {
   display: flex;
   align-items: center;
   min-height: 90px;
@@ -699,7 +699,7 @@ ur-teacher-layout ur-teacher-notifications li img {
   border: 1px solid #cbdcf8;
 }
 @media (max-width: 540px) {
-  ur-teacher-layout .content > router-outlet + :not(ur-teacher-dashboard) > h1 {
+  ur-teacher-layout .content .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1 {
     min-height: 72px;
     padding-inline-end: 82px;
     background-size: 74px auto;
@@ -713,10 +713,10 @@ ur-teacher-layout .tutor-workspace .content .topbar select {
   color: #fff;
   border-color: #779cda;
 }
-ur-teacher-layout .content > router-outlet + * > header :is(h1, h2) {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > header :is(h1, h2) {
   color: #f1f7ff;
 }
-ur-teacher-layout .content > router-outlet + * > header p {
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > header p {
   color: #bfd4f5;
 }
 ur-tutor-portal .access-screen .teacher-auth-layout .portal-content #registration-heading {
@@ -1093,3 +1093,202 @@ ur-teacher-layout .sidebar .nav a[href$='/notifications']::before {
 ur-teacher-layout .sidebar .nav a[href$='/settings']::before {
   mask-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%208a4%204%200%201%201%200%208%204%204%200%200%201%200-8%20M9%202h6l1%204%204%201%202%205-3%203v5l-5%202-3-3H6l-4-5%203-3V6Z%22%2F%3E%3C%2Fsvg%3E');
 }
+
+/* Workspace follow-up: stable chrome and compact actions on every Teacher viewport. */
+ur-teacher-layout .tutor-workspace .shell { height:100dvh; overflow:hidden; }
+ur-teacher-layout .tutor-workspace .content { min-height:0; height:100%; max-width:none; overflow-y:auto; overscroll-behavior:contain; }
+ur-teacher-layout .tutor-workspace .content > .topbar { position:sticky; inset-block-start:0; z-index:40; flex-wrap:nowrap; align-items:center; }
+ur-teacher-layout .tutor-workspace .content > .topbar > .actions { display:flex; flex:0 1 auto; width:auto; min-width:0; align-items:center; justify-content:flex-end; gap:12px; margin:0; }
+ur-teacher-layout .tutor-workspace .content > .topbar .btn { width:auto; flex:0 0 auto; white-space:nowrap; }
+ur-teacher-layout .tutor-workspace .content > .topbar label { margin:0; width:auto; flex:0 1 auto; }
+ur-teacher-layout .sidebar .nav a[href$='/community']::before { mask-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 1 1 17-5Z%22/%3E%3Cpath d=%22M7 10h10M7 14h6%22/%3E%3C/svg%3E'); }
+@media(max-width:760px){
+ ur-teacher-layout .tutor-workspace .content > .topbar { display:grid; grid-template-columns:1fr; gap:10px; padding-block:12px; }
+ ur-teacher-layout .tutor-workspace .content > .topbar > .actions { justify-content:space-between; flex-wrap:wrap; width:100%; gap:8px; }
+ ur-teacher-layout .tutor-workspace .content > .topbar label { font-size:12px; gap:5px; }
+ ur-teacher-layout .tutor-workspace .content > .topbar select { min-width:90px; padding:8px 10px; }
+ ur-teacher-layout .tutor-workspace .content > .topbar .btn { padding:9px 12px; font-size:12px; min-height:44px; }
+}
+
+/* T24 quality corrections, scoped to Teacher UI; no additional fonts/network requests. */
+ur-teacher-layout,ur-tutor-portal,ur-teacher-password-recovery {
+ font-family:Inter,'Nirmala UI','Latha','Iskoola Pota','Segoe UI',system-ui,sans-serif;
+ line-height:1.6;
+}
+ur-teacher-layout .teacher-skip-link {position:fixed;top:8px;left:12px;z-index:10000;transform:translateY(-160%);padding:12px 18px;background:#fff;color:#123b83;border:2px solid #123b83;border-radius:10px;font-weight:700;}
+ur-teacher-layout .teacher-skip-link:focus {transform:none;outline:3px solid #18b7df;outline-offset:2px;}
+ur-teacher-layout #teacher-main {scroll-padding-block-start:140px;}
+ur-teacher-layout #teacher-main :is(a,button,input,select,textarea,[tabindex]) {scroll-margin-block:150px 24px;}
+ur-teacher-layout :is(.finance-table,.table-scroll,.table-wrap) {max-width:100%;overflow-x:auto;}
+ur-teacher-layout :is(button,input,select,textarea) {font-family:inherit;line-height:1.5;}
+ur-teacher-layout :is(th,td) {overflow-wrap:anywhere;}
+ur-teacher-layout dialog {max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);}
+ur-teacher-layout :is(.academic,.equation) {max-width:100%;overflow-x:auto;overflow-wrap:anywhere;}
+ur-teacher-layout :is(.academic li,.academic p) {white-space:normal;overflow-wrap:anywhere;}
+@media(prefers-reduced-motion:reduce){
+ :is(ur-teacher-layout,ur-tutor-portal,ur-teacher-password-recovery) *,
+ :is(ur-teacher-layout,ur-tutor-portal,ur-teacher-password-recovery) *::before,
+ :is(ur-teacher-layout,ur-tutor-portal,ur-teacher-password-recovery) *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}
+}
+@media(max-width:360px){
+ ur-teacher-layout .tutor-workspace .content{padding-inline:12px;}
+ ur-teacher-layout .tutor-workspace .content>.topbar>.actions{display:grid;grid-template-columns:auto minmax(0,1fr);}
+ ur-teacher-layout .tutor-workspace .content>.topbar>.actions>.btn{grid-column:1/-1;width:100%;}
+ ur-teacher-layout .tutor-workspace .content>.topbar label{justify-content:flex-end;min-width:0;flex-wrap:wrap;}
+}
+
+/* Keep workspace controls outside the page scroll surface. */
+ur-teacher-layout .tutor-workspace .content {display:flex;flex-direction:column;overflow:hidden;margin-block:0;}
+ur-teacher-layout .tutor-workspace .content > .topbar {position:relative;flex:0 0 auto;margin-bottom:0;padding-bottom:18px;}
+ur-teacher-layout .tutor-workspace .teacher-page-scroll {display:block;flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:24px 4px 40px;scroll-padding-block:24px;}
+ur-teacher-layout .content .portal-page-scroll > .notice {margin-bottom:24px;}
+ur-teacher-layout .content ur-teacher-profile .profile-card {max-width:none;padding:0;border-radius:24px;background:#f8fbff;box-shadow:0 18px 60px #020c3033;}
+ur-teacher-layout .content ur-teacher-profile .profile-card > header {min-height:170px;padding:32px 40px;justify-content:space-between;border-radius:0;}
+ur-teacher-layout .content ur-teacher-profile .profile-card .portrait :is(img,.avatar) {width:128px;height:128px;border-radius:50%;border:5px solid #ffffffd9;box-shadow:0 10px 30px #061a5140;object-fit:cover;object-position:center 25%;}
+ur-teacher-layout .content ur-teacher-profile .profile-heading {padding:28px 32px 16px;border-bottom:1px solid #dce7f4;}
+ur-teacher-layout .content ur-teacher-profile .profile-heading h2 {color:#102b58;font-size:clamp(24px,3vw,32px);letter-spacing:-.025em;}
+ur-teacher-layout .content ur-teacher-profile .photo-guidance {margin:20px 32px;padding:16px 20px;border:1px solid #d7e6f7;border-radius:14px;background:#edf5ff;}
+ur-teacher-layout .content ur-teacher-profile .photo-guidance p {margin:0 0 4px;}
+ur-teacher-layout .content ur-teacher-profile form {margin:24px 32px;padding:24px;border:1px solid #dae6f5;border-radius:18px;background:#fff;}
+ur-teacher-layout .content ur-teacher-profile form > h3 {font-size:20px;font-weight:700;color:#153664;}
+ur-teacher-layout .content ur-teacher-profile form > label {display:block;margin-block:20px;}
+ur-teacher-layout .content ur-teacher-profile .details {gap:18px;padding:8px 32px 32px;}
+ur-teacher-layout .content ur-teacher-profile .details > section {padding:22px;border:1px solid #dbe6f5;border-radius:16px;background:white;}
+ur-teacher-layout .content ur-teacher-profile .details h3 {color:#526b8b;font-size:13px;font-weight:700;letter-spacing:.025em;margin-bottom:12px;}
+ur-teacher-layout .content ur-teacher-profile .details p {color:#17365f;}
+@media(max-width:600px){
+ ur-teacher-layout .content ur-teacher-profile .profile-card > header {padding:24px;gap:24px;}
+ ur-teacher-layout .content ur-teacher-profile .profile-card .portrait :is(img,.avatar) {width:96px;height:96px;}
+ ur-teacher-layout .content ur-teacher-profile .profile-heading {padding:24px 20px 16px;}
+ ur-teacher-layout .content ur-teacher-profile :is(form,.photo-guidance) {margin:16px;padding:18px;}
+ ur-teacher-layout .content ur-teacher-profile .details {padding:8px 16px 24px;grid-template-columns:1fr;}
+}
+
+/* Soft blue workspace surfaces. Sidebar intentionally retains its existing theme. */
+ur-teacher-layout .tutor-workspace .content {
+ --teacher-ink:#102b55;
+ --teacher-muted:#526b8d;
+ --teacher-glass:linear-gradient(145deg,#fff,#f5f9ff);
+ color:var(--teacher-ink);
+ background:radial-gradient(ellipse at 100% 100%,#d9ecff 0,transparent 48%),linear-gradient(135deg,#f5f9ff,#eaf3ff);
+ scrollbar-color:#afc9ec #edf5ff;
+}
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > :is(h1,h2,h3),
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > header :is(h1,h2),
+ur-teacher-layout .content .dashboard-section > h2 {color:#102b55;}
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > p,
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > header p {color:#526b8d;}
+ur-teacher-layout .content :is(.data-notice,.profile-notice,.publish-note),
+ur-teacher-layout .content .portal-page-scroll > .notice,
+ur-teacher-layout .content .portal-page-scroll > router-outlet + * > .notice {
+ background:#e8f2ff;color:#355782;border-color:#cbdff7;
+}
+ur-teacher-layout .content :is(.card,.panel,.dashboard-card,.profile-card,.subject-card,.class-card,.batch-card) {
+ background:linear-gradient(145deg,#fff,#f7faff);
+ border-color:#dae7f8;
+ box-shadow:0 4px 18px #28549a0c,0 1px 3px #28549a08;
+}
+ur-teacher-layout .content .dashboard-hero {
+ background:linear-gradient(105deg,#c5e0ff,#91bdef 70%,#b0d1f7);
+ color:#102b55;border:1px solid #c8dff7;box-shadow:0 6px 22px #28549a0c;
+}
+ur-teacher-layout .content .dashboard-hero :is(h2,p) {color:#173c6c;}
+ur-teacher-layout .content .dashboard-hero .welcome-label {color:#0750aa;}
+ur-teacher-layout .content .dashboard-hero .hero-landscape {opacity:.52;mix-blend-mode:multiply;}
+ur-teacher-layout .content .metrics .metric {position:relative;background:linear-gradient(145deg,#fff,#eaf4ff);border-color:#d8e7fa;}
+ur-teacher-layout .content .metrics .metric:nth-child(2n) {background:linear-gradient(145deg,#fff,#edf8f8);}
+ur-teacher-layout .content .metrics .metric .tile-icon {background:#dcecff;color:#0863d3;}
+ur-teacher-layout .content .quick-actions-card {background:linear-gradient(135deg,#fff,#eff6ff);border:1px solid #d8e7fa;box-shadow:0 4px 18px #28549a0c;}
+ur-teacher-layout .content .quick-actions-card .card-heading h2 {color:#102b55;}
+ur-teacher-layout .content .quick-actions-card .card-heading h2::before {color:#1680ef;}
+ur-teacher-layout .content .action-grid .action-tile {min-height:135px;box-shadow:none;border-color:#e0ecfb;border-radius:16px;}
+ur-teacher-layout .content .action-grid .action-tile:nth-child(n) {background:linear-gradient(145deg,#edf6ff,#e1efff);}
+ur-teacher-layout .content .action-grid .action-tile:nth-child(3n+2) {background:linear-gradient(145deg,#f2f4ff,#e9ecff);}
+ur-teacher-layout .content :is(.schedule-list,.activity-list) > li {background:#f2f7ff;border-color:#dce8f7;}
+ur-teacher-layout .content table th {background:#eaf3ff;color:#234b7e;}
+ur-teacher-layout .content tbody tr:nth-child(even) {background:#f5f9ff;}
+ur-teacher-layout .content :is(.resource-picker,.document-picker,.picker) {background:#f3f8ff;border-color:#bed6f4;}
+ur-teacher-layout .content dialog {background:#fff;border-color:#d0e2f7;box-shadow:0 20px 80px #254f8933;}
+ur-teacher-layout .content dialog::backdrop {background:#18345b66;}
+ur-teacher-layout .content .profile-card > header {background:linear-gradient(110deg,#dcecffed,#b6d6ffdd),url('/teacher-premium/highlands.png') center/cover;border-color:#c4dcf8;}
+ur-teacher-layout .content .profile-card > header .ratings small {color:#254f80;}
+ur-teacher-layout .content .profile-card > header .ratings span {color:#926312;}
+ur-teacher-layout .content :is(button.secondary,.dashboard-link,.tutor-back-icon) {background:#eef6ff;color:#1359b4;border-color:#c5dcf7;}
+ur-teacher-layout .content .dashboard-hero::after {background:linear-gradient(90deg,#c8e1fff5 0%,#b4d3f4db 48%,#a2c8ef33 100%);}
+ur-teacher-layout .content :is(.finance-heading,.page-heading) {color:#102b55;}
+ur-teacher-layout .content .finance-badge {background:#e3f0ff;color:#24558c;border-color:#c2d9f5;}
+ur-teacher-layout .content ur-teacher-xact .xact-guidance {background:#e9f3ff;color:#355982;border-color:#cbdff7;}
+
+/* Consistent clear chevron on every Teacher back control. */
+ur-teacher-layout .content a.tutor-back-icon {width:52px;height:52px;min-height:52px;padding:0;box-sizing:border-box;border-radius:15px;border:1px solid #c2dbff;background:#eef6ff;color:#075bd1;}
+ur-teacher-layout .content a.tutor-back-icon::before {width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(2px) rotate(45deg);}
+ur-teacher-layout .content a.tutor-back-icon:hover {background:#dfedff;}
+
+:is(ur-tutor-portal,ur-teacher-password-recovery) .access-screen a.tutor-back-icon {display:inline-grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;box-sizing:border-box;border-radius:15px;border:1px solid #c2dbff;background:#eef6ff;color:#075bd1;}
+:is(ur-tutor-portal,ur-teacher-password-recovery) .access-screen a.tutor-back-icon::before {content:'';width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(2px) rotate(45deg);}
+
+/* Shared Tutor surfaces match the soft-blue learning platform reference. */
+ur-teacher-layout .tutor-workspace .content {
+ background-color:#eff8ff;
+ background-image:url('/assets/ur-guru-top-wave.svg'),url('/assets/ur-guru-soft-wave.svg'),linear-gradient(180deg,#eaf7ff,#f1f8ff);
+ background-position:top right,bottom center,center;
+ background-size:100% 280px,100% 150px,100% 100%;background-repeat:no-repeat;
+}
+ur-teacher-layout .content :is(.card,.panel,.dashboard-card,.profile-card,.subject-card,.class-card,.batch-card) {border-radius:22px;border-color:#d4e6f3;background:linear-gradient(135deg,#fff,#f3faff);box-shadow:0 6px 22px #233f7b09;}
+ur-teacher-layout .content :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) {background:#f4f8ff;border-color:#d2e0f0;border-radius:14px;}
+ur-teacher-layout .content th {background:#e6f2ff;}
+ur-teacher-layout .content .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1 {background-size:100px auto;}
+
+/* Reference-inspired Tutor presentation; data, actions and route contracts unchanged. */
+ur-teacher-layout .tutor-workspace .content {background:radial-gradient(ellipse at 90% 5%,#e5ddff70,transparent 55%),linear-gradient(135deg,#eff6ff,#e6efff);}
+ur-teacher-layout .content :is(.card,.panel,.dashboard-card,.profile-card) {background:linear-gradient(145deg,#fff,#f0f5ff);border:1px solid #d9e4fb;border-radius:23px;box-shadow:0 6px 24px #1c388b13,0 1px 2px #1b3d8c0a;}
+ur-teacher-layout .content .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1,
+ur-teacher-layout .content .finance-heading {
+ padding:28px 34px;min-height:140px;box-sizing:border-box;border-radius:24px;
+ background:linear-gradient(105deg,#071b58f5,#1849aacc 65%,#4734b875),url('/teacher-premium/workspace-desk.svg') right center/auto 100% no-repeat;
+ color:#fff;border:1px solid #88b7ff;box-shadow:0 8px 28px #204cac21;
+}
+ur-teacher-layout .content .finance-heading :is(h1,p,.eyebrow) {color:#fff;}
+ur-teacher-layout .content .class-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;}
+ur-teacher-layout .content .illustrated-class {overflow:hidden;}
+ur-teacher-layout .content .illustrated-class::before {content:'';display:block;height:150px;margin:-24px -24px 20px;background:url('/teacher-premium/subject-math.svg') center/cover;border-bottom:1px solid #b8d3ff;}
+ur-teacher-layout .content .illustrated-class[data-subject*='Physics']::before,
+ur-teacher-layout .content .illustrated-class[data-subject*='Biology']::before {background-image:url('/teacher-premium/subject-science.svg');}
+ur-teacher-layout .content .illustrated-class[data-subject*='Chemistry']::before {background-image:url('/teacher-premium/subject-chemistry.svg');}
+ur-teacher-layout .content :is(.metric,.finance-summary > article):nth-child(4n+1) {background:linear-gradient(135deg,#edfbff,#cdecff);}
+ur-teacher-layout .content :is(.metric,.finance-summary > article):nth-child(4n+2) {background:linear-gradient(135deg,#f7f0ff,#e3d9ff);}
+ur-teacher-layout .content :is(.metric,.finance-summary > article):nth-child(4n+3) {background:linear-gradient(135deg,#fff5ec,#ffdfd0);}
+ur-teacher-layout .content :is(.metric,.finance-summary > article):nth-child(4n+4) {background:linear-gradient(135deg,#eefff8,#cdf5e8);}
+@media(max-width:600px){ur-teacher-layout .content .portal-page-scroll > router-outlet + :not(ur-teacher-dashboard) > h1,ur-teacher-layout .content .finance-heading {padding:22px;min-height:110px;background-size:auto 100%;}}
+
+/* Profile: supplied education artwork, soft glass cards and a clear identity. */
+ur-teacher-layout .content ur-teacher-profile > h1 {background:none;min-height:0;padding:0;border:0;box-shadow:none;color:#123663;margin:20px 0 16px;}
+ur-teacher-layout .content ur-teacher-profile .profile-card {margin-top:20px;max-width:none;border-radius:28px;background:linear-gradient(145deg,#f9fcff,#eef5ff);border:1px solid #cce1f8;box-shadow:0 12px 45px #24549313;overflow:hidden;}
+ur-teacher-layout .content ur-teacher-profile .profile-card > header {position:relative;min-height:230px;padding:30px 40px;align-items:flex-end;justify-content:space-between;background:linear-gradient(90deg,#dbedff38,transparent),url('/teacher-premium/profile-education-cover.png') right 70%/cover;border-radius:0;border-bottom:1px solid #d0e5fa;}
+ur-teacher-layout .content ur-teacher-profile .profile-card .portrait {transform:translateY(45px);z-index:1;}
+ur-teacher-layout .content ur-teacher-profile .profile-card .portrait :is(img,.avatar) {width:156px;height:156px;border:6px solid #fff;border-radius:50%;box-shadow:0 8px 26px #1c56862b;object-fit:cover;object-position:center 25%;}
+ur-teacher-layout .content ur-teacher-profile .profile-card .add-photo {width:44px;height:44px;bottom:4px;right:0;border:3px solid #fff;background:#eaf4ff;color:#185dd5;}
+ur-teacher-layout .content ur-teacher-profile .ratings {padding:10px 16px;border:1px solid #ffffffd9;background:#ffffffd9;border-radius:18px;backdrop-filter:blur(10px);}
+ur-teacher-layout .content ur-teacher-profile .profile-heading {padding:54px 36px 22px;gap:20px;border:0;}
+ur-teacher-layout .content ur-teacher-profile .profile-heading h2 {font-size:clamp(26px,2.6vw,36px)!important;color:#0c285c;}
+ur-teacher-layout .content ur-teacher-profile .source-label {background:#e6f1ff;border:1px solid #d1e4fb;color:#27558a;padding:6px 12px;}
+ur-teacher-layout .content ur-teacher-profile .profile-heading > button {border-radius:24px;padding:12px 24px;background:linear-gradient(105deg,#1646ee,#0873db);color:#fff;border:1px solid #316df0;box-shadow:0 5px 14px #1855ce21;}
+ur-teacher-layout .content ur-teacher-profile .photo-guidance {margin:0 36px 22px;padding:16px 20px;background:#eaf4ffb3;border:1px solid #d4e6f9;border-radius:18px;}
+ur-teacher-layout .content ur-teacher-profile .details {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:0 36px 36px;}
+ur-teacher-layout .content ur-teacher-profile .details > section {padding:24px;border-radius:22px;border:1px solid #d4e5f9;background:linear-gradient(135deg,#fff,#f3f8ff);box-shadow:0 4px 12px #285d9610;}
+ur-teacher-layout .content ur-teacher-profile .details > section:first-child {padding-right:150px;min-height:140px;background:linear-gradient(90deg,#fffffff7,#f2f8ffbb),url('/teacher-premium/workspace-books.svg') right bottom/145px auto no-repeat;}
+ur-teacher-layout .content ur-teacher-profile .details h3 {color:#153b75;font-size:18px!important;margin-bottom:16px;}
+ur-teacher-layout .content ur-teacher-profile .details li {background:#e7efff;border:1px solid #d3e1fa;color:#234c90;}
+ur-teacher-layout .content ur-teacher-profile .details > section:nth-child(3n) {background:linear-gradient(135deg,#fff,#f2efff);}
+ur-teacher-layout .content ur-teacher-profile .details > section:nth-child(4n) {background:linear-gradient(135deg,#fff,#effaf8);}
+@media(max-width:600px){
+ ur-teacher-layout .content ur-teacher-profile .profile-card > header {min-height:180px;padding:20px;gap:14px;}
+ ur-teacher-layout .content ur-teacher-profile .profile-card .portrait :is(img,.avatar) {width:108px;height:108px;}
+ ur-teacher-layout .content ur-teacher-profile .profile-heading {padding:50px 20px 20px;}
+ ur-teacher-layout .content ur-teacher-profile .photo-guidance {margin:0 16px 20px;}
+ ur-teacher-layout .content ur-teacher-profile .details {grid-template-columns:minmax(0,1fr);padding:0 16px 24px;gap:14px;}
+ ur-teacher-layout .content ur-teacher-profile .details > section:first-child {padding-right:24px;background:#f8fbff;}
+}
+
+/* Keep the page name available to assistive technology without a banner row. */
+ur-teacher-layout .content ur-teacher-profile > h1.profile-page-title {position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:-1px;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;background:none;box-shadow:none;}

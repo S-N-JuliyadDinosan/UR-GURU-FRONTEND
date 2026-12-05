@@ -11,6 +11,7 @@ export interface NavItem {
 }
 @Component({
   selector: 'ur-portal-shell',
+  styles: ['.portal-page-scroll { display: contents; }'],
   imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe],
   template: ` <div class="shell">
     <aside class="sidebar">
@@ -32,12 +33,14 @@ export interface NavItem {
         }
       </nav>
     </aside>
-    <main class="content">
+    <main class="content" [attr.id]="mainContentId()" [attr.tabindex]="mainContentId() ? -1 : null">
+      @if (showHeader()) {
       <header class="topbar">
         <span class="eyebrow">{{
           basePath() === '/teacher' ? ('tutor.Tutor Workspace' | transloco) : title()
         }}</span>
         <div class="actions">
+          <ng-content select="[portal-actions]" />
           <label
             >{{ basePath() === '/teacher' ? ('tutor.Language' | transloco) : 'Language' }}
             <select #lang [value]="preference.current()" (change)="setLanguage(lang.value)">
@@ -50,6 +53,8 @@ export interface NavItem {
           </button>
         </div>
       </header>
+      }
+      <div class="portal-page-scroll" [class.teacher-page-scroll]="basePath() === '/teacher'">
       @if (session.previewRole()) {
         <div class="notice">
           {{
@@ -63,6 +68,7 @@ export interface NavItem {
         <div class="notice" role="alert">{{ statusMessage() }}</div>
       }
       <router-outlet />
+      </div>
     </main>
   </div>`,
 })
@@ -71,7 +77,11 @@ export class PortalShellComponent {
   basePath = input.required<string>();
   items = input.required<NavItem[]>();
   brandLogo = input<string>();
+  /** Presentation opt-out; existing consumers retain their header and action slot. */
+  showHeader = input(true);
   statusMessage = input('');
+  /** Optional accessible skip destination; omitted callers retain their current markup. */
+  mainContentId = input<string | null>(null);
   readonly session = inject(SessionService);
   private router = inject(Router);
   protected readonly i18n = inject(TranslocoService);

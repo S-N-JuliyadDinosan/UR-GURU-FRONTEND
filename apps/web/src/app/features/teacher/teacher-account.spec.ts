@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { TEACHER_FINANCE_PORT, TeacherFinancePort, financeMetrics } from './teacher-finance.model';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EMPTY, Subject, of, throwError } from 'rxjs';
@@ -63,7 +64,7 @@ const lesson = (overrides: Partial<ConfirmedLesson> = {}): ConfirmedLesson => ({
   state: 'scheduled',
   ...overrides,
 });
-function setup(available = true, production = true, preview = false) {
+function setup(available = true, production = true, preview = false, financePort: TeacherFinancePort | null = null) {
   const profilePort = {
     readCurrent: vi.fn(() => of<unknown>(profile())),
     updateCurrent: vi.fn(() =>
@@ -82,6 +83,7 @@ function setup(available = true, production = true, preview = false) {
       },
       { provide: TEACHER_PROFILE_PORT, useValue: available ? profilePort : null },
       { provide: TEACHER_DASHBOARD_PORT, useValue: available ? dashboardPort : null },
+      { provide: TEACHER_FINANCE_PORT, useValue: financePort },
     ],
   });
   const session = TestBed.inject(SessionService);
@@ -484,17 +486,7 @@ describe('T08 profile/photo UI', () => {
   it('dashboard ignores old draft names, students and commercial calculations for real accounts', async () => {
     const { draft } = setup(false);
     draft.profile.update((p) => ({ ...p, name: 'Unconfirmed name' }));
-    const activity = TestBed.inject(TutorActivity);
-    activity.transactions.set([
-      {
-        reference: 'local',
-        date: '2027-01-01',
-        subject: 'Biology',
-        grade: 'Grade 12',
-        gross: 9000,
-        status: 'Pending',
-      },
-    ]);
+    sessionStorage.setItem('ur-guru.tutor-state.transactions', JSON.stringify([{ reference: 'local', gross: 9000 }]));
     const harness = await RouterTestingHarness.create('/teacher/dashboard');
     const fixture = { nativeElement: harness.routeNativeElement! };
     const view = fixture.nativeElement as HTMLElement;
@@ -524,14 +516,17 @@ describe('T08 profile/photo UI', () => {
     const harness = await RouterTestingHarness.create('/teacher/dashboard');
     const fixture = { nativeElement: harness.routeNativeElement! };
     expect(account.preview()).toBe(false);
-    expect(fixture.nativeElement.querySelector('#welcome-heading')!.textContent).toContain(
+    expect(fixture.nativeElement.querySelector('.dashboard-tutor-name')!.textContent?.trim()).toBe(
       'Current Tutor',
+    );
+    expect(fixture.nativeElement.querySelector('#welcome-heading')!.textContent?.trim()).toBe(
+      'Empower Learners, Create Brighter Futures',
     );
     expect(
       Array.from(fixture.nativeElement.querySelectorAll('.metric strong'), (s: unknown) =>
         (s as HTMLElement).textContent?.trim(),
       ),
-    ).toEqual(['0', '0', '0', 'LKR 0']);
+    ).toEqual(['0', '0', '0', '—']);
     expect(fixture.nativeElement.textContent).toContain('No confirmed upcoming classes.');
   });
   it('quick-action links resolve to actual existing Teacher routes', async () => {
@@ -618,4 +613,21 @@ describe('T08 profile/photo UI', () => {
       expect(tutorTranslations[key]?.[1]).toBeTruthy();
     }
   });
+});
+it('shares the same precise period and currency summary between dashboard and earnings route', async () => {
+  const port: TeacherFinancePort = {
+    capabilities: { dates: true, currency: false, scope: false, status: false, pagination: false },
+    readCurrent: q => of({ ownerId: 'a', authorized: true, query: { ...q }, asOf: '2026-11-30T06:00:00Z',
+      currency: 'LKR', scale: 2, revision: 'synthetic-finance', aggregateScope: 'entire-filtered-period',
+      summary: Object.fromEntries(financeMetrics.map(k => [k, { amount: '123456789012345678.09', currency: 'LKR', scale: 2 }])),
+      breakdown: null, trend: null, transactions: null, payouts: null, settings: null,
+      filters: { currencies: ['LKR'], scopes: [], statuses: [] },
+    }),
+  };
+  setup(false, true, false, port);
+  const h = await RouterTestingHarness.create('/teacher/dashboard');
+  const dashboardAmount = h.routeNativeElement!.querySelectorAll('.metric strong')[3].textContent!.trim();
+  expect(dashboardAmount).toContain('.09');
+  await h.navigateByUrl('/teacher/earnings');
+  expect(h.routeNativeElement!.querySelector('.finance-value')!.textContent!.trim()).toBe(dashboardAmount);
 });

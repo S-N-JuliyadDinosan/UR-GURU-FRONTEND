@@ -1,10 +1,25 @@
+import { teacherQualityTranslations } from './teacher-quality-translations';
+import { usabilityTranslations } from './workspace-usability-translations';
+import { supportTranslations } from './teacher-support-translations';
 // English keys keep UI copy reviewable; user-entered content is not translated.
 import { materialTranslations } from './learning-material-translations';
+import { communityTranslations } from './community-translations';
+import { financeTranslations } from './teacher-finance-translations';
+import { notificationTranslations } from './teacher-notification-translations';
 import { questionBankTranslations } from './xact-question-bank-translations';
 import { paperTranslations } from './xact-paper-translations';
+import { xactAssignmentTranslations } from './xact-assignment-translations';
 export const tutorTranslations: Record<string, readonly [string, string]> = {
+  ...teacherQualityTranslations,
+  ...usabilityTranslations,
+  ...supportTranslations,
+  ...communityTranslations,
+  ...financeTranslations,
+  ...notificationTranslations,
+  'Your teaching journey starts here.': ['உங்கள் கற்பித்தல் பயணம் இங்கே தொடங்குகிறது.', 'ඔබේ ඉගැන්වීමේ ගමන මෙතැනින් ඇරඹේ.'],
   ...questionBankTranslations,
   ...paperTranslations,
+  ...xactAssignmentTranslations,
   'Teach. Inspire.': ['கற்பியுங்கள். ஊக்குவியுங்கள்.', 'උගන්වන්න. දිරිගන්වන්න.'],
   'Shape the future.': ['எதிர்காலத்தை உருவாக்குங்கள்.', 'අනාගතය හැඩගස්වන්න.'],
   ...materialTranslations,
@@ -1758,6 +1773,14 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
     'සජීවී දැනුම්දීම් දැනට නොමැත.',
   ],
   'Tutor Inbox': ['ஆசிரியர் அஞ்சல்', 'ගුරු පණිවිඩ'],
+  'Conversations': ['உரையாடல்கள்', 'සංවාද'],
+  'Admin': ['நிர்வாகம்', 'පරිපාලක'],
+  'Admin conversations': ['நிர்வாக உரையாடல்கள்', 'පරිපාලක සංවාද'],
+  'Student conversations': ['மாணவர் உரையாடல்கள்', 'ශිෂ්‍ය සංවාද'],
+  'Direct messaging is currently unavailable.': [
+    'நேரடிச் செய்தி வசதி தற்போது கிடைக்கவில்லை.',
+    'සෘජු පණිවිඩ සේවාව දැනට ලබාගත නොහැක.',
+  ],
   'Conversation with': ['உரையாடல்', 'සංවාදය'],
   'Message to': ['செய்தி அனுப்புவது', 'පණිවිඩය යවන්නේ'],
   'Message Admin': ['நிர்வாகத்திற்குச் செய்தி அனுப்பு', 'පරිපාලකයාට පණිවිඩයක්'],
@@ -1786,6 +1809,20 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
   '🎙 Mic': ['🎙 ஒலிவாங்கி', '🎙 මයික්‍රෆෝනය'],
   '📷 Camera': ['📷 கேமரா', '📷 කැමරාව'],
   'Tutor Portal': ['ஆசிரியர் நுழைவாயில்', 'ගුරු පිවිසුම'],
+  'Organize your concept explanation videos and supporting PDFs.': [
+    'உங்கள் கருத்து விளக்கக் காணொளிகளையும் துணை PDF கோப்புகளையும் ஒழுங்கமைக்கவும்.',
+    'ඔබේ සංකල්ප පැහැදිලි කිරීමේ වීඩියෝ සහ සහායක PDF ගොනු සංවිධානය කරන්න.',
+  ],
+  'Video drafts': ['காணொளி வரைவுகள்', 'වීඩියෝ කෙටුම්පත්'],
+  'Empower Learners, Create Brighter Futures': [
+    'மாணவர்களை வலுப்படுத்துங்கள், ஒளிமயமான எதிர்காலத்தை உருவாக்குங்கள்',
+    'සිසුන් සවිබල ගන්වා දීප්තිමත් අනාගතයක් ගොඩනඟන්න',
+  ],
+  'Teach, guide, and help students unlock their full potential.': [
+    'கற்பித்து, வழிகாட்டி, மாணவர்கள் தங்கள் முழுத் திறனை வெளிப்படுத்த உதவுங்கள்.',
+    'උගන්වා, මඟ පෙන්වා, සිසුන්ට ඔවුන්ගේ සම්පූර්ණ හැකියාව මතු කර ගැනීමට උදව් කරන්න.',
+  ],
+  'View My Classes': ['எனது வகுப்புகளைப் பார்க்கவும்', 'මගේ පන්ති බලන්න'],
   'Tutor Registration': ['ஆசிரியர் பதிவு', 'ගුරු ලියාපදිංචිය'],
   'Let’s get teaching': ['கற்பிக்கத் தொடங்குவோம்', 'ඉගැන්වීම අරඹමු'],
   'Join UR GURU to teach and inspire learners.': [
@@ -1833,6 +1870,22 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
   'Check your inbox for the verification code.': [
     'சரிபார்ப்புக் குறியீட்டிற்கு மின்னஞ்சலைப் பார்க்கவும்.',
     'සත්‍යාපන කේතය සඳහා තැපැල් පෙට්ටිය බලන්න.',
+  ],
+  'A verification code was requested when you submitted registration.': [
+    'பதிவைச் சமர்ப்பித்தபோது சரிபார்ப்புக் குறியீடு கோரப்பட்டது.',
+    'ඔබ ලියාපදිංචිය ඉදිරිපත් කළ විට සත්‍යාපන කේතයක් ඉල්ලා ඇත.',
+  ],
+  'Enter Verification Code →': [
+    'சரிபார்ப்புக் குறியீட்டை உள்ளிடவும் →',
+    'සත්‍යාපන කේතය ඇතුළත් කරන්න →',
+  ],
+  'Complete your date of birth, NIC number and district.': [
+    'பிறந்த தேதி, தேசிய அடையாள அட்டை எண் மற்றும் மாவட்டத்தை நிரப்பவும்.',
+    'උපන් දිනය, ජාතික හැඳුනුම්පත් අංකය සහ දිස්ත්‍රික්කය සම්පූර්ණ කරන්න.',
+  ],
+  'If this email has an unverified account, a new code was requested.': [
+    'இந்த மின்னஞ்சலுக்கு சரிபார்க்கப்படாத கணக்கு இருந்தால், புதிய குறியீடு கோரப்பட்டுள்ளது.',
+    'මෙම විද්‍යුත් තැපෑලට තහවුරු නොකළ ගිණුමක් තිබේ නම්, නව කේතයක් ඉල්ලා ඇත.',
   ],
   'OTP Verification': ['OTP சரிபார்ப்பு', 'OTP සත්‍යාපනය'],
   'Verify your email': ['மின்னஞ்சலைச் சரிபார்', 'විද්‍යුත් තැපෑල තහවුරු කරන්න'],

@@ -18,8 +18,8 @@
   <a
     class="tutor-back-icon"
     routerLink="/teacher/classes"
-    [aria-label]="'Back to Subjects' | tutorText"
-    [title]="'Back to Subjects' | tutorText"
+    [aria-label]="'Back' | tutorText"
+    [title]="'Back' | tutorText"
   ></a>
   <h1>{{ (step() === 'edit' ? 'Edit Subject' : 'Create New Subject') | tutorText }}</h1>
   @if (step() === 'edit' && !selected()) {
@@ -129,7 +129,7 @@
     class="tutor-back-icon"
     routerLink="/teacher/classes"
     [queryParams]="{ step: 'edit', id: row.localId }"
-    [aria-label]="'Edit Subject' | tutorText"
+    [aria-label]="'Back' | tutorText"
   ></a>
   <h1>{{ 'Learning Resources' | tutorText }}</h1>
   <section class="card">
@@ -169,7 +169,7 @@
   <a
     class="tutor-back-icon"
     routerLink="/teacher/classes"
-    [aria-label]="'Back to Subjects' | tutorText"
+    [aria-label]="'Back' | tutorText"
   ></a>
   <h1>{{ 'Class draft details' | tutorText }}</h1>
   <section class="card subject-review">
@@ -226,7 +226,9 @@
   <p role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
   <a routerLink="/teacher/classes">{{ 'Back to Subjects' | tutorText }}</a>
 } @else {
-  <h1>{{ 'Subjects & Classes' | tutorText }}</h1>
+  <header class="classes-hero">
+    <h1>{{ 'Subjects & Classes' | tutorText }}</h1>
+  </header>
   <div class="class-overview">
     <a
       class="overview-card subject-card"
@@ -268,7 +270,7 @@
   }
   <section class="class-list" [attr.aria-label]="'Private class drafts' | tutorText">
     @for (row of classes.offerings(); track row.localId) {
-      <article class="card">
+      <article class="card illustrated-class" [attr.data-subject]="row.subject">
         <span class="draft-badge">{{ 'Private local draft' | tutorText }}</span>
         <h2>{{ row.title }}</h2>
         <p>

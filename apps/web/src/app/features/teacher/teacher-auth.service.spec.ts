@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { of, throwError, Subject } from 'rxjs';
 import { expect, it, describe, vi, beforeEach } from 'vitest';
 import { ApiClient } from '@ur/api/http/api-client.service';
@@ -11,6 +11,7 @@ import { TeacherAuthService } from './teacher-auth.service';
 describe('TeacherAuthService', () => {
   const mockApiClient = {
     post: vi.fn(),
+    postResponse: vi.fn(),
   };
 
   const mockSessionService = {
@@ -127,11 +128,14 @@ describe('TeacherAuthService', () => {
 
     service
       .registerTeacher({
-        firstName: 'Jane',
-        lastName: 'Doe',
         email: 'existing@example.com',
-        phone: '0771234567',
         password: 'Password!123',
+        fullName: 'Jane Doe',
+        nicNumber: '901234567V',
+        headline: null,
+        dateOfBirth: '1990-05-03',
+        contactNumber: '0771234567',
+        districtCity: 'Colombo',
       })
       .subscribe({
         error: () => {},
@@ -140,35 +144,47 @@ describe('TeacherAuthService', () => {
     expect(service.registerError()).toContain('already exists');
     expect(service.isRegistering()).toBe(false);
   });
+  it('shows the backend registration validation error', () => {
+    const service = setup();
+    mockApiClient.post.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 400,
+      error: { error: 'Invalid registration details.' },
+    })));
+    service.registerTeacher({
+      email: 'teacher@example.com',
+      password: 'Password!123',
+      fullName: 'Teacher One',
+      nicNumber: '901234567V',
+      headline: null,
+      dateOfBirth: '1990-05-03',
+      contactNumber: '0771234567',
+      districtCity: 'Colombo',
+    }).subscribe({ error: () => {} });
+    expect(service.registerError()).toBe('Invalid registration details.');
+  });
   const request = { email: 'teacher@example.com', code: '123456', type: 'email' as const };
   it.each(['', '12345', 'abcdef', '1234567'])('rejects invalid code %s without HTTP', (code) => {
     const service = setup();
     service.verifyContact({ ...request, code }).subscribe();
-    expect(mockApiClient.post).not.toHaveBeenCalled();
+    expect(mockApiClient.postResponse).not.toHaveBeenCalled();
     expect(service.isEmailVerified()).toBe(false);
   });
-  it.each([
-    {},
-    null,
-    undefined,
-    false,
-    { verified: false },
-    { verified: 'true' },
-    { verified: true, success: false },
-    { verified: true, success: null },
-    { verified: true, success: 'true' },
-  ])('rejects unconfirmed response %j', (response) => {
+  it.each([200, 201, 202])('rejects unconfirmed HTTP status %s', (status) => {
     const service = setup();
-    mockApiClient.post.mockReturnValue(of(response));
+    mockApiClient.postResponse.mockReturnValue(of(new HttpResponse({ status })));
     service.verifyContact(request).subscribe({ error: () => {} });
     expect(service.isEmailVerified()).toBe(false);
     expect(service.otpError()).toBeTruthy();
     expect(service.isVerifyingOtp()).toBe(false);
   });
-  it('requires explicit success, associates proof with email and resets on logout', () => {
+  it('accepts backend 204, associates proof with email and resets on logout', () => {
     const service = setup();
-    mockApiClient.post.mockReturnValue(of({ verified: true }));
+    mockApiClient.postResponse.mockReturnValue(of(new HttpResponse({ status: 204 })));
     service.verifyContact(request).subscribe();
+    expect(mockApiClient.postResponse).toHaveBeenCalledWith('/auth/verify-contact', {
+      email: request.email,
+      code: request.code,
+    });
     expect(service.isVerifiedFor(request.email)).toBe(true);
     expect(service.isVerifiedFor('other@example.com')).toBe(false);
     TestBed.inject(SessionLifecycle).ended.next();
@@ -177,51 +193,54 @@ describe('TeacherAuthService', () => {
   it('blocks duplicates and ignores an old response after email changes or a new registration starts', () => {
     const service = setup(),
       response = new Subject<unknown>();
-    mockApiClient.post.mockReturnValue(response);
+    mockApiClient.postResponse.mockReturnValue(response);
     service.verifyContact(request).subscribe();
     service.verifyContact(request).subscribe();
-    expect(mockApiClient.post).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.postResponse).toHaveBeenCalledTimes(1);
     expect(service.isEmailVerified()).toBe(false);
     service.setVerificationEmail('new@example.com');
-    response.next({ verified: true });
+    response.next(new HttpResponse({ status: 204 }));
     response.complete();
     expect(service.isEmailVerified()).toBe(false);
     service.setVerificationEmail(request.email);
     service.verifyContact(request).subscribe();
     service.resetVerificationState();
-    response.next({ verified: true });
+    response.next(new HttpResponse({ status: 204 }));
     expect(service.isEmailVerified()).toBe(false);
   });
   it.each([400, 401, 410, 429, 0, 503])('does not verify on HTTP %s', (status) => {
     const service = setup();
-    mockApiClient.post.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
+    mockApiClient.postResponse.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
     service.verifyContact(request).subscribe({ error: () => {} });
     expect(service.isEmailVerified()).toBe(false);
     expect(service.otpError()).toBeTruthy();
   });
-  it('resends only on explicit success and prevents duplicate resend requests', () => {
+  it('accepts backend 202 and prevents duplicate resend requests', () => {
     const service = setup(),
       response = new Subject<unknown>();
-    mockApiClient.post.mockReturnValue(response);
+    mockApiClient.postResponse.mockReturnValue(response);
     service.resendVerification(request).subscribe();
     service.resendVerification(request).subscribe();
-    expect(mockApiClient.post).toHaveBeenCalledTimes(1);
-    response.next({ success: true, cooldownSeconds: 12 });
+    expect(mockApiClient.postResponse).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.postResponse).toHaveBeenCalledWith('/auth/resend-verification', {
+      email: request.email,
+    });
+    response.next(new HttpResponse({ status: 202 }));
     response.complete();
-    expect(service.retryAfterSeconds()).toBe(12);
+    expect(service.retryAfterSeconds()).toBe(0);
     expect(service.resendMessage()).toBeTruthy();
     expect(service.isEmailVerified()).toBe(false);
   });
-  it.each([null, {}, { success: false }])('does not claim resend success for %j', (response) => {
+  it.each([200, 201, 204])('does not claim resend success for HTTP %s', (status) => {
     const service = setup();
-    mockApiClient.post.mockReturnValue(of(response));
+    mockApiClient.postResponse.mockReturnValue(of(new HttpResponse({ status })));
     service.resendVerification(request).subscribe({ error: () => {} });
     expect(service.resendMessage()).toBeNull();
     expect(service.otpError()).toBeTruthy();
   });
   it('uses backend retry-after on rate limit without inventing a cooldown', () => {
     const service = setup();
-    mockApiClient.post.mockReturnValue(
+    mockApiClient.postResponse.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 429, error: { retryAfter: 17 } })),
     );
     service.resendVerification(request).subscribe({ error: () => {} });
@@ -230,48 +249,17 @@ describe('TeacherAuthService', () => {
   });
   it('clears established proof on email change and ignores a late response after reset', () => {
     const service = setup();
-    mockApiClient.post.mockReturnValue(of({ verified: true }));
+    mockApiClient.postResponse.mockReturnValue(of(new HttpResponse({ status: 204 })));
     service.verifyContact(request).subscribe();
     expect(service.isEmailVerified()).toBe(true);
     service.setVerificationEmail('another@example.com');
     expect(service.isEmailVerified()).toBe(false);
     const late = new Subject<unknown>();
-    mockApiClient.post.mockReturnValue(late);
+    mockApiClient.postResponse.mockReturnValue(late);
     service.verifyContact(request).subscribe();
     service.resetVerificationState();
-    late.next({ verified: true });
+    late.next(new HttpResponse({ status: 204 }));
     late.complete();
     expect(service.isEmailVerified()).toBe(false);
-  });
-  it('rejects a response identifying another email', () => {
-    const service = setup();
-    mockApiClient.post.mockReturnValue(
-      of({ verified: true, user: { email: 'another@example.com' } }),
-    );
-    service.verifyContact(request).subscribe({ error: () => {} });
-    expect(service.isEmailVerified()).toBe(false);
-  });
-  it('respects backend cooldown and expiry without adding default durations', () => {
-    const service = setup();
-    let now = Date.now();
-    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
-    try {
-      mockApiClient.post.mockReturnValue(of({ success: true, cooldownSeconds: 10, expiresIn: 20 }));
-      service.resendVerification(request).subscribe();
-      service.resendVerification(request).subscribe();
-      expect(mockApiClient.post).toHaveBeenCalledTimes(1);
-      now += 21000;
-      service.verifyContact(request).subscribe();
-      expect(mockApiClient.post).toHaveBeenCalledTimes(1);
-      expect(service.otpError()).toContain('expired');
-      mockApiClient.post.mockReturnValue(of({ success: true }));
-      service.resendVerification(request).subscribe();
-      expect(service.retryAfterSeconds()).toBe(0);
-      mockApiClient.post.mockReturnValue(of({ verified: true }));
-      service.verifyContact(request).subscribe();
-      expect(service.isEmailVerified()).toBe(true);
-    } finally {
-      clock.mockRestore();
-    }
   });
 });

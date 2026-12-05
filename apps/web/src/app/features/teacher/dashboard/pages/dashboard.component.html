@@ -21,8 +21,8 @@
   <a
     class="tutor-back-icon"
     routerLink="/teacher/dashboard"
-    [aria-label]="'Back to Dashboard' | tutorText"
-    [title]="'Back to Dashboard' | tutorText"
+    [aria-label]="'Back' | tutorText"
+    [title]="'Back' | tutorText"
   ></a>
   <h1>{{ 'Class Schedule' | tutorText }}</h1>
   <section class="dashboard-card" aria-labelledby="scheduled-classes">
@@ -86,8 +86,8 @@
   <a
     class="tutor-back-icon"
     routerLink="/teacher/dashboard"
-    [aria-label]="'Back to Dashboard' | tutorText"
-    [title]="'Back to Dashboard' | tutorText"
+    [aria-label]="'Back' | tutorText"
+    [title]="'Back' | tutorText"
   ></a>
   <h1>{{ 'Quick Actions' | tutorText }}</h1>
   <ng-container *ngTemplateOutlet="actionCards"></ng-container>
@@ -96,48 +96,34 @@
     <a
       class="tutor-back-icon"
       routerLink="/teacher/portal"
-      [aria-label]="'Back to Tutor Portal' | tutorText"
-      [title]="'Back to Tutor Portal' | tutorText"
+      [aria-label]="'Back' | tutorText"
+      [title]="'Back' | tutorText"
     ></a>
-    <a
-      class="dashboard-link"
-      routerLink="/teacher/notifications"
-      [aria-label]="'Notifications' | tutorText"
-      [title]="'Notifications' | tutorText"
-      ><lucide-icon [img]="bell" [size]="22" aria-hidden="true"></lucide-icon
-    ></a>
+    <ur-teacher-notification-bell />
   </header>
   <h1>{{ 'Tutor Dashboard' | tutorText }}</h1>
-  <p>{{ 'Your personal teaching workspace' | tutorText }}</p>
+  <p class="dashboard-tutor-name">
+    @if (account.profile(); as profile) {
+      {{ profile.displayName }}
+    } @else {
+      {{ 'Your personal teaching workspace' | tutorText }}
+    }
+  </p>
 
+  <div class="dashboard-reference">
   <section class="dashboard-hero" aria-labelledby="welcome-heading">
     <div>
-      <strong class="welcome-label">{{ 'Welcome back, tutor' | tutorText }}</strong>
       <h2 id="welcome-heading">
-        {{ greeting() | tutorText }}, {{ account.profile()?.displayName || ('Tutor' | tutorText) }}!
-        👋
+        {{ 'Empower Learners, Create Brighter Futures' | tutorText }}
       </h2>
-      <p role="status">{{ application.label() | tutorText }}</p>
-      <p>{{ application.guidance() | tutorText }}</p>
-      <a
-        class="dashboard-link"
-        routerLink="/teacher/portal"
-        [queryParams]="{ step: 'verification-status' }"
-      >
-        {{ 'View Verification Status' | tutorText }}
+      <p>{{ 'Teach, guide, and help students unlock their full potential.' | tutorText }}</p>
+      <a class="dashboard-link" routerLink="/teacher/classes">
+        {{ 'View My Classes' | tutorText }} <span aria-hidden="true">→</span>
       </a>
-      @if (application.canCorrect()) {
-        <a
-          class="dashboard-link"
-          routerLink="/teacher/portal"
-          [queryParams]="{ step: 'review-application' }"
-          >{{ 'Review requested corrections' | tutorText }}</a
-        >
-      }
     </div>
-    <img class="hero-landscape" src="teacher-premium/highlands.png" alt="" width="1536" height="1024" decoding="async" />
   </section>
 
+  <div class="dashboard-primary">
   <section class="dashboard-section" aria-labelledby="overview-heading">
     <h2 id="overview-heading">{{ 'Tutor Overview' | tutorText }}</h2>
     <div class="metrics">
@@ -156,21 +142,10 @@
     </div>
   </section>
 
-  <div class="dashboard-columns">
-    <section class="dashboard-card">
-      <h2>{{ 'My Subjects' | tutorText }}</h2>
-      @for (draft of data.classes.offerings(); track draft.localId) {
-        <p>
-          <strong>{{ draft.title }}</strong> {{ '· Draft' | tutorText }} ·
-          {{ draft.subject | tutorText }}
-        </p>
-      } @empty {
-        <p>{{ 'Set up your A/L subjects and learning resources.' | tutorText }}</p>
-      }
-      <a class="dashboard-link" routerLink="/teacher/classes">{{
-        'Manage Subjects & Classes' | tutorText
-      }}</a>
-    </section>
+  <div class="dashboard-columns dashboard-main-cards">
+
+
+    <div class="dashboard-class-stack">
     <section class="dashboard-card">
       <h2>{{ 'Upcoming Classes' | tutorText }}</h2>
       @if (account.dashboard()?.sessions) {
@@ -189,6 +164,18 @@
       }
       <a class="dashboard-link" routerLink="/teacher/schedule">{{ 'View Schedule' | tutorText }}</a>
     </section>
+    <section class="dashboard-card">
+      <h2>{{ 'My Subjects' | tutorText }}</h2>
+      @for (draft of data.classes.offerings(); track draft.localId) {
+        <p>
+          <strong>{{ draft.title }}</strong> {{ '· Draft' | tutorText }} ·
+          {{ draft.subject | tutorText }}
+        </p>
+      } @empty {
+        <p>{{ 'Set up your A/L subjects and learning resources.' | tutorText }}</p>
+      }
+    </section>
+    </div>
     <section class="dashboard-card quick-actions-card">
       <div class="card-heading">
         <h2>{{ 'Quick Actions' | tutorText }}</h2>
@@ -223,6 +210,30 @@
         </div>
       }
     </section>
+
+  </div>
+
+  </div>
+  <aside class="dashboard-rail">
+  <aside class="dashboard-card approval-card"><span class="approval-symbol" aria-hidden="true">◇</span><h2>{{ 'Application status' | tutorText }}</h2>
+      <p role="status">{{ application.label() | tutorText }}</p>
+      <p>{{ application.guidance() | tutorText }}</p>
+      <a
+        class="dashboard-link"
+        routerLink="/teacher/portal"
+        [queryParams]="{ step: 'verification-status' }"
+      >
+        {{ 'View Verification Status' | tutorText }}
+      </a>
+      @if (application.canCorrect()) {
+        <a
+          class="dashboard-link"
+          routerLink="/teacher/portal"
+          [queryParams]="{ step: 'review-application' }"
+          >{{ 'Review requested corrections' | tutorText }}</a
+        >
+      }
+  </aside>
     <section class="dashboard-card">
       <h2>{{ 'Earnings Summary' | tutorText }}</h2>
       <div class="earnings-total">
@@ -231,11 +242,9 @@
             metrics()[3].value | tutorText
           }}</strong>
         </div>
-        @if (account.preview()) {
-          <span>{{ 'Development preview data' | tutorText }}</span>
-        }
+        <span>{{ finance.query().from }} — {{ finance.query().to }}</span>
       </div>
-      @if (!account.preview() && !account.dashboard()?.earnings) {
+      @if (!finance.report()?.summary?.gross) {
         <p>{{ 'Earnings unavailable. No confirmed amount has been received.' | tutorText }}</p>
       }
       <div class="activity-row">
@@ -254,7 +263,10 @@
       </div>
       <a class="dashboard-link" routerLink="/teacher/earnings">{{ 'View Earnings' | tutorText }}</a>
     </section>
+  <div class="dashboard-decoration" aria-hidden="true"><img src="teacher-premium/workspace-books.svg" alt="" width="380" height="300" loading="lazy" /></div>
+  </aside>
   </div>
+
 }
 
 <ng-template #actionCards>
