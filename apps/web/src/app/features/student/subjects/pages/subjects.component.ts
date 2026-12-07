@@ -140,8 +140,8 @@ interface ClassPage {
   styles: [`
     .discovery-page { box-sizing:border-box; width:min(100%,1120px); margin:auto; padding:32px clamp(16px,5vw,60px); }
     .explore-content { width:55%; }
-    @media (max-width: 900px) {
-      .explore-content { width:100%; padding-bottom:var(--explore-art-clearance); }
+    @media (max-width: 1000px) {
+      .explore-content { width:100%; }
     }
     .back { display:inline-block; margin-bottom:18px; color:var(--dev3-blue); font-weight:750; }
     .discovery-page .a-title { font-size:clamp(1.65rem,4vw,2.4rem); font-weight:850; }
