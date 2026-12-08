@@ -20,7 +20,7 @@ import { SessionService } from '@ur/core/auth/session.service';
               @if (student()?.grade && student()?.medium) {
                 <span class="grade">{{ 'gradeAndMedium' | transloco: { grade: student()?.grade, medium: ((student()?.medium || '').toLowerCase() | transloco) } }}</span>
               } @else {
-                <a class="grade" routerLink="/student/onboarding">{{ 'setupAcademic' | transloco }}</a>
+                <a class="grade" routerLink="/student/profile">{{ 'setupAcademic' | transloco }}</a>
               }
               <span class="grade syllabus">{{ 'syllabus' | transloco }}</span>
             </div>

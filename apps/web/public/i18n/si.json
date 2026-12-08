@@ -546,7 +546,8 @@
   "saving": "සුරකිමින්…",
   "saveContinue": "සුරකා ඉදිරියට →",
   "exploreSubjects": "විෂයන් ගවේෂණය කරන්න",
-  "browseClasses": "තෝරාගත් ශ්‍රේණිය සහ විෂයන් සඳහා පන්ති බලන්න.",
+  "browseClasses": "ප්‍රකාශිත පන්ති හෝ ඔබ සුරැකි විෂය අනුව පන්ති බලන්න.",
+  "publishedClasses": "ප්‍රකාශිත පන්ති",
   "changeGradeAndSubjects": "ශ්‍රේණිය සහ විෂයන් වෙනස් කරන්න",
   "searchLearningLink": "ඉගෙනුම් අවස්ථා සොයන්න →",
   "loadingSubjects": "විෂයන් පූරණය වෙමින්…",
@@ -827,5 +828,24 @@
     "retry": "නැවත උත්සාහ කරන්න",
     "previous": "පෙර",
     "next": "ඊළඟ"
+  },
+  "explore": {
+    "title": "උසස් පෙළ පන්ති ගවේෂණය කරන්න",
+    "subtitle": "ප්‍රකාශිත පන්ති පිරික්සන්න හෝ විෂයය අනුව ගවේෂණය කරන්න.",
+    "gradeFilter": "ශ්‍රේණිය",
+    "allGrades": "සියලුම ශ්‍රේණි",
+    "subjectFilter": "විෂයය",
+    "allSubjects": "සියලුම විෂයයන්",
+    "mediumFilter": "මාධ්‍යය",
+    "allMediums": "සියලුම මාධ්‍ය",
+    "searchPlaceholder": "පන්ති නම හෝ ගුරු නම අනුව සොයන්න…",
+    "searchLabel": "පන්ති සොයන්න",
+    "quickFilter": "ඉක්මන් පෙරහන",
+    "clearFilters": "පෙරහන් ඉවත් කරන්න",
+    "manageSavedSubjects": "සුරැකි විෂයයන් කළමනාකරණය කරන්න",
+    "viewClass": "පන්තිය බලන්න →",
+    "noPublishedClasses": "තවම ප්‍රකාශිත පන්ති නොමැත.",
+    "noMatchingFilters": "තෝරාගත් පෙරහන් සඳහා පන්ති හමු නොවීය.",
+    "retry": "නැවත උත්සාහ කරන්න"
   }
 }

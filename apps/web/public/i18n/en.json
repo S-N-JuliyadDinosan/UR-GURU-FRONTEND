@@ -546,7 +546,8 @@
   "saving": "Saving…",
   "saveContinue": "Save and continue →",
   "exploreSubjects": "Explore subjects",
-  "browseClasses": "Browse classes for your selected grade and subjects.",
+  "browseClasses": "Explore published classes or browse by your saved subjects.",
+  "publishedClasses": "Published classes",
   "changeGradeAndSubjects": "Change grade and subjects",
   "searchLearningLink": "Search learning →",
   "loadingSubjects": "Loading subjects…",
@@ -827,5 +828,24 @@
     "retry": "Retry",
     "previous": "Previous",
     "next": "Next"
+  },
+  "explore": {
+    "title": "Explore A/L classes",
+    "subtitle": "Browse published classes or explore by subject.",
+    "gradeFilter": "Grade",
+    "allGrades": "All grades",
+    "subjectFilter": "Subject",
+    "allSubjects": "All subjects",
+    "mediumFilter": "Medium",
+    "allMediums": "All mediums",
+    "searchPlaceholder": "Search classes by title or teacher…",
+    "searchLabel": "Search classes",
+    "quickFilter": "Quick Filter",
+    "clearFilters": "Clear filters",
+    "manageSavedSubjects": "Manage saved subjects",
+    "viewClass": "View class →",
+    "noPublishedClasses": "No published classes are available yet.",
+    "noMatchingFilters": "No published classes match your current filters.",
+    "retry": "Retry"
   }
 }

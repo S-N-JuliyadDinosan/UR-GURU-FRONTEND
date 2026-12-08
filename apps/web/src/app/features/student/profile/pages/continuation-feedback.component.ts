@@ -112,7 +112,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
         </section>
 
         <div class="actions-row mt-6">
-          <a routerLink="/student/onboarding" class="btn btn-primary">Update grade & preferences in Profile →</a>
+          <a routerLink="/student/profile" class="btn btn-primary">Update grade & preferences in Profile →</a>
         </div>
       </div>
 

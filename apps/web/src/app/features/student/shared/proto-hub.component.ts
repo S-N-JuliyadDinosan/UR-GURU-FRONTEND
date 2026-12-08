@@ -40,7 +40,6 @@ import { RouterModule } from '@angular/router';
         <div class="hub-card">
           <h2 class="card-title">Profile & account</h2>
           <ul class="screen-list">
-            <li><a routerLink="/student/onboarding">PF-01 Academic setup & interests</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/profile">PF-03 Profile details</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/account-settings" [queryParams]="{screen: 'AC-01'}">AC-01 Account settings</a><span class="badge core">Core candidate</span></li>
             <li><a routerLink="/student/account-settings" [queryParams]="{screen: 'AC-02'}">AC-02 Language & accessibility</a><span class="badge core">Core candidate</span></li>

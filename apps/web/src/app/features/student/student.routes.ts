@@ -7,7 +7,6 @@ export const routes: Routes = [
   { path: 'logout', redirectTo: 'dashboard' },
   { path: 'signout', redirectTo: 'dashboard' },
   { path: 'sign-out', redirectTo: 'dashboard' },
-  { path: 'onboarding', title: 'UR GURU | Academic Setup (PF-01)', loadComponent: () => import('./onboarding/pages/onboarding.component').then(m => m.OnboardingPageComponent) },
   { path: 'profile', title: 'UR GURU | Profile Details (PF-03)', loadComponent: () => import('./profile/pages/profile.component').then(m => m.ProfilePageComponent) },
   { path: 'account-settings', title: 'UR GURU | Settings (AC-01/02/03/04)', loadComponent: () => import('./profile/pages/account-settings.component').then(m => m.AccountSettingsComponent) },
   { path: 'subjects', title: 'UR GURU | Subject Catalog (DS-01/02)', loadComponent: () => import('./subjects/pages/subjects.component').then(m => m.SubjectsPageComponent) },
