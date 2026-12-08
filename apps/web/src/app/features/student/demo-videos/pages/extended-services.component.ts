@@ -20,7 +20,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
       </nav>
 
       <!-- SECTION 1: Class Request & Trial (TR-02, TR-03, TR-04) -->
-      <div *ngIf="activeTab === 'trial'" class="tab-content">
+      <div *ngIf="activeTab === 'trial'" class="tab-content class-request-view">
         <header class="tab-header">
           <div class="tag-row">
             <span class="badge badge-amber">Demo & Post-MVP Scope</span>

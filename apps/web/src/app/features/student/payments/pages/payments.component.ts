@@ -340,6 +340,9 @@ type PaymentTab = 'PY-01' | 'PY-02' | 'PY-04' | 'PY-05' | 'PY-06';
                     <strong>{{ rc.paidAtUtc | date:'medium':'UTC' }} UTC</strong>
                   </div>
                 </section>
+                @if (receiptEnrollmentActive()) {
+                  <a class="btn secondary" routerLink="/student/classes">{{ 'payments.openClassBtn' | transloco }}</a>
+                }
               }
             </div>
           }
@@ -580,17 +583,25 @@ export class PaymentsPageComponent implements OnInit {
     return Boolean(cur && cur.role === 'student');
   }
 
+  receiptEnrollmentActive(): boolean {
+    const status = this.paymentStatus();
+    return !!status?.enrollmentActive && status.paymentId === this.receipt()?.paymentId;
+  }
+
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       const screen = params['screen'];
-      if (screen === 'PY-01' || screen === 'PY-02' || screen === 'PY-04' || screen === 'PY-05' || screen === 'PY-06') {
+      const gatewayStatus = params['status'];
+      if (gatewayStatus === 'return' || gatewayStatus === 'cancel') {
+        this.step.set('PY-02');
+      } else if (screen === 'PY-01' || screen === 'PY-02' || screen === 'PY-04' || screen === 'PY-05' || screen === 'PY-06') {
         this.step.set(screen);
       } else if (screen === 'PY-03') {
         // Never display a static success screen from query params; always verify on PY-02
         this.step.set('PY-02');
       }
 
-      this.cancelledBanner.set(params['cancelled'] === '1' || params['cancelled'] === 'true');
+      this.cancelledBanner.set(gatewayStatus === 'cancel' || params['cancelled'] === '1' || params['cancelled'] === 'true');
 
       if (!this.isLiveStudent()) return;
 
@@ -599,12 +610,13 @@ export class PaymentsPageComponent implements OnInit {
       const batchIdParam = typeof params['batchId'] === 'string' ? params['batchId'].trim() : '';
 
       if (this.step() === 'PY-02') {
-        const storedPaymentId = this.readSessionValue('urguru_last_payment_id');
-        const targetPaymentId = paymentIdParam || storedPaymentId;
-        if (targetPaymentId) {
-          this.openPaymentStatus(targetPaymentId);
+        if (paymentIdParam) {
+          this.openPaymentStatus(paymentIdParam);
         } else if (orderIdParam) {
           this.resolveStatusFromOrder(orderIdParam);
+        } else {
+          const storedPaymentId = this.readSessionValue('urguru_last_payment_id');
+          if (storedPaymentId) this.openPaymentStatus(storedPaymentId);
         }
         return;
       }
@@ -740,6 +752,7 @@ export class PaymentsPageComponent implements OnInit {
   }
 
   private resolveStatusFromOrder(orderId: string): void {
+    this.paymentStatus.set(null);
     this.loadingStatus.set(true);
     this.statusError.set(null);
     this.api.getOrder(orderId).subscribe({
@@ -760,6 +773,7 @@ export class PaymentsPageComponent implements OnInit {
 
   openPaymentStatus(paymentId: string): void {
     this.step.set('PY-02');
+    this.paymentStatus.set(null);
     this.loadingStatus.set(true);
     this.statusError.set(null);
 

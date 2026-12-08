@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
@@ -14,9 +14,10 @@ import {
 declare const ngDevMode: boolean;
 
 interface BackendScheduleDto {
-  dayOfWeek: number;
+  dayOfWeek: number | string;
   startTime: string;
   endTime: string;
+  timeZoneId?: string;
 }
 
 interface BackendEnrollmentItem {
@@ -78,7 +79,7 @@ export class StudentClassesService {
       !environment.production &&
       !this.settings.production &&
       this.settings.previewEnabled &&
-      !this.session?.current()?.accessToken
+      (Boolean(this.session?.previewRole?.()) || !this.session?.current()?.accessToken)
     );
   }
 
@@ -94,7 +95,10 @@ export class StudentClassesService {
   private mapScheduleSummary(schedules?: BackendScheduleDto[]): string {
     if (!schedules?.length) return 'Schedule TBA';
     return schedules
-      .map((s) => `${DAY_NAMES[s.dayOfWeek] ?? 'Day'} ${s.startTime}–${s.endTime}`)
+      .map((s) => {
+        const day = typeof s.dayOfWeek === 'number' ? DAY_NAMES[s.dayOfWeek] : s.dayOfWeek;
+        return `${day ?? 'Day'} ${s.startTime.slice(0, 5)}–${s.endTime.slice(0, 5)}`;
+      })
       .join(', ');
   }
 
@@ -132,7 +136,11 @@ export class StudentClassesService {
   ): EnrolledClassSummary {
     const gradeNum = e.class.grade === 13 ? 13 : 12;
     const medium = e.class.medium === 'Tamil' || e.class.medium === 'Sinhala' ? e.class.medium : 'English';
-    const enrollmentStatus = e.status?.toLowerCase() === 'completed' ? 'past' : e.isAccessActive ? 'active' : 'upcoming';
+    const status = e.status?.toLowerCase();
+    const upcoming = (status === 'active' || status === 'pending') &&
+      e.batch.status?.toLowerCase() !== 'cancelled' &&
+      Date.parse(e.accessStartsAtUtc ?? '') > Date.now();
+    const enrollmentStatus = e.isAccessActive ? 'active' : upcoming ? 'upcoming' : 'past';
     return {
       classId: e.class.id,
       batchId: e.batch.id,
@@ -145,29 +153,40 @@ export class StudentClassesService {
       teacherName: e.teacher.name,
       teacherCredential: e.teacher.headline ?? 'Verified Tutor',
       enrollmentStatus,
-      accessStatus: e.isAccessActive ? 'active' : 'upcoming',
-      accessStatusLabel: e.isAccessActive ? 'Active' : e.status || 'Pending',
-      accessNote: e.isAccessActive ? 'Enrollment active' : 'Access activates after payment confirmation',
+      accessStatus: e.isAccessActive ? 'active' : upcoming ? 'upcoming' : 'expired',
+      accessStatusLabel: e.isAccessActive ? 'Active' : upcoming ? 'Upcoming access' : e.status || 'Expired',
+      accessNote: e.isAccessActive ? 'Enrollment active' : e.batch.batchName,
       scheduleSummary: this.mapScheduleSummary(e.batch.schedules),
-      timezone: 'Asia/Colombo',
-      batchWindow: e.batch.batchName,
+      timezone: [...new Set(e.batch.schedules?.flatMap(s => s.timeZoneId ? [s.timeZoneId] : []))].join(', ') || 'Asia/Colombo',
+      batchWindow: e.batch.startsOn && e.batch.endsOn ? `${e.batch.startsOn} – ${e.batch.endsOn}` : e.batch.batchName,
       capacityLabel: `Max ${e.batch.capacity} students`,
       nextSession,
       joinStatusText: e.isAccessActive ? 'Join live sessions from the Live Class tab.' : 'Join unavailable until active.',
     };
   }
 
+  private async loadLiveEnrollments(): Promise<BackendEnrollmentItem[]> {
+    const api = this.api;
+    if (!api) throw new Error('Class enrollments API client is unavailable.');
+
+    const enrollments: BackendEnrollmentItem[] = [];
+    for (let page = 1, totalPages = 1; page <= totalPages; page++) {
+      const response = await firstValueFrom(
+        api.get<{ items: BackendEnrollmentItem[]; totalPages?: number }>(
+          `/students/me/enrollments?page=${page}&pageSize=50`,
+        ).pipe(timeout(10000)),
+      );
+      totalPages = response?.totalPages ?? 1;
+      enrollments.push(...(response?.items ?? []));
+    }
+    return enrollments;
+  }
+
   async getEnrollments(
     scenario: DevPreviewScenario = 'default',
   ): Promise<readonly EnrolledClassSummary[]> {
     if (!this.isPreviewMode) {
-      if (!this.api) {
-        throw new Error('Class enrollments API client is unavailable.');
-      }
-      const res = await firstValueFrom(
-        this.api.get<{ items: BackendEnrollmentItem[] }>('/students/me/enrollments?page=1&pageSize=50'),
-      );
-      return (res?.items ?? []).map((e) => this.mapEnrollmentSummary(e, null));
+      return (await this.loadLiveEnrollments()).map(e => this.mapEnrollmentSummary(e, null));
     }
 
     if (scenario === 'error') {
@@ -185,15 +204,15 @@ export class StudentClassesService {
   async getClassDetail(
     classId: string,
     scenario: DevPreviewScenario = 'default',
+    batchId?: string | null,
   ): Promise<EnrolledClassDetail | null> {
     if (!this.isPreviewMode) {
       if (!this.api) {
         throw new Error('Class details API client is unavailable.');
       }
-      const res = await firstValueFrom(
-        this.api.get<{ items: BackendEnrollmentItem[] }>('/students/me/enrollments?page=1&pageSize=50'),
+      const match = (await this.loadLiveEnrollments()).find(
+        e => e.class.id === classId && (!batchId || e.batch.id === batchId),
       );
-      const match = (res?.items ?? []).find((e) => e.class.id === classId);
       if (!match) return null;
       let upcomingSessions: ClassSessionItem[] = [];
       try {
@@ -224,7 +243,7 @@ export class StudentClassesService {
     }
 
     const { DEV_ENROLLED_CLASSES } = await this.loadFixtures();
-    return DEV_ENROLLED_CLASSES.find((item) => item.classId === classId) ?? null;
+    return DEV_ENROLLED_CLASSES.find(item => item.classId === classId && (!batchId || item.batchId === batchId)) ?? null;
   }
 
   async getUpcomingSessions(
@@ -234,11 +253,8 @@ export class StudentClassesService {
       if (!this.api) {
         throw new Error('Upcoming class sessions API client is unavailable.');
       }
-      const res = await firstValueFrom(
-        this.api.get<{ items: BackendEnrollmentItem[] }>('/students/me/enrollments?page=1&pageSize=50'),
-      );
       const allSessions: ClassSessionItem[] = [];
-      for (const e of res?.items ?? []) {
+      for (const e of await this.loadLiveEnrollments()) {
         try {
           const sessionsRes = await firstValueFrom(
             this.api.get<{ items: BackendLiveSessionItem[] }>(`/batches/${encodeURIComponent(e.batch.id)}/sessions?page=1&pageSize=20`),
