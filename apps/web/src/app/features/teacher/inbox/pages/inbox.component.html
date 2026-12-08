@@ -1,6 +1,16 @@
 @if (preview() !== 'teacher') {
   <h1>{{ 'Tutor Inbox' | tutorText }}</h1>
-  <p>{{ 'Live messaging is currently unavailable.' | tutorText }}</p>
+  <section class="card">
+    <p class="policy-note">
+      {{
+        'Direct student-teacher messaging is prohibited by platform safety policy. To contact platform administration, submit a support case.'
+          | tutorText
+      }}
+    </p>
+    <a class="action" routerLink="/teacher/support" [queryParams]="{ step: 'report' }">{{
+      'Contact Support / Admin' | tutorText
+    }}</a>
+  </section>
 } @else if (selected(); as thread) {
   <a
     class="tutor-back-icon"

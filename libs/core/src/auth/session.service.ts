@@ -180,10 +180,13 @@ export class SessionService implements OnDestroy {
           return;
         }
         if (!validTeacherSession(restored)) throw new Error('Invalid session');
-        this.acceptBackendSession(restored);
+        if (!this.previewRole() && this.hasMatchingTutorDraft(restored)) {
+          this.setBackendSession(restored);
+        } else {
+          this.acceptBackendSession(restored);
+        }
       } catch {
         if (epoch === this.epoch) {
-          this.clear();
           this.state.set('unavailable');
         }
       }
@@ -193,6 +196,14 @@ export class SessionService implements OnDestroy {
       if (this.initialization === operation) this.initialization = undefined;
     });
     return operation;
+  }
+  private hasMatchingTutorDraft(session: Session): boolean {
+    try {
+      const email = JSON.parse(sessionStorage.getItem('ur-guru.tutor-session.v1') ?? 'null')?.registration?.email;
+      return typeof email === 'string' && email.trim().toLowerCase() === session.identity?.email.toLowerCase();
+    } catch {
+      return false;
+    }
   }
   enterPreview(role: PortalRole): void {
     if (this.settings.production || !this.settings.previewEnabled) return;
@@ -222,6 +233,9 @@ export class SessionService implements OnDestroy {
       this.epoch++;
       clearTimeout(this.expiryTimer);
     }
+    this.setBackendSession(session);
+  }
+  private setBackendSession(session: Session): void {
     this.preview.set(null);
     this.session.set(session);
     this.state.set('authenticated');

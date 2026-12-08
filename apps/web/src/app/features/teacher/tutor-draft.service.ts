@@ -21,7 +21,13 @@ function validSavedField(name: string, value: unknown): boolean {
       row['grades'].every((grade) => typeof grade === 'string')
     );
   if (name === 'profile') return strings(['name', 'street', 'district', 'bio']);
-  if (name === 'registration') return strings(['firstName', 'lastName', 'email', 'mobile']);
+  if (name === 'registration')
+    return (
+      strings(['firstName', 'lastName', 'email', 'mobile']) &&
+      ['nicNumber', 'dateOfBirth', 'districtCity', 'headline'].every(
+        (key) => row[key] === undefined || typeof row[key] === 'string',
+      )
+    );
   if (name === 'subjectDraft')
     return (
       strings(['title', 'grade', 'stream', 'subject', 'medium', 'description', 'date', 'time']) &&
@@ -35,6 +41,10 @@ export interface TutorRegistrationDraft {
   lastName: string;
   email: string;
   mobile: string;
+  nicNumber?: string;
+  dateOfBirth?: string;
+  districtCity?: string;
+  headline?: string;
 }
 
 @Injectable({ providedIn: 'root' })

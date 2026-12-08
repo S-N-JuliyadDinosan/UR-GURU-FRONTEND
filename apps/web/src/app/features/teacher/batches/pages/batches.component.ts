@@ -124,6 +124,14 @@ export class BatchesPageComponent {
     )
       return;
     this.saving = true;
+    if (this.classes.serverWritesAvailable && this.step() === 'create') {
+      const targetClassId = (parent as { serverReference?: string }).serverReference ?? parent.localId;
+      const serverBatchId = await this.classes.saveBatchToServer(targetClassId, this.draft);
+      if (!serverBatchId) {
+        this.saving = false;
+        return;
+      }
+    }
     const id = this.classes.saveBatch(
       parent.localId,
       this.draft,

@@ -388,7 +388,7 @@ export class TeacherLearningMaterials {
       !!this.file &&
       this.previewValid() &&
       !this.policyMessage() &&
-      this.config.uploadOrigins.length > 0 &&
+      (!!this.config.apiBaseUrl || this.config.uploadOrigins.length > 0) &&
       !this.busy() &&
       !this.working() &&
       (r
@@ -461,6 +461,10 @@ export class TeacherLearningMaterials {
       visibilityKey: this.visibility(),
       target: r ? { reference: r.reference, revision: r.revision } : null,
     };
+    const subject = this.metadata()!.subject;
+    const query = new URLSearchParams({ title: input.title, fileName: file.name });
+    const platformDestination = this.config.apiBaseUrl &&
+      `${this.config.apiBaseUrl}/teacher/classes/${encodeURIComponent(input.classReference)}/materials?${query}`;
     const lock = r?.reference ?? 'new:' + p.serverReference;
     this.locks.set(lock, r?.revision ?? c.revision);
     const { current, fail } = this.begin();
@@ -491,7 +495,9 @@ export class TeacherLearningMaterials {
               (r &&
                 (g.resourceReference !== r.reference ||
                   r.versions.some((v) => v.reference === g.versionReference))) ||
-              !materialDestination(g.destination, this.config.uploadOrigins) ||
+              (g.platformUpload
+                ? !!r || !platformDestination || g.destination !== platformDestination
+                : !materialDestination(g.destination, this.config.uploadOrigins)) ||
               !Number.isFinite(g.expiresAt) ||
               g.expiresAt <= Date.now()
             ) {
@@ -509,7 +515,7 @@ export class TeacherLearningMaterials {
             this.total.set(null);
             let transferred = false;
             this.operations.add(
-              defer(() => this.port!.transfer(g, file))
+              defer(() => this.port!.transfer(g, file, { subject, medium: input.medium }))
                 .pipe(takeUntilDestroyed(this.destroy))
                 .subscribe({
                   next: (e) => {
@@ -527,7 +533,24 @@ export class TeacherLearningMaterials {
                       }
                       this.loaded.set(e.loaded);
                       this.total.set(e.total);
-                    } else if (e.kind === 'transferred') {
+                    } else if (e.kind === 'saved' && g.platformUpload) {
+                      transferred = true;
+                      const record = learningMaterial(e.record, input.ownerId);
+                      if (!record || record.classReference !== input.classReference ||
+                        record.title !== input.title || record.subject !== subject ||
+                        record.medium !== input.medium || record.visibilityKey !== input.visibilityKey ||
+                        record.status !== 'published' || record.versions[0]?.size !== file.size ||
+                        record.versions[0]?.fileName !== file.name) {
+                        fail();
+                        return;
+                      }
+                      clearTimeout(this.expiry);
+                      this.working.set(false);
+                      this.locks.delete(lock);
+                      this.remove();
+                      this.data.set(null);
+                      this.message.set('The file was saved for enrolled students.');
+                    } else if (e.kind === 'transferred' && !g.platformUpload) {
                       transferred = true;
                       this.phase.set('Awaiting file scan status');
                       let completed = false;
@@ -679,10 +702,12 @@ export class TeacherLearningMaterials {
           next: (value) => {
             if (!current()) return;
             responded = true;
-            const v = value as { baseRevision: string; record: unknown },
+            const v = value as { baseRevision: string; record?: unknown; archivedReference?: string },
               updated = learningMaterial(v?.record, r.ownerId);
+            const archiveAcknowledged = c.action === 'archive' && v?.baseRevision === r.revision &&
+              v.archivedReference === r.reference;
             if (
-              !v ||
+              !archiveAcknowledged && (!v ||
               v.baseRevision !== r.revision ||
               !updated ||
               updated.reference !== r.reference ||
@@ -699,7 +724,7 @@ export class TeacherLearningMaterials {
                   updated.publishedVersion !== c.version ||
                   updated.visibilityKey !== visibility ||
                   !updated.versions.some((v) => v.reference === c.version && v.scan === 'clean')
-                : updated.status !== 'archived' || updated.publishedVersion !== r.publishedVersion)
+                : updated.status !== 'archived' || updated.publishedVersion !== r.publishedVersion))
             ) {
               fail();
               return;

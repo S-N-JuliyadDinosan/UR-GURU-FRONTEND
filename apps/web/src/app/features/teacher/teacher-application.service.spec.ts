@@ -113,6 +113,31 @@ afterEach(() => {
   localStorage.clear();
 });
 describe('Teacher application security', () => {
+  it('shows server-saved teaching details after the browser draft is cleared', () => {
+    const { app, draft, port } = setup();
+    draft.subjects.set([]);
+    draft.onboardingDetails.set({});
+    draft.preferences.set({ grades: [], stream: '', medium: '', qualification: '' });
+    port.readCurrent.mockReturnValue(of(record('pending', {
+      savedApplication: {
+        occupation: 'Synthetic teacher',
+        experienceYears: 2,
+        experienceAdditionalMonths: 3,
+        medium: 'English',
+        subjectIds: ['subject-1'],
+        subjectNames: ['Biology'],
+      },
+    })));
+    app.refresh();
+    expect(app.summary()).toMatchObject({
+      occupation: 'Synthetic teacher',
+      experience: '2',
+      additionalMonths: '3',
+      subjects: ['Biology'],
+      savedSubjectIds: ['subject-1'],
+      medium: ['English'],
+    });
+  });
   it('shows the local summary without exposing NIC numbers or document references', () => {
     const { app, draft } = setup(false);
     draft.onboardingDetails.set({ 'nic-number': 'SYNTHETIC-PRIVATE-NIC' });
@@ -124,7 +149,7 @@ describe('Teacher application security', () => {
     expect(fixture.nativeElement.textContent).toContain('Tamil');
     expect(fixture.nativeElement.textContent).not.toContain('SYNTHETIC-PRIVATE-NIC');
     expect(app.summary()).not.toHaveProperty('nic-number');
-    const edit = fixture.nativeElement.querySelector('a[href*="personal-information"]');
+    const edit = fixture.nativeElement.querySelector('a[href*="qualifications"]');
     expect(edit).toBeTruthy();
   });
   it('keeps unknown policy and contract-unavailable operations disabled', () => {

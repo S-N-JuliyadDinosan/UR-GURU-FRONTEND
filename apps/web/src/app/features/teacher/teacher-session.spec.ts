@@ -11,7 +11,7 @@ import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { authInterceptor } from '@ur/core/interceptors/auth.interceptor';
 import { errorInterceptor } from '@ur/core/interceptors/error.interceptor';
 import { TeacherAuthService } from './teacher-auth.service';
-import { teacherSessionGuard } from './teacher-session.guard';
+import { teacherApprovalGuard, teacherSessionGuard } from './teacher-session.guard';
 import { TutorDraftService } from './tutor-draft.service';
 import { routes } from '../../app.routes';
 import { AssignmentsPageComponent } from './assignments/pages/assignments.component';
@@ -408,6 +408,22 @@ describe('T07 Teacher session security', () => {
     for (const path of ['teacher/portal', 'teacher/forgot-password', 'teacher/reset-password'])
       expect(routes.find((r) => r.path === path)?.canActivate).toBeUndefined();
     expect(routes.find((r) => r.path === 'teacher')?.canActivate).toContain(teacherSessionGuard);
+  });
+  it('routes pending teachers to verification and keeps approved workspaces available', () => {
+    const { session } = setup(adapter());
+    const canOpen = (path: string) => TestBed.runInInjectionContext(() =>
+      teacherApprovalGuard({ routeConfig: { path } } as never, {} as never),
+    );
+    const accessToken = (teacherVerified: string) =>
+      `header.${btoa(JSON.stringify({ teacher_verified: teacherVerified })).replace(/=+$/, '')}.signature`;
+
+    session.acceptBackendSession({ ...teacher(), accessToken: accessToken('false') });
+    expect(String(canOpen('classes'))).toBe('/teacher/verification');
+    expect(canOpen('verification')).toBe(true);
+    expect(canOpen('support')).toBe(true);
+
+    session.acceptBackendSession({ ...teacher(), accessToken: accessToken('true') });
+    expect(canOpen('classes')).toBe(true);
   });
   it.each([
     { accessToken: '  ', user: { id: 'a', email: 'a@example.com', role: 'teacher' } },

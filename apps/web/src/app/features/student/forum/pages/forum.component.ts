@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
-import { BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT } from '../../shared/curriculum-fallback.data';
+import { BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT, type CurriculumSubjectOption } from '../../shared/curriculum-fallback.data';
 
 interface ForumPost {
   id: string;
@@ -59,7 +59,7 @@ interface PagedResult<T> {
           <span>Filter by subject</span>
           <select [(ngModel)]="selectedSubjectId" name="selectedSubjectId" (change)="loadPosts()">
             <option value="">All subjects</option>
-            @for (sub of subjects; track sub.id) {
+            @for (sub of subjects(); track sub.id) {
               <option [value]="sub.id">{{ sub.name }}</option>
             }
           </select>
@@ -82,7 +82,7 @@ interface PagedResult<T> {
           <div class="composer-row">
             <select [(ngModel)]="newPostSubjectId" name="newPostSubjectId" aria-label="Select subject" required>
               <option value="" disabled>Select subject</option>
-              @for (sub of subjects; track sub.id) {
+              @for (sub of subjects(); track sub.id) {
                 <option [value]="sub.id">{{ sub.name }}</option>
               }
             </select>
@@ -250,7 +250,7 @@ export class ForumPageComponent implements OnInit {
   private readonly api = inject(ApiClient);
   private readonly session = inject(SessionService);
 
-  readonly subjects = [BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT] as const;
+  readonly subjects = signal<CurriculumSubjectOption[]>([BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT]);
   readonly posts = signal<ForumPost[]>([]);
   readonly selectedPost = signal<ForumPost | null>(null);
   readonly comments = signal<ForumComment[]>([]);
@@ -258,6 +258,7 @@ export class ForumPageComponent implements OnInit {
   readonly loadingComments = signal(false);
   readonly creatingPost = signal(false);
   readonly postingComment = signal(false);
+  readonly reportingContent = signal(false);
   readonly errorMessage = signal('');
   readonly statusMessage = signal('');
 
@@ -272,7 +273,40 @@ export class ForumPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadSubjects();
     this.loadPosts();
+  }
+
+  private loadSubjects(): void {
+    if (this.isPreviewMode()) return;
+    this.api.get<{ studentProfile?: { streamId?: string; grade?: number; medium?: string } | null }>('/users/me').subscribe({
+      next: (me) => {
+        const sp = me?.studentProfile;
+        if (sp?.streamId && sp?.grade && sp?.medium) {
+          this.fetchEligibleSubjects(sp.streamId, sp.grade, sp.medium);
+        } else {
+          this.api.get<{ id: string }[]>('/curriculum/streams').subscribe({
+            next: (streams) => {
+              if (streams?.length) {
+                this.fetchEligibleSubjects(streams[0].id, 12, 'English');
+              }
+            },
+          });
+        }
+      },
+    });
+  }
+
+  private fetchEligibleSubjects(streamId: string, grade: number, medium: string): void {
+    const q = new URLSearchParams({ streamId, grade: String(grade), medium });
+    this.api.get<CurriculumSubjectOption[]>(`/curriculum/subjects?${q.toString()}`).subscribe({
+      next: (list) => {
+        this.subjects.set(list ?? []);
+        if (list?.length && !this.newPostSubjectId) {
+          this.newPostSubjectId = list[0].id;
+        }
+      },
+    });
   }
 
   loadPosts(): void {
@@ -402,7 +436,8 @@ export class ForumPageComponent implements OnInit {
   }
 
   reportContent(postId: string | null, commentId: string | null): void {
-    if (this.isPreviewMode()) return;
+    if (this.isPreviewMode() || this.reportingContent()) return;
+    this.reportingContent.set(true);
     this.api
       .post('/community/reports', {
         postId,
@@ -410,8 +445,14 @@ export class ForumPageComponent implements OnInit {
         reason: 'Reported by student from community forum',
       })
       .subscribe({
-        next: () => this.statusMessage.set('Content reported for moderator review.'),
-        error: (err) => this.errorMessage.set(err?.error?.message || 'Unable to submit report.'),
+        next: () => {
+          this.reportingContent.set(false);
+          this.statusMessage.set('Content reported for moderator review.');
+        },
+        error: (err) => {
+          this.reportingContent.set(false);
+          this.errorMessage.set(err?.error?.message || 'Unable to submit report.');
+        },
       });
   }
 }

@@ -10,7 +10,7 @@ import { TutorTextPipe } from './tutor-text.pipe';
 })
 export class ApplicationStatusComponent implements OnInit {
   ngOnInit(): void {
-    if (this.application.available && !this.application.snapshot()) this.application.refresh();
+    if (this.application.available && (this.summaryMode() || !this.application.snapshot())) this.application.refresh();
   }
   readonly summaryMode = input(false);
   readonly application = inject(TeacherApplication);
@@ -22,12 +22,13 @@ export class ApplicationStatusComponent implements OnInit {
     district: 'District',
     bio: 'Professional Biography',
     qualification: 'Qualification',
+    occupation: 'Current occupation',
     grades: 'Grades',
     subjects: 'Subjects',
     medium: 'Teaching Medium',
     experience: 'Years of Teaching Experience',
   };
-  readonly categories = ['Qualification Certificate', 'NIC Front', 'NIC Back'] as const;
+  readonly categories = ['NIC Front', 'NIC Back', 'Facial Photograph'] as const;
   logout(): void {
     this.application.logout();
     void this.router.navigate(['/teacher/portal'], { queryParams: { step: 'sign-in' } });

@@ -1,9 +1,41 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiClient } from '@ur/api/http/api-client.service';
 
 type EnrollmentStep = 'EN-01' | 'EN-02' | 'EN-03';
 type BatchChoice = 'weekday' | 'weekend';
+
+interface PublicClassDetailDto {
+  id: string;
+  title: string;
+  description?: string | null;
+  grade: number;
+  medium: string;
+  subjectName?: string;
+  teacher?: { id: string; name: string; headline?: string | null };
+}
+
+interface PublicBatchDto {
+  id: string;
+  batchName: string;
+  status: string;
+  capacity: number;
+  confirmedSeats?: number;
+  availableSeats?: number;
+  startsOn?: string | null;
+  endsOn?: string | null;
+}
+
+interface BatchPricingDto {
+  id: string;
+  batchName: string;
+  pricing?: {
+    isAvailable: boolean;
+    currency: string | null;
+    calculatedFee: number | null;
+  };
+}
 
 @Component({
   selector: 'ur-student-enrollment',
@@ -18,9 +50,17 @@ type BatchChoice = 'weekday' | 'weekend';
         @case ('EN-01') {
           <div class="enrollment-detail">
             <div class="eb-intro">
-              <h2>{{ 'enrollment.chooseBatchTitle' | transloco }}</h2>
-              <p>{{ 'enrollment.subjectTeacherSub' | transloco }}</p>
+              <h2>{{ classDetail()?.title || ('enrollment.chooseBatchTitle' | transloco) }}</h2>
+              <p>{{ classDetail()?.teacher?.name ? (classDetail()!.teacher!.name + ' · ' + (classDetail()!.subjectName || 'A/L')) : ('enrollment.subjectTeacherSub' | transloco) }}</p>
             </div>
+
+            @if (loading()) {
+              <p class="eb-summary" role="status">Loading class and batch availability...</p>
+            } @else if (loadError()) {
+              <div class="eb-summary" role="alert">
+                <p>{{ loadError() }}</p>
+              </div>
+            }
 
             <section class="eb-grade">
               <span class="eb-grade-icon" aria-hidden="true">
@@ -30,8 +70,8 @@ type BatchChoice = 'weekday' | 'weekend';
                 </svg>
               </span>
               <div>
-                <h3>{{ 'enrollment.gradeTitle' | transloco }}</h3>
-                <p>{{ 'enrollment.gradeMedium' | transloco }}</p>
+                <h3>{{ classDetail() ? ('Grade ' + classDetail()!.grade) : ('enrollment.gradeTitle' | transloco) }}</h3>
+                <p>{{ classDetail() ? (classDetail()!.medium + ' Medium') : ('enrollment.gradeMedium' | transloco) }}</p>
               </div>
             </section>
 
@@ -43,7 +83,27 @@ type BatchChoice = 'weekday' | 'weekend';
               <span>{{ 'enrollment.availableBatches' | transloco }}</span>
             </h2>
 
-            <div class="eb-options" role="radiogroup" [attr.aria-label]="'enrollment.availableBatches' | transloco">
+            @if (realBatches().length > 0) {
+              <div class="eb-options" role="radiogroup" [attr.aria-label]="'enrollment.availableBatches' | transloco">
+                @for (b of realBatches(); track b.id) {
+                  <button
+                    type="button"
+                    class="eb-choice"
+                    [class.selected]="batchIdParam() === b.id"
+                    role="radio"
+                    [attr.aria-checked]="batchIdParam() === b.id"
+                    (click)="selectRealBatch(b.id)"
+                  >
+                    <span class="eb-radio" aria-hidden="true"></span>
+                    <span class="eb-choice-copy">
+                      <strong>{{ b.batchName }}</strong>
+                      <span>{{ b.status }} · Seats: {{ b.availableSeats ?? (b.capacity - (b.confirmedSeats ?? 0)) }} / {{ b.capacity }}</span>
+                    </span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="eb-options" role="radiogroup" [attr.aria-label]="'enrollment.availableBatches' | transloco">
               <button
                 type="button"
                 class="eb-choice"
@@ -73,7 +133,8 @@ type BatchChoice = 'weekday' | 'weekend';
                   <span>{{ 'enrollment.weekendSchedule' | transloco }}</span>
                 </span>
               </button>
-            </div>
+              </div>
+            }
 
             <section class="eb-summary">
               <div class="eb-summary-row">
@@ -304,9 +365,16 @@ type BatchChoice = 'weekday' | 'weekend';
 export class EnrollmentPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly api = inject(ApiClient, { optional: true });
   readonly step = signal<EnrollmentStep>('EN-01');
   readonly selectedBatch = signal<BatchChoice>('weekday');
   readonly batchIdParam = signal<string | null>(null);
+  readonly classIdParam = signal<string | null>(null);
+  readonly classDetail = signal<PublicClassDetailDto | null>(null);
+  readonly realBatches = signal<readonly PublicBatchDto[]>([]);
+  readonly selectedBatchFee = signal<string | null>(null);
+  readonly loading = signal(false);
+  readonly loadError = signal('');
   readonly consent = signal<boolean>(false);
   readonly consentError = signal<boolean>(false);
 
@@ -318,7 +386,59 @@ export class EnrollmentPageComponent implements OnInit {
       }
       if (typeof params['batchId'] === 'string' && params['batchId'].trim()) {
         this.batchIdParam.set(params['batchId'].trim());
+        this.loadBatchPricing(params['batchId'].trim());
       }
+      if (typeof params['classId'] === 'string' && params['classId'].trim()) {
+        this.classIdParam.set(params['classId'].trim());
+        this.loadClassAndBatches(params['classId'].trim());
+      }
+    });
+  }
+
+  private loadClassAndBatches(classId: string): void {
+    if (!this.api) return;
+    this.loading.set(true);
+    this.loadError.set('');
+    this.api.get<PublicClassDetailDto>(`/classes/${encodeURIComponent(classId)}`).subscribe({
+      next: (cls) => {
+        this.classDetail.set(cls);
+        this.api!.get<PublicBatchDto[]>(`/classes/${encodeURIComponent(classId)}/batches`).subscribe({
+          next: (batches) => {
+            this.loading.set(false);
+            this.realBatches.set(batches ?? []);
+            if (!this.batchIdParam() && batches?.length) {
+              this.selectRealBatch(batches[0].id);
+            }
+          },
+          error: () => {
+            this.loading.set(false);
+            this.loadError.set('Could not load batches for this class.');
+          },
+        });
+      },
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set('Could not load class details.');
+      },
+    });
+  }
+
+  selectRealBatch(batchId: string): void {
+    this.batchIdParam.set(batchId);
+    this.loadBatchPricing(batchId);
+  }
+
+  private loadBatchPricing(batchId: string): void {
+    if (!this.api) return;
+    this.api.get<BatchPricingDto>(`/batches/${encodeURIComponent(batchId)}`).subscribe({
+      next: (res) => {
+        if (res?.pricing?.isAvailable && res.pricing.calculatedFee != null) {
+          this.selectedBatchFee.set(`${res.pricing.currency ?? 'LKR'} ${res.pricing.calculatedFee}`);
+        } else {
+          this.selectedBatchFee.set(null);
+        }
+      },
+      error: () => {},
     });
   }
 

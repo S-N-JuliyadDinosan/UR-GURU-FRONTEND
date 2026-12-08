@@ -10,12 +10,14 @@ import { TutorTextPipe } from './tutor-text.pipe';
   styles: [
     `
       .session-notice {
+        box-sizing: border-box;
+        width: min(calc(100% - clamp(40px, 8vw, 128px)), 1312px);
         background: #edf5ff;
         color: #163c79;
         border: 1px solid #c7dcfa;
         border-radius: 12px;
-        padding: 14px;
-        margin: 12px;
+        padding: 12px 16px;
+        margin: 12px auto;
         overflow-wrap: anywhere;
       }
     `,

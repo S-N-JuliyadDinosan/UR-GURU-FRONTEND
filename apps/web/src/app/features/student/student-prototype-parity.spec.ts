@@ -347,6 +347,11 @@ describe('Student portal prototype parity', () => {
     });
     const harness = await RouterTestingHarness.create('/student/forum');
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/users/me').flush({
+      studentProfile: { streamId: 'student-stream', grade: 12, medium: 'Tamil' },
+    });
+    http.expectOne('/api/v1/curriculum/subjects?streamId=student-stream&grade=12&medium=Tamil')
+      .flush([BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT]);
     http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({ items: [] });
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;

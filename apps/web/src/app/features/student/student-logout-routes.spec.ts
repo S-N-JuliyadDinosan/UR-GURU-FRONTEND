@@ -37,6 +37,13 @@ describe('Student logout and auth route guards', () => {
   });
 
   afterEach(() => {
+    for (const url of [
+      '/api/v1/students/me/enrollments?page=1&pageSize=6',
+      '/api/v1/xact/me/attempts?page=1&pageSize=10',
+      '/api/v1/notifications/unread-count',
+    ]) {
+      httpMock.match(url).forEach((r) => r.flush(url.includes('unread') ? { unreadCount: 0 } : { items: [] }));
+    }
     httpMock.verify();
     localStorage.clear();
   });

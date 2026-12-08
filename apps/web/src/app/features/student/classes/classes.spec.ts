@@ -297,9 +297,8 @@ describe('Student Classes flow (CL-01, CL-02, CL-03)', () => {
     expect(el.textContent).toContain('Back to My classes');
     expect(el.textContent).toContain('Class calendar');
 
-    const joinButton = el.querySelector('button[disabled]') as HTMLButtonElement | null;
-    expect(joinButton).not.toBeNull();
-    expect(joinButton?.disabled).toBe(true);
+    const joinLink = el.querySelector('a[href="/student/live-class"]') as HTMLAnchorElement | null;
+    expect(joinLink).not.toBeNull();
     expect(el.textContent).toContain('Live classroom join is disabled in this milestone');
 
     paramMap$.next(convertToParamMap({ classId: 'does-not-exist' }));

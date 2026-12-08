@@ -66,6 +66,18 @@ const TOPICS: readonly HelpTopic[] = [
               {{ 'support.reportSafetyBtn' | transloco }}
             </button>
           </div>
+          @if (myCases().length > 0) {
+            <div class="a-sec" style="margin-top: 20px;">My Recent Requests</div>
+            @for (c of myCases(); track c.id) {
+              <div class="card">
+                <div class="topic-head">
+                  <b>{{ c.subject }}</b>
+                  <span style="font-size: 11px; font-weight: 700; color: #0f3f72;">{{ c.status }}</span>
+                </div>
+                <p style="font-size: 12px; color: #536784;">Ref: {{ c.id }} · {{ c.caseType }}</p>
+              </div>
+            }
+          }
         }
 
         @case ('SP-02') {
@@ -211,15 +223,43 @@ export class SupportPageComponent {
   readonly formError = signal<string>('');
   readonly submitting = signal(false);
   readonly caseReference = signal('');
+  readonly myCases = signal<readonly { id: string; caseType: string; subject: string; status: string; createdAtUtc: string }[]>([]);
+  readonly loadingCases = signal(false);
 
   referenceText = '';
   issueText = '';
   reportDetails = '';
 
+  constructor() {
+    this.loadMyCases();
+  }
+
+  loadMyCases(): void {
+    if (this.loadingCases()) return;
+    this.loadingCases.set(true);
+    this.http
+      .get<{ items: { id: string; caseType: string; subject: string; status: string; createdAtUtc: string }[] }>(
+        `${this.supportUrl.replace('/support/cases', '/support/me/cases')}?page=1&pageSize=20`,
+      )
+      .subscribe({
+        next: (res) => {
+          this.loadingCases.set(false);
+          this.myCases.set(res?.items ?? []);
+        },
+        error: () => {
+          this.loadingCases.set(false);
+        },
+      });
+  }
+
   readonly visibleTopics = computed(() => {
     const q = this.query().trim().toLowerCase();
     if (!q) return TOPICS;
-    return TOPICS;
+    return TOPICS.filter(
+      (topic) =>
+        topic.keywords.toLowerCase().includes(q) ||
+        topic.titleKey.toLowerCase().includes(q),
+    );
   });
 
   openView(view: SupportView): void {
@@ -260,6 +300,7 @@ export class SupportPageComponent {
       next: response => {
         this.submitting.set(false);
         this.caseReference.set(response.id);
+        this.loadMyCases();
         this.view.set('SP-03');
       },
       error: (error: HttpErrorResponse) => {

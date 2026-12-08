@@ -29,7 +29,7 @@ npm test
 
 ## Backend integration
 
-The development proxy forwards `/api` to `https://localhost:7080` (change proxy.conf.json if your backend port differs). `secure:false` is for local self-signed certificates only. Production: configure same-origin `/api/v1` reverse proxy to your HTTPS backend; route SPA paths to the corresponding app index.html. Never disable certificate verification in production. Do not put secrets in environment.ts. Shared API client only accepts API-relative paths; bearer tokens stay in memory and attach only to configured API URLs. DEV 1/2 must confirm auth response, roles, token renewal, MFA, DTOs, and error mapping before integration. A frontend guard is not authorization. Server must validate all role/object access, payments and XACT deadlines/results.
+The development proxy forwards `/api` to `https://localhost:7080`. Start the backend with the `URGuru.Api` launch profile in Visual Studio or run `dotnet run --project src/URGuru.Api --launch-profile URGuru.Api` from the backend repository. If Angular is already running when you change `proxy.conf.json`, restart its dev server. Production: configure same-origin `/api/v1` reverse proxy to your HTTPS backend; route SPA paths to the corresponding app index.html. Never disable certificate verification in production. Do not put secrets in environment.ts. Shared API client only accepts API-relative paths; bearer tokens stay in memory and attach only to configured API URLs. DEV 1/2 must confirm auth response, roles, token renewal, MFA, DTOs, and error mapping before integration. A frontend guard is not authorization. Server must validate all role/object access, payments and XACT deadlines/results.
 
 ## Team structure
 

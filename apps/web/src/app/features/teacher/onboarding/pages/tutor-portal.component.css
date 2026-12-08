@@ -453,7 +453,6 @@ h1 {
 .otp-screen {
   color: #07173f;
 }
-.otp-screen .portal-header { background: #ffffffd9; border-color: #d9e7f7; color: #07173f; }
 .otp-screen .portal-content { width: min(100%, 1100px); padding-block: clamp(32px, 6vh, 72px); }
 .otp-screen .registration-steps { margin-bottom: 28px; }
 .otp-screen .registration-steps li { border: 1px solid #d6e5fa; }

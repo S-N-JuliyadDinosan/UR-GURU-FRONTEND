@@ -39,6 +39,17 @@ import {
         </button>
       </div>
 
+      @if (loading()) {
+        <p class="card" role="status">Loading notifications...</p>
+      } @else if (error()) {
+        <div class="card" role="alert">
+          <p>{{ error() }}</p>
+          <button type="button" class="btn small" (click)="reload()">Retry</button>
+        </div>
+      } @else if (todayItems().length === 0 && earlierItems().length === 0) {
+        <p class="card">No notifications yet.</p>
+      }
+
       @if (todayItems().length > 0) {
         <div class="a-sec">{{ 'notifications.today' | transloco }}</div>
         @for (item of todayItems(); track item.id) {
@@ -144,7 +155,17 @@ export class NotificationsPageComponent {
   readonly filter = signal<StudentNotificationFilter>('All');
   readonly readIds = this.notificationsService.readIds;
   readonly preferences = this.notificationsService.preferences;
+  readonly loading = this.notificationsService.loading;
+  readonly error = this.notificationsService.error;
   readonly showPrefs = signal<boolean>(false);
+
+  constructor() {
+    this.notificationsService.load();
+  }
+
+  reload(): void {
+    this.notificationsService.load();
+  }
 
   private readonly filteredItems = computed(() =>
     this.notificationsService.filterItems(this.filter()),

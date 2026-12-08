@@ -400,7 +400,7 @@ export class TeacherDemoVideos {
       !!this.classMetadata() &&
       !!this.context()?.rights &&
       !!this.context()?.policy &&
-      this.config.uploadOrigins.length > 0 &&
+      (!!this.config.apiBaseUrl || this.config.uploadOrigins.length > 0) &&
       this.mediaOptions().includes(this.medium()) &&
       !!this.title().trim() &&
       this.rights() &&
@@ -489,7 +489,9 @@ export class TeacherDemoVideos {
               !serverReference(g.mediaReference) ||
               !serverReference(g.operationReference) ||
               (edit && g.demoReference !== edit.reference) ||
-              !demoDestination(g.destination, this.config.uploadOrigins) ||
+              !(demoDestination(g.destination, this.config.uploadOrigins) ||
+                (this.config.apiBaseUrl &&
+                  g.destination === `${this.config.apiBaseUrl}/teacher/demos/${encodeURIComponent(g.demoReference)}/upload`)) ||
               !Number.isFinite(g.expiresAt) ||
               g.expiresAt <= Date.now()
             ) {
@@ -528,7 +530,10 @@ export class TeacherDemoVideos {
                     transferred = true;
                     this.phase.set('Awaiting server processing');
                     let complete = false;
-                    this.operation = defer(() => this.port!.completeUpload(g.operationReference))
+                    this.operation = defer(() => this.port!.completeUpload(g.operationReference, {
+                      subject: this.classMetadata()!.subject,
+                      medium: input.medium,
+                    }))
                       .pipe(take(1), timeout({ first: 30000 }), takeUntilDestroyed(this.destroy))
                       .subscribe({
                         next: (value) => {
@@ -785,7 +790,9 @@ export class TeacherDemoVideos {
               v.ownerId !== r.ownerId ||
               v.demoReference !== r.reference ||
               v.version !== r.version ||
-              !demoDestination(v.url, this.config.playbackOrigins) ||
+              !((this.config.apiBaseUrl && typeof v.url === 'string' &&
+                  v.url.startsWith(`${this.config.apiBaseUrl}/demos/${encodeURIComponent(r.reference)}/stream?token=`)) ||
+                demoDestination(v.url, this.config.playbackOrigins)) ||
               !Number.isFinite(v.expiresAt) ||
               v.expiresAt <= Date.now()
             ) {

@@ -1,10 +1,25 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ViewportScroller } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiClient } from '@ur/api/http/api-client.service';
+import { SessionService } from '@ur/core/auth/session.service';
+import { forkJoin, map, of, switchMap } from 'rxjs';
 
 type MaterialView = 'LM-01' | 'LM-02' | 'LM-03';
 type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
+
+interface BackendMaterialDto {
+  id: string;
+  title: string;
+  fileName: string;
+}
+
+interface LiveMaterialItem {
+  classTitle: string;
+  material: BackendMaterialDto;
+}
 
 @Component({
   selector: 'ur-student-materials',
@@ -61,7 +76,38 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
               </button>
             </div>
 
-            @if (filter() !== 'Notes') {
+            @if (isLiveStudent()) {
+              <section class="sl-lesson-section">
+                <h3 class="sl-section-heading">Enrolled Class Materials</h3>
+                @if (loadingLive()) {
+                  <p class="sl-resource-copy" role="status">Loading your class materials...</p>
+                } @else if (liveError()) {
+                  <div class="warn-card" role="alert">
+                    <p>{{ liveError() }}</p>
+                    <button type="button" class="btn secondary" (click)="loadLiveMaterials()">Retry</button>
+                  </div>
+                } @else if (liveMaterials().length === 0) {
+                  <p class="sl-resource-copy">No materials uploaded for your enrolled classes yet.</p>
+                } @else {
+                  <div class="sl-resources">
+                    @for (item of liveMaterials(); track item.material.id) {
+                      <button
+                        type="button"
+                        class="sl-resource"
+                        [disabled]="downloadingId() === item.material.id"
+                        (click)="downloadLiveMaterial(item.material)"
+                      >
+                        <span class="sl-resource-icon pdf" aria-hidden="true">PDF</span>
+                        <span class="sl-resource-copy">
+                          <strong>{{ item.material.title }}</strong>
+                          <span>{{ item.classTitle }} · {{ item.material.fileName }}</span>
+                        </span>
+                      </button>
+                    }
+                  </div>
+                }
+              </section>
+            } @else if (filter() !== 'Notes') {
               <section class="sl-lesson-section">
                 <h3 class="sl-section-heading">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -213,10 +259,21 @@ type MaterialFilter = 'All' | 'Documents' | 'Videos' | 'Notes';
 export class MaterialsPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly viewportScroller = inject(ViewportScroller);
+  private readonly api = inject(ApiClient, { optional: true });
+  private readonly http = inject(HttpClient, { optional: true });
+  private readonly session = inject(SessionService, { optional: true });
 
   readonly view = signal<MaterialView>('LM-01');
   readonly filter = signal<MaterialFilter>('All');
   readonly worksheet = signal(false);
+  readonly loadingLive = signal(false);
+  readonly liveError = signal('');
+  readonly liveMaterials = signal<readonly LiveMaterialItem[]>([]);
+  readonly downloadingId = signal<string | null>(null);
+
+  isLiveStudent(): boolean {
+    return Boolean(this.session?.current()?.accessToken) && !this.session?.previewRole();
+  }
 
   openResource(view: MaterialView, worksheet = false): void {
     this.worksheet.set(worksheet);
@@ -230,6 +287,66 @@ export class MaterialsPageComponent implements OnInit {
       if (sc === 'LM-01' || sc === 'LM-02' || sc === 'LM-03') {
         this.view.set(sc);
       }
+    });
+    if (this.isLiveStudent()) {
+      this.loadLiveMaterials();
+    }
+  }
+
+  loadLiveMaterials(): void {
+    const api = this.api;
+    if (!api || this.loadingLive()) return;
+    this.loadingLive.set(true);
+    this.liveError.set('');
+    api.get<{ items: { isAccessActive: boolean; class: { id: string; title: string; status: string } }[] }>(
+      '/students/me/enrollments?page=1&pageSize=50&status=Active',
+    ).pipe(switchMap(({ items }) => {
+      const classes = new Map(items
+        .filter((enrollment) => enrollment.isAccessActive && enrollment.class.status !== 'Archived')
+        .map(({ class: offering }) => [offering.id, offering.title]));
+      if (!classes.size) return of([]);
+      return forkJoin(Array.from(classes, ([id, classTitle]) => api
+        .get<BackendMaterialDto[]>(`/classes/${encodeURIComponent(id)}/materials`)
+        .pipe(map((materials) => materials.map((material) => ({ classTitle, material })))),
+      )).pipe(map((materials) => materials.flat()));
+    })).subscribe({
+      next: (materials) => {
+        this.loadingLive.set(false);
+        this.liveMaterials.set(materials);
+      },
+      error: (err) => {
+        this.loadingLive.set(false);
+        this.liveError.set(err?.error?.detail || 'Could not load class materials.');
+      },
+    });
+  }
+
+  downloadLiveMaterial(item: BackendMaterialDto): void {
+    if (!this.api || !this.http || this.downloadingId()) return;
+    this.downloadingId.set(item.id);
+    this.liveError.set('');
+    this.api.get<{ url: string }>(`/materials/${encodeURIComponent(item.id)}/download`).subscribe({
+      next: (res) => {
+        this.http!.get(res.url, { responseType: 'blob' }).subscribe({
+          next: (blob) => {
+            this.downloadingId.set(null);
+            const objectUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objectUrl;
+            a.download = item.fileName || `${item.title}.pdf`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+          },
+          error: () => {
+            this.downloadingId.set(null);
+            this.liveError.set('Could not download the material file.');
+          },
+        });
+      },
+      error: (err) => {
+        this.downloadingId.set(null);
+        this.liveError.set(err?.error?.detail || 'Download authorization failed.');
+      },
     });
   }
 }

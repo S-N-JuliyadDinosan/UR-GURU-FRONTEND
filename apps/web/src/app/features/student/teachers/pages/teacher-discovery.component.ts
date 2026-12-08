@@ -193,6 +193,14 @@ const sampleBatches: PublicBatch[] = [
               }
               <button class="result-toggle" type="button" [attr.aria-label]="'View teacher & preview: ' + item.teacher.name"
                 (click)="go('DS-05', item.id)">View teacher &amp; preview →</button>
+              @if (!prototype()) {
+                <div class="actions">
+                  <a class="btn" routerLink="/student/enrollment" [queryParams]="{ classId: item.id }">View batches &amp; enroll →</a>
+                  @if (item.hasDemoVideo) {
+                    <a class="btn secondary" routerLink="/student/demo-videos" [queryParams]="{ classId: item.id }">Watch demo</a>
+                  }
+                </div>
+              }
             </article>
           } @empty {
             <p class="surface" role="status">No matching classes on this page.</p>

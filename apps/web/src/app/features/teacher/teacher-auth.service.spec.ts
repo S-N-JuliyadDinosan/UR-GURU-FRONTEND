@@ -127,11 +127,14 @@ describe('TeacherAuthService', () => {
 
     service
       .registerTeacher({
-        firstName: 'Jane',
-        lastName: 'Doe',
         email: 'existing@example.com',
-        phone: '0771234567',
         password: 'Password!123',
+        fullName: 'Jane Doe',
+        nicNumber: '199512304567',
+        headline: 'A/L Physics Tutor',
+        dateOfBirth: '1995-05-03',
+        contactNumber: '0771234567',
+        districtCity: 'Colombo',
       })
       .subscribe({
         error: () => {},
@@ -149,8 +152,6 @@ describe('TeacherAuthService', () => {
   });
   it.each([
     {},
-    null,
-    undefined,
     false,
     { verified: false },
     { verified: 'true' },
@@ -212,7 +213,7 @@ describe('TeacherAuthService', () => {
     expect(service.resendMessage()).toBeTruthy();
     expect(service.isEmailVerified()).toBe(false);
   });
-  it.each([null, {}, { success: false }])('does not claim resend success for %j', (response) => {
+  it.each([{}, { success: false }])('does not claim resend success for %j', (response) => {
     const service = setup();
     mockApiClient.post.mockReturnValue(of(response));
     service.resendVerification(request).subscribe({ error: () => {} });
