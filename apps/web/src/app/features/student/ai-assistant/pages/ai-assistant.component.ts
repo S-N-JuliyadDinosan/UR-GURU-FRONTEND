@@ -1,4 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
+import { ApiClient } from '@ur/api/http/api-client.service';
 import { ViewportScroller } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -211,7 +214,7 @@ interface ChatTurn {
             </div>
           </section>
 
-          <section class="chat-log" role="log" aria-label="Demo AI conversation">
+          <section class="chat-log" role="log" aria-label="AI conversation" aria-live="polite" [attr.aria-busy]="sending()">
             @for (turn of chatTurns(); track $index) {
               <div class="chat-row" [class.student]="turn.role === 'student'">
                 @if (turn.role === 'assistant') {
@@ -219,7 +222,7 @@ interface ChatTurn {
                 }
                 <div class="chat-bubble">
                   @if (turn.role === 'assistant') {
-                    <strong class="bubble-author">UR GURU AI · Demo</strong>
+                    <strong class="bubble-author">UR GURU AI</strong>
                   }
                   <p>{{ turn.text }}</p>
                 </div>
@@ -227,6 +230,11 @@ interface ChatTurn {
                   <span class="chat-avatar me" aria-hidden="true">{{ initials() }}</span>
                 }
               </div>
+            } @empty {
+              <p>Ask an A/L study question in Tamil, Sinhala or English to start your chat.</p>
+            }
+            @if (sending()) {
+              <p role="status">Thinking…</p>
             }
           </section>
 
@@ -242,9 +250,12 @@ interface ChatTurn {
               aria-label="Ask a question about your class"
               placeholder="Ask a question about your A/L class…"
               [(ngModel)]="questionDraft"
+              maxlength="2000"
+              [disabled]="sending()"
               (ngModelChange)="chatError.set('')"
             />
-            <button type="submit" class="btn">Send →</button>
+            <button type="submit" class="btn" [disabled]="sending() || !questionDraft.trim()">{{ sending() ? 'Thinking…' : 'Send →' }}</button>
+            <button type="button" class="btn secondary" [disabled]="sending()" (click)="newChat()">New chat</button>
           </form>
 
           @if (chatError()) {
@@ -252,7 +263,7 @@ interface ChatTurn {
           }
 
           <p class="usage-note">
-            Prototype preview · AI usage limits and Sri Lankan A/L syllabus grounding apply when connected.
+            General A/L study help · Class notes and transcripts are not connected. Chat clears when you leave this page. Avoid sharing personal details.
           </p>
         }
 
@@ -620,6 +631,8 @@ interface ChatTurn {
       margin-bottom: 4px;
     }
     .chat-bubble p {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
       margin: 0;
       font-size: 0.9rem;
       line-height: 1.5;
@@ -627,8 +640,12 @@ interface ChatTurn {
     }
     .composer-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto auto;
       gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .composer-row { grid-template-columns: 1fr 1fr; }
+      .composer-row input { grid-column: 1 / -1; }
     }
     .composer-row input, textarea {
       width: 100%;
@@ -736,6 +753,9 @@ export class AiAssistantPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
+  private readonly api = inject(ApiClient);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly sending = signal(false);
 
   readonly screen = signal<AiScreen>('AI-03');
   readonly fromStudyLibrary = signal(false);
@@ -755,22 +775,7 @@ export class AiAssistantPageComponent implements OnInit {
     return flt === 'All Lessons' ? this.lessons : this.lessons.filter((l) => l.status === flt);
   });
 
-  readonly chatTurns = signal<ChatTurn[]>([
-    {
-      role: 'assistant',
-      text: 'Which part of quadratic equations or your A/L syllabus do you need help with today?',
-      demoTag: true,
-    },
-    {
-      role: 'student',
-      text: 'Explain the discriminant in simple Tamil.',
-    },
-    {
-      role: 'assistant',
-      text: 'Discriminant (தன்மைகாட்டி): Δ = b² − 4ac. It tells us whether a quadratic equation has two real roots, one repeated root, or no real roots.',
-      demoTag: true,
-    },
-  ]);
+  readonly chatTurns = signal<ChatTurn[]>([]);
 
   questionDraft = '';
   readonly chatError = signal<string>('');
@@ -804,20 +809,46 @@ export class AiAssistantPageComponent implements OnInit {
   }
 
   sendQuestion(): void {
+    if (this.sending()) return;
     const q = this.questionDraft.trim();
     if (!q) {
       this.chatError.set('Type a question before sending.');
       return;
     }
-    this.chatTurns.update((turns) => [
-      ...turns,
-      { role: 'student', text: q },
-      {
-        role: 'assistant',
-        text: 'Message checked locally. Live AI tutor responses will connect once syllabus grounding is enabled for your class.',
-        demoTag: true,
-      },
-    ]);
+    if (q.length > 2000) {
+      this.chatError.set('Keep your question within 2000 characters.');
+      return;
+    }
+    // Keep complete recent turns within the server's context budget.
+    let history = this.chatTurns().slice(-18);
+    while (history.reduce((size, turn) => size + turn.text.length, q.length) > 16000) {
+      history = history.slice(2);
+    }
+    const messages = [...history, { role: 'student' as const, text: q }];
+    const previousTurns = this.chatTurns();
+    this.chatTurns.set([...previousTurns, { role: 'student', text: q }]);
+    this.questionDraft = '';
+    this.chatError.set('');
+    this.sending.set(true);
+    this.api.post<{ reply: string }>('/ai/chat', { messages })
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.sending.set(false)))
+      .subscribe({
+        next: ({ reply }) => this.chatTurns.update(turns => [...turns, { role: 'assistant', text: reply }]),
+        error: (err) => {
+          this.chatTurns.set(previousTurns);
+          this.questionDraft = q;
+          this.chatError.set(err.error?.error ?? (err.status === 429
+            ? 'Chat usage limit reached. Please try again later.'
+            : err.status === 401 ? 'Please sign in again to use AI chat.'
+            : err.status === 403 ? 'AI chat requires an active student account.'
+            : 'Could not get an AI response. Please try again.'));
+        },
+      });
+  }
+
+  newChat(): void {
+    if (this.sending()) return;
+    this.chatTurns.set([]);
     this.questionDraft = '';
     this.chatError.set('');
   }
