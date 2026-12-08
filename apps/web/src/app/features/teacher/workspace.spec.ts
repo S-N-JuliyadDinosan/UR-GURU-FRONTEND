@@ -83,10 +83,10 @@ it('reuses registration preferences and shows a noninteractive tutor overview', 
   const harness = await RouterTestingHarness.create('/teacher/classes?step=create');
   const summary = harness.routeNativeElement!.querySelector('.registration-summary');
   expect(summary, 'Create Subject must show the saved registration preferences').not.toBeNull();
-  expect(summary!.textContent?.trim()).toBe(
-    'Biological Science (Bio) · Tamil · Grade 12 · Biology',
-  );
-  expect(harness.routeNativeElement!.querySelector('select[name=medium]')).toBeNull();
+  expect(summary!.textContent?.trim()).toBe('Biological Science (Bio)');
+  expect(harness.routeNativeElement!.querySelector('select[name=medium]')?.textContent).toContain('Tamil');
+  expect(harness.routeNativeElement!.querySelector('select[name=grade]')?.textContent).toContain('Grade 12');
+  expect(harness.routeNativeElement!.querySelector('select[name=subject]')?.textContent).toContain('Biology');
   await harness.navigateByUrl('/teacher/dashboard');
   const overview = harness.routeNativeElement!.querySelector('.metrics')!;
   expect(harness.routeNativeElement!.querySelector('#overview-heading')?.textContent).toBe(
@@ -100,7 +100,11 @@ it('reuses registration preferences and shows a noninteractive tutor overview', 
   await harness.fixture.whenStable();
   expect(TestBed.inject(Router).url).toBe('/teacher/dashboard');
   await harness.navigateByUrl('/teacher/classes?step=create');
-  expect(harness.routeNativeElement!.querySelector('.registration-summary')?.textContent).toContain(
-    'Tamil · Grade 12 · Biology',
+  const reloadedPage = harness.routeNativeElement!;
+  expect(reloadedPage.querySelector('.registration-summary')?.textContent?.trim()).toBe(
+    'Biological Science (Bio)',
   );
+  expect(reloadedPage.querySelector('select[name=medium]')?.textContent).toContain('Tamil');
+  expect(reloadedPage.querySelector('select[name=grade]')?.textContent).toContain('Grade 12');
+  expect(reloadedPage.querySelector('select[name=subject]')?.textContent).toContain('Biology');
 });
