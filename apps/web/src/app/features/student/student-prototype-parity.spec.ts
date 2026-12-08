@@ -385,15 +385,34 @@ describe('Student portal prototype parity', () => {
     expect(page.activeSubject().name).toBe('Physics');
   });
 
-  it('opens AI Learning Assistant study notes and supports the demo chat', async () => {
+  it('opens AI study notes and sends questions with conversation context', async () => {
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/student/ai-assistant?screen=AI-02', AiAssistantPageComponent);
     expect(page.screen()).toBe('AI-02');
     await harness.navigateByUrl('/student/ai-assistant?screen=AI-03', AiAssistantPageComponent);
     page.questionDraft = 'How do I solve a quadratic equation?';
     page.sendQuestion();
-    expect(page.chatTurns().at(-1)).toMatchObject({ role: 'assistant', demoTag: true });
+    expect(page.sending()).toBe(true);
+    const http = TestBed.inject(HttpTestingController);
+    const first = http.expectOne('/api/v1/ai/chat');
+    expect(first.request.body.messages).toEqual([{ role: 'student', text: 'How do I solve a quadratic equation?' }]);
+    page.sendQuestion(); // Duplicate submissions must not start another request.
+    first.flush({ reply: 'Use factorization or the quadratic formula.' });
+    expect(page.chatTurns().at(-1)).toMatchObject({ role: 'assistant', text: 'Use factorization or the quadratic formula.' });
+    expect(page.sending()).toBe(false);
     expect(page.questionDraft).toBe('');
+    page.questionDraft = 'Explain in Tamil';
+    page.sendQuestion();
+    const followUp = http.expectOne('/api/v1/ai/chat');
+    expect(followUp.request.body.messages).toHaveLength(3);
+    followUp.flush({ error: 'Provider quota reached' }, { status: 429, statusText: 'Too Many Requests' });
+    expect(page.chatError()).toBe('Provider quota reached');
+    expect(page.questionDraft).toBe('Explain in Tamil');
+    expect(page.chatTurns()).toHaveLength(2);
+    expect(page.sending()).toBe(false);
+    page.newChat();
+    expect(page.chatTurns()).toEqual([]);
+    http.verify();
   });
 
   it('opens Exam Readiness and updates its sample checklist progress', async () => {
