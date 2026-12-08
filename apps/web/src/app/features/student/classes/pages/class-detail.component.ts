@@ -75,7 +75,6 @@ type ClassDetailState =
         }
         @case ('not-found') {
           <section class="card soft" role="status" style="text-align: center; padding: 32px 16px;">
-            <div class="a-kicker">DEV 4 · R1 · BR-05 · CL-02</div>
             <h2 class="a-title">{{ 'classes.classNotFound' | transloco }}</h2>
             <p class="a-sub">
               {{ 'classes.classNotFoundDesc' | transloco: { classId: currentClassId() } }}
@@ -91,7 +90,6 @@ type ClassDetailState =
             <!-- Hero banner matching prototype .ec-hero with book & cap art -->
             <section class="ec-hero">
               <div>
-                <div class="a-kicker">DEV 4 · R1 · BR-05 · CL-02 · {{ cls.stream }}</div>
                 <h2>{{ cls.title }}</h2>
                 <p>{{ cls.syllabusVersion }} · {{ cls.syllabusFocus }}</p>
               </div>
@@ -155,16 +153,13 @@ type ClassDetailState =
                 <p>{{ 'classes.noUpcomingSessionScheduled' | transloco }}</p>
               }
               <div class="join-btn-container">
-                <a
-                  class="btn"
-                  [class.disabled]="cls.accessStatus !== 'active'"
-                  [attr.aria-disabled]="cls.accessStatus !== 'active'"
-                  routerLink="/student/live-class"
-                  [title]="'classes.joinLiveClass' | transloco"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
-                  {{ 'classes.joinLiveClass' | transloco }}
-                </a>
+                @if (cls.accessStatus === 'active') {
+                  <a class="btn" routerLink="/student/live-class"
+                    [queryParams]="{ batchId: cls.batchId, sessionId: cls.nextSession?.sessionId }">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
+                    {{ 'classes.joinLiveClass' | transloco }}
+                  </a>
+                }
                 <p class="join-status-note">{{ cls.joinStatusText }}</p>
               </div>
             </section>

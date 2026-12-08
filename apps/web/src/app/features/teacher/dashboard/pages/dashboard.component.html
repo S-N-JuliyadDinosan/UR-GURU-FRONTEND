@@ -9,14 +9,6 @@
     {{ 'Live dashboard data is unavailable. Private drafts are shown separately.' | tutorText }}
   </p>
 }
-<button
-  class="dashboard-link"
-  type="button"
-  [disabled]="!account.dashboardAvailable || account.dashboardBusy() || !account.identity()"
-  (click)="account.refreshDashboard()"
->
-  {{ 'Refresh dashboard' | tutorText }}
-</button>
 @if (page === 'schedule') {
   <a
     class="tutor-back-icon"

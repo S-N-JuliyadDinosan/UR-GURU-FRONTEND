@@ -3,6 +3,8 @@ import { Observable } from 'rxjs';
 import { teachingStreams } from './teaching-streams';
 import { validLocalDate } from './teacher-account.model';
 
+export const AL_CLASS_GRADES: readonly string[] = ['Grade 12', 'Grade 13'];
+
 export interface ClassFields {
   title: string;
   grade: string;
@@ -14,6 +16,7 @@ export interface ClassFields {
 }
 export interface LocalOffering extends ClassFields {
   localId: string;
+  serverReference?: string;
   ownerKey: string;
   revision: number;
   provenance: 'local-draft';
@@ -37,6 +40,7 @@ export interface BatchFields {
 }
 export interface LocalBatch {
   localId: string;
+  serverReference?: string;
   parentId: string;
   ownerKey: string;
   revision: number;
@@ -77,7 +81,7 @@ export function validClass(value: unknown): value is ClassFields {
     ) &&
     !!v.title.trim() &&
     !!v.description.trim() &&
-    ['Grade 12', 'Grade 13'].includes(v.grade) &&
+    AL_CLASS_GRADES.includes(v.grade) &&
     !!teachingStreams.find((s) => s.name === v.stream && s.subjects.includes(v.subject)) &&
     ['Tamil', 'English', 'Sinhala'].includes(v.medium) &&
     validCapacity(v.capacity)
@@ -127,6 +131,8 @@ export function classBundle(value: unknown, ownerKey: string): ClassDraftBundle 
         o.ownerKey === ownerKey &&
         o.provenance === 'local-draft' &&
         isId(o.localId, 'class') &&
+        (o.serverReference === undefined ||
+          (typeof o.serverReference === 'string' && !!o.serverReference.trim())) &&
         Number.isSafeInteger(o.revision) &&
         o.revision > 0 &&
         typeof o.resourceId === 'string',
@@ -141,6 +147,8 @@ export function classBundle(value: unknown, ownerKey: string): ClassDraftBundle 
         b.ownerKey === ownerKey &&
         b.provenance === 'local-draft' &&
         isId(b.localId, 'batch') &&
+        (b.serverReference === undefined ||
+          (typeof b.serverReference === 'string' && !!b.serverReference.trim())) &&
         Number.isSafeInteger(b.revision) &&
         b.revision > 0 &&
         v.offerings.some((o) => o.localId === b.parentId) &&
@@ -181,6 +189,7 @@ export function classBundle(value: unknown, ownerKey: string): ClassDraftBundle 
     ownerKey,
     offerings: v.offerings.map((o) => ({
       localId: o.localId,
+      ...(o.serverReference ? { serverReference: o.serverReference } : {}),
       ownerKey,
       revision: o.revision,
       provenance: 'local-draft',
@@ -195,6 +204,7 @@ export function classBundle(value: unknown, ownerKey: string): ClassDraftBundle 
     })),
     batches: v.batches.map((b) => ({
       localId: b.localId,
+      ...(b.serverReference ? { serverReference: b.serverReference } : {}),
       parentId: b.parentId,
       ownerKey,
       revision: b.revision,
@@ -236,6 +246,9 @@ export interface ConfirmedClass {
     name: string;
     capacity: number;
     availableSeats: number | null;
+    status?: string;
+    startsOn?: string;
+    endsOn?: string;
   }[];
 }
 export interface TeacherClassReadPort {
@@ -298,6 +311,9 @@ export function confirmedClasses(value: unknown, owner: string): ConfirmedClass[
         name: b.name,
         capacity: b.capacity,
         availableSeats: b.availableSeats,
+        status: typeof b.status === 'string' ? b.status : undefined,
+        startsOn: typeof b.startsOn === 'string' ? b.startsOn : undefined,
+        endsOn: typeof b.endsOn === 'string' ? b.endsOn : undefined,
       });
     }
     rows.push({

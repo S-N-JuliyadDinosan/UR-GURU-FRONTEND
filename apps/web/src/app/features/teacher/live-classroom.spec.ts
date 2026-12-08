@@ -675,6 +675,16 @@ it('keeps uncertain start and end outcomes from automatically replaying', async 
   expect(live.endUnconfirmed()).toBe(true);
   expect(live.phase()).toBe('connected');
 });
+it('allows the verified teacher to end a session started by the join API', async () => {
+  const { live, readSession, endSession } = setup();
+  readSession.mockReturnValue(of({ ...context(), canEnd: false }));
+  live.load();
+  live.join('start');
+  await vi.waitFor(() => expect(live.phase()).toBe('connected'));
+  expect(live.canEnd()).toBe(true);
+  live.end();
+  expect(endSession).toHaveBeenCalledWith('session-a', 'v1');
+});
 it('production cannot enable the development token harness', async () => {
   const { live, factory } = setup(false, true);
   live.select('', true);
@@ -739,13 +749,13 @@ it('attaches and detaches local video without local audio playback', () => {
   fixture.destroy();
   expect(local.detach).toHaveBeenCalledWith(video);
 });
-it('renders no fake participants and keeps actual production joining disabled', async () => {
+it('shows the authorized batch session panel without preview controls for signed-in teachers', async () => {
   setup(false);
   const harness = await RouterTestingHarness.create();
   await harness.navigateByUrl('/teacher/live-sessions', LiveSessionsPageComponent);
   const text = harness.routeNativeElement!.textContent;
-  expect(text).toContain('Production room joining is unavailable');
-  expect(text).toContain('Pre-join device check');
+  expect(text).toContain('Authorized Batch Sessions & LiveKit');
+  expect(text).not.toContain('Pre-join device check');
   expect(text).not.toContain('Synthetic Participant');
   expect(harness.routeNativeElement!.querySelector('video')?.srcObject ?? null).toBeNull();
 });

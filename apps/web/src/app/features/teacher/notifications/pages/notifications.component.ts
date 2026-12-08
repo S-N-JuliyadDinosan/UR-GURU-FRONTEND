@@ -32,8 +32,16 @@ export class NotificationsPageComponent implements OnInit {
   readonly liveItems = signal<readonly BackendNotificationItem[]>([]);
   readonly loadingLive = signal(false);
 
+  readonly liveError = signal(false);
+  protected readonly live = computed(() => !this.role() && !!this.session.current()?.accessToken);
+
   ngOnInit(): void {
-    if (this.role() || !this.api || !this.session.current()?.accessToken) return;
+    this.loadNotifications();
+  }
+
+  protected loadNotifications(): void {
+    if (!this.live() || !this.api) return;
+    this.liveError.set(false);
     this.loadingLive.set(true);
     this.api.get<{ items: BackendNotificationItem[] }>('/notifications/?page=1&pageSize=50').subscribe({
       next: (res) => {
@@ -42,6 +50,7 @@ export class NotificationsPageComponent implements OnInit {
       },
       error: () => {
         this.loadingLive.set(false);
+        this.liveError.set(true);
       },
     });
   }

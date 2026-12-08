@@ -92,11 +92,11 @@ export interface ClassBatchSummaryDto {
 }
 
 export interface StudentEnrollmentDto {
-  id?: string;
-  batchId: string;
-  batchName?: string;
-  classTitle?: string;
-  status?: string;
+  id: string;
+  class: { id: string; title: string };
+  batch: { id: string; batchName: string };
+  status: string;
+  isAccessActive: boolean;
 }
 
 export function mapPublishSources(sources: readonly string[] | undefined): {

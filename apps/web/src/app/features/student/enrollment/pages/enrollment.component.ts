@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiClient } from '@ur/api/http/api-client.service';
@@ -12,7 +12,7 @@ interface PublicClassDetailDto {
   description?: string | null;
   grade: number;
   medium: string;
-  subjectName?: string;
+  subjects?: readonly { name: string }[];
   teacher?: { id: string; name: string; headline?: string | null };
 }
 
@@ -51,7 +51,7 @@ interface BatchPricingDto {
           <div class="enrollment-detail">
             <div class="eb-intro">
               <h2>{{ classDetail()?.title || ('enrollment.chooseBatchTitle' | transloco) }}</h2>
-              <p>{{ classDetail()?.teacher?.name ? (classDetail()!.teacher!.name + ' · ' + (classDetail()!.subjectName || 'A/L')) : ('enrollment.subjectTeacherSub' | transloco) }}</p>
+              <p>{{ classDetail()?.teacher?.name ? (classDetail()!.teacher!.name + ' · ' + (classSubjects() || 'A/L')) : ('enrollment.subjectTeacherSub' | transloco) }}</p>
             </div>
 
             @if (loading()) {
@@ -102,6 +102,10 @@ interface BatchPricingDto {
                   </button>
                 }
               </div>
+            } @else if (classIdParam()) {
+              @if (!loading() && !loadError()) {
+                <p class="eb-summary" role="status">{{ 'enrollment.noAvailableBatches' | transloco }}</p>
+              }
             } @else {
               <div class="eb-options" role="radiogroup" [attr.aria-label]="'enrollment.availableBatches' | transloco">
               <button
@@ -145,7 +149,7 @@ interface BatchPricingDto {
                   </svg>
                 </span>
                 <span>{{ 'enrollment.subjectLabel' | transloco }}</span>
-                <strong>{{ 'enrollment.subjectValue' | transloco }}</strong>
+                <strong>{{ classIdParam() ? (classSubjects() || '—') : ('enrollment.subjectValue' | transloco) }}</strong>
               </div>
               <div class="eb-summary-row">
                 <span class="eb-detail-icon" aria-hidden="true">
@@ -155,21 +159,23 @@ interface BatchPricingDto {
                   </svg>
                 </span>
                 <span>{{ 'enrollment.mediumLabel' | transloco }}</span>
-                <strong>{{ 'enrollment.mediumValue' | transloco }}</strong>
+                <strong>{{ classIdParam() ? (classDetail()?.medium || '—') : ('enrollment.mediumValue' | transloco) }}</strong>
               </div>
-              <div class="eb-summary-row">
-                <span class="eb-detail-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 11v6m0-10h.01" />
-                  </svg>
-                </span>
-                <span>{{ 'enrollment.availabilityLabel' | transloco }}</span>
-                <strong>{{ 'enrollment.availabilityValue' | transloco }}</strong>
-              </div>
+              @if (!classIdParam()) {
+                <div class="eb-summary-row">
+                  <span class="eb-detail-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 11v6m0-10h.01" />
+                    </svg>
+                  </span>
+                  <span>{{ 'enrollment.availabilityLabel' | transloco }}</span>
+                  <strong>{{ 'enrollment.availabilityValue' | transloco }}</strong>
+                </div>
+              }
             </section>
 
-            <button type="button" class="btn" (click)="goToReview()">
+            <button type="button" class="btn" [disabled]="!canContinue()" (click)="goToReview()">
               {{ 'enrollment.continueBtn' | transloco }}
             </button>
           </div>
@@ -216,7 +222,7 @@ interface BatchPricingDto {
                     </svg>
                   </span>
                   <span>{{ 'enrollment.subjectLabel' | transloco }}</span>
-                  <strong>{{ 'enrollment.subjectValue' | transloco }}</strong>
+                  <strong>{{ classIdParam() ? (classSubjects() || '—') : ('enrollment.subjectValue' | transloco) }}</strong>
                 </div>
                 <div class="er-row">
                   <span class="er-row-icon" aria-hidden="true">
@@ -226,7 +232,7 @@ interface BatchPricingDto {
                     </svg>
                   </span>
                   <span>{{ 'enrollment.teacherLabel' | transloco }}</span>
-                  <strong>{{ 'enrollment.teacherValue' | transloco }}</strong>
+                  <strong>{{ classIdParam() ? (classDetail()?.teacher?.name || '—') : ('enrollment.teacherValue' | transloco) }}</strong>
                 </div>
                 <div class="er-row">
                   <span class="er-row-icon" aria-hidden="true">
@@ -237,7 +243,7 @@ interface BatchPricingDto {
                   </span>
                   <span>{{ 'enrollment.batchLabel' | transloco }}</span>
                   <strong>
-                    {{ (selectedBatch() === 'weekday' ? 'enrollment.weekdayBatchFull' : 'enrollment.weekendBatchFull') | transloco }}
+                    {{ realBatch()?.batchName || ((selectedBatch() === 'weekday' ? 'enrollment.weekdayBatchFull' : 'enrollment.weekendBatchFull') | transloco) }}
                   </strong>
                 </div>
                 <div class="er-row">
@@ -248,7 +254,7 @@ interface BatchPricingDto {
                     </svg>
                   </span>
                   <span>{{ 'enrollment.mediumLabel' | transloco }}</span>
-                  <strong>{{ 'enrollment.mediumValue' | transloco }}</strong>
+                  <strong>{{ classIdParam() ? (classDetail()?.medium || '—') : ('enrollment.mediumValue' | transloco) }}</strong>
                 </div>
               </div>
             </section>
@@ -372,51 +378,67 @@ export class EnrollmentPageComponent implements OnInit {
   readonly classIdParam = signal<string | null>(null);
   readonly classDetail = signal<PublicClassDetailDto | null>(null);
   readonly realBatches = signal<readonly PublicBatchDto[]>([]);
+  readonly classSubjects = computed(() =>
+    this.classDetail()?.subjects?.map((subject) => subject.name).join(', '),
+  );
+  readonly realBatch = computed(() =>
+    this.realBatches().find((batch) => batch.id === this.batchIdParam()),
+  );
   readonly selectedBatchFee = signal<string | null>(null);
   readonly loading = signal(false);
   readonly loadError = signal('');
+  readonly canContinue = computed(() =>
+    !this.classIdParam() || (!this.loading() && !this.loadError() && !!this.realBatch()),
+  );
   readonly consent = signal<boolean>(false);
   readonly consentError = signal<boolean>(false);
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
+      const classId = typeof params['classId'] === 'string' ? params['classId'].trim() || null : null;
+      const batchId = typeof params['batchId'] === 'string' ? params['batchId'].trim() || null : null;
       const screen = params['screen'];
-      if (screen === 'EN-01' || screen === 'EN-02' || screen === 'EN-03') {
-        this.step.set(screen);
-      }
-      if (typeof params['batchId'] === 'string' && params['batchId'].trim()) {
-        this.batchIdParam.set(params['batchId'].trim());
-        this.loadBatchPricing(params['batchId'].trim());
-      }
-      if (typeof params['classId'] === 'string' && params['classId'].trim()) {
-        this.classIdParam.set(params['classId'].trim());
-        this.loadClassAndBatches(params['classId'].trim());
-      }
+      this.step.set(!classId && (screen === 'EN-02' || screen === 'EN-03') ? screen : 'EN-01');
+      this.classIdParam.set(classId);
+      this.batchIdParam.set(batchId);
+      this.classDetail.set(null);
+      this.realBatches.set([]);
+      this.loading.set(false);
+      this.loadError.set('');
+      if (classId) this.loadClassAndBatches(classId);
+      else if (batchId) this.loadBatchPricing(batchId);
     });
   }
 
   private loadClassAndBatches(classId: string): void {
-    if (!this.api) return;
+    if (!this.api) {
+      this.loadError.set('Could not load class details.');
+      return;
+    }
     this.loading.set(true);
     this.loadError.set('');
     this.api.get<PublicClassDetailDto>(`/classes/${encodeURIComponent(classId)}`).subscribe({
       next: (cls) => {
+        if (this.classIdParam() !== classId) return;
         this.classDetail.set(cls);
         this.api!.get<PublicBatchDto[]>(`/classes/${encodeURIComponent(classId)}/batches`).subscribe({
           next: (batches) => {
+            if (this.classIdParam() !== classId) return;
             this.loading.set(false);
             this.realBatches.set(batches ?? []);
-            if (!this.batchIdParam() && batches?.length) {
-              this.selectRealBatch(batches[0].id);
-            }
+            const batch = this.realBatch() ?? this.realBatches()[0];
+            if (batch) this.selectRealBatch(batch.id);
+            else this.batchIdParam.set(null);
           },
           error: () => {
+            if (this.classIdParam() !== classId) return;
             this.loading.set(false);
             this.loadError.set('Could not load batches for this class.');
           },
         });
       },
       error: () => {
+        if (this.classIdParam() !== classId) return;
         this.loading.set(false);
         this.loadError.set('Could not load class details.');
       },
@@ -447,6 +469,7 @@ export class EnrollmentPageComponent implements OnInit {
   }
 
   goToReview(): void {
+    if (!this.canContinue()) return;
     this.consentError.set(false);
     this.step.set('EN-02');
   }
@@ -459,6 +482,7 @@ export class EnrollmentPageComponent implements OnInit {
   }
 
   confirmEnrollment(): void {
+    if (!this.canContinue()) return;
     if (!this.consent()) {
       this.consentError.set(true);
       return;

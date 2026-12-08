@@ -16,7 +16,7 @@
         <p>{{ 'Loading...' | tutorText }}</p>
       } @else if (serverPapers().length) {
         <ul>
-          @for (p of serverPapers(); track p.id) {
+          @for (p of serverPapers(); track p.paperId) {
             <li>
               <strong>{{ p.title }}</strong> · <span>{{ p.status }}</span>
             </li>
@@ -46,9 +46,9 @@
             @for (r of rows; track r.studentId) {
               <li>
                 <strong>{{ r.studentName || r.studentId }}</strong> ·
-                <span>{{ r.status || 'Submitted' }}</span>
+                <span>{{ r.attemptStatus }}</span>
                 @if (r.score !== null && r.score !== undefined) {
-                  · <span>{{ r.score }}{{ r.totalQuestions ? '/' + r.totalQuestions : '' }}</span>
+                  · <span>{{ r.score }}</span>
                 }
               </li>
             }

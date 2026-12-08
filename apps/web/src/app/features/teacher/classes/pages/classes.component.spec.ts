@@ -3,10 +3,11 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { expect, it, describe } from 'vitest';
 import { ClassesPageComponent } from './classes.component';
+import { TutorDraftService } from '../../tutor-draft.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
 
 describe('ClassesPageComponent', () => {
-  it('enforces capacity limits (1-20), rejects out-of-range/decimal values, and displays platform pricing as readonly', async () => {
+  it('shows the fields needed to create a class with registered teaching preferences', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'teacher/classes', component: ClassesPageComponent }]),
@@ -17,47 +18,31 @@ describe('ClassesPageComponent', () => {
       ],
     });
 
+    const tutor = TestBed.inject(TutorDraftService);
+    tutor.preferences.set({
+      grades: [],
+      stream: 'Biological Science (Bio)',
+      medium: 'Tamil',
+      qualification: '',
+    });
+    tutor.subjects.set(['Physics']);
     const harness = await RouterTestingHarness.create('/teacher/classes?step=create');
-    const fixture = TestBed.createComponent(ClassesPageComponent);
-    const component = fixture.componentInstance;
+    const form = harness.routeNativeElement!.querySelector('form')!;
 
-    // Test capacity validation method directly for required values: 0, 1, 20, 21, 30
-    expect(component.validateCapacity(0)).toBe(false);
-    expect(component.capacityError).toContain('between 1 and 20 students');
+    expect(harness.routeNativeElement!.querySelector('h1')!.textContent).toContain('Create New Class');
+    expect(Array.from(form.elements)
+      .filter((element) => element.matches('input, select, textarea'))
+      .map((element) => element.getAttribute('name')))
+      .toEqual(['title', 'grade', 'medium', 'subject', 'description']);
+    expect(form.querySelector('input[name=title]')!.getAttribute('maxlength')).toBe('200');
+    expect(form.querySelector('textarea[name=description]')!.getAttribute('maxlength')).toBe('2000');
 
-    expect(component.validateCapacity(1)).toBe(true);
-    expect(component.capacityError).toBe('');
+    const grade = form.querySelector<HTMLSelectElement>('select[name=grade]')!;
+    expect(Array.from(grade.options, (option) => option.value)).toEqual(['', 'Grade 12', 'Grade 13']);
+    expect(grade.value).toBe('');
+    expect(grade.required).toBe(true);
 
-    expect(component.validateCapacity(20)).toBe(true);
-    expect(component.capacityError).toBe('');
-
-    expect(component.validateCapacity(21)).toBe(false);
-    expect(component.capacityError).toContain('between 1 and 20 students');
-
-    expect(component.validateCapacity(30)).toBe(false);
-    expect(component.capacityError).toContain('between 1 and 20 students');
-
-    // Test decimal values
-    expect(component.validateCapacity(10.5)).toBe(false);
-    expect(component.validateCapacity('invalid')).toBe(false);
-
-    // Verify UI slider attributes
-    harness.detectChanges();
-    const capacityInput =
-      harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name=capacity]')!;
-    expect(capacityInput).toBeTruthy();
-    expect(capacityInput.getAttribute('min')).toBe('1');
-    expect(capacityInput.getAttribute('max')).toBe('20');
-
-    // Verify platform pricing input is readonly and contains platform notice
-    const pricingInput =
-      harness.routeNativeElement!.querySelector<HTMLInputElement>('input[readonly]')!;
-    expect(pricingInput).toBeTruthy();
-    expect(pricingInput.readOnly).toBe(true);
-    expect(pricingInput.value).toContain('Platform-controlled');
-
-    // Verify no editable price or billing selector exists
-    expect(harness.routeNativeElement!.querySelector('input[name=price]')).toBeNull();
-    expect(harness.routeNativeElement!.querySelector('select[name=billing]')).toBeNull();
+    expect(form.querySelector<HTMLSelectElement>('select[name=medium]')!.value).toBe('Tamil');
+    expect(form.querySelector<HTMLSelectElement>('select[name=subject]')!.value).toBe('Physics');
   });
 });

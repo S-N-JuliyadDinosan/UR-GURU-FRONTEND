@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -11,92 +12,105 @@ import {
   LiveSessionDto,
   LiveSessionsApiService,
   StudentEnrollmentDto,
+  mapPublishSources,
 } from '../../../teacher/live-sessions-api.service';
 import { TEACHER_LIVE_CONFIG, providerUrl } from '../../../teacher/live-classroom.model';
+import { LiveMeetingRoomComponent } from '../../../shared/live-classroom/live-meeting-room.component';
 
 @Component({
   selector: 'ur-student-live-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LiveMeetingRoomComponent],
   template: `
     @if (!isPreviewMode()) {
-      <section class="sl-panel" aria-label="Authorized student live classes">
-        <div class="sl-head">
-          <div>
-            <h2>Your Enrolled Batch Live Sessions</h2>
-            <p>Access is authorized by the backend. Join using your short-lived LiveKit token.</p>
-          </div>
-          <button type="button" class="sl-btn" (click)="loadEnrollments()" [disabled]="busy()">Refresh</button>
-        </div>
-
-        <div class="sl-controls">
-          <label>
-            <span>Enrolled Batch</span>
-            <select [(ngModel)]="selectedBatchId" name="slBatchId" (change)="loadSessions()">
-              <option value="">Select enrolled batch</option>
-              @for (e of enrollments(); track e.batchId) {
-                <option [value]="e.batchId">{{ e.classTitle || 'Class' }} — {{ e.batchName || e.batchId }} ({{ e.status || 'Active' }})</option>
-              }
-            </select>
-          </label>
-          <label>
-            <span>Pre-join Audio</span>
-            <select [(ngModel)]="joinMuted" name="slJoinMuted">
-              <option [ngValue]="true">Join muted</option>
-              <option [ngValue]="false">Join with microphone</option>
-            </select>
-          </label>
-        </div>
-
-        @if (errorMessage()) {
-          <div class="sl-alert error" role="alert">{{ errorMessage() }}</div>
-        }
-        @if (statusMessage()) {
-          <div class="sl-alert ok" role="status">{{ statusMessage() }}</div>
-        }
-
-        @if (connectedSessionId()) {
-          <div class="sl-room-bar">
+      @if (room(); as activeRoom) {
+        <ur-live-meeting-room
+          [room]="activeRoom"
+          role="student"
+          [sessionId]="connectedSessionId() || ''"
+          [sessionTitle]="currentTitle()"
+          [classTitle]="currentClassTitle()"
+          [batchName]="currentBatchName()"
+          [actualStartAtUtc]="currentActualStartAtUtc()"
+          [cameraAllowed]="canUseCamera()"
+          [microphoneAllowed]="canUseMicrophone()"
+          [screenAllowed]="canUseScreenShare()"
+          [statusBanner]="errorMessage() || statusMessage()"
+          (leaveRoom)="leaveRoom()"
+        />
+      } @else {
+        <section class="sl-panel" aria-label="Authorized student live classes">
+          <div class="sl-head">
             <div>
-              <strong>Connected to LiveKit Room: {{ connectedRoomName() }}</strong>
-              <span>Identity: {{ connectedIdentity() }} · Screen share: {{ canScreenShare() ? 'Allowed' : 'Disabled' }}</span>
+              <h2>Sessions for your batch</h2>
             </div>
-            <button type="button" class="sl-btn danger" (click)="leaveRoom()">Leave Class</button>
+            <button type="button" class="sl-btn" (click)="loadEnrollments()" [disabled]="busy() || loading()">Refresh</button>
           </div>
-        }
 
-        <div class="sl-list">
-          @for (s of sessions(); track s.id) {
-            <article class="sl-card">
-              <div>
-                <div class="sl-row">
-                  <strong>{{ s.title }}</strong>
-                  <span class="sl-badge">{{ s.status }}</span>
-                  <span class="sl-badge" [class.joinable]="s.canJoinNow">
-                    {{ s.canJoinNow ? 'CanJoinNow: Yes' : 'CanJoinNow: No' }}
-                  </span>
-                </div>
-                <small>{{ s.scheduledStartAtUtc | date: 'medium' }} – {{ s.scheduledEndAtUtc | date: 'shortTime' }}</small>
-              </div>
-              <button
-                type="button"
-                class="sl-btn primary"
-                [disabled]="busy() || !s.canJoinNow || connectedSessionId() === s.id"
-                (click)="joinSession(s)"
-              >
-                {{ connectedSessionId() === s.id ? 'Joined' : 'Join Live Class' }}
-              </button>
-            </article>
-          } @empty {
-            <p class="sl-muted">
-              {{ selectedBatchId ? 'No live sessions scheduled for this batch.' : 'Select an enrolled batch to view live sessions.' }}
-            </p>
+          <div class="sl-controls">
+            <label>
+              <span>Enrolled Batch</span>
+              <select [ngModel]="selectedBatchId" name="slBatchId" [disabled]="busy() || !!room()" (ngModelChange)="selectBatch($event)">
+                <option value="">Select enrolled batch</option>
+                @for (e of enrollments(); track e.batch.id) {
+                  <option [value]="e.batch.id">{{ e.class.title }} · {{ e.batch.batchName }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              <span>Pre-join Audio</span>
+              <select [(ngModel)]="joinMuted" name="slJoinMuted" [disabled]="busy() || !!room()">
+                <option [ngValue]="true">Join muted</option>
+                <option [ngValue]="false">Join with microphone</option>
+              </select>
+            </label>
+          </div>
+
+          @if (errorMessage()) {
+            <div class="sl-alert error" role="alert">{{ errorMessage() }}</div>
           }
-        </div>
-      </section>
+          @if (statusMessage()) {
+            <div class="sl-alert ok" role="status">{{ statusMessage() }}</div>
+          }
+
+          @if (loading()) {
+            <p class="sl-muted" role="status">Loading live sessions…</p>
+          }
+          <div class="sl-list">
+            @for (s of sessions(); track s.id) {
+              <article class="sl-card">
+                <div>
+                  <div class="sl-row">
+                    <strong>{{ s.title }}</strong>
+                    <span class="sl-badge">{{ s.status }}</span>
+                    <span class="sl-badge" [class.joinable]="s.canJoinNow">
+                      {{ s.canJoinNow ? 'Join open' : 'Join closed' }}
+                    </span>
+                  </div>
+                  <small>{{ s.scheduledStartAtUtc | date: 'medium' }} – {{ s.scheduledEndAtUtc | date: 'shortTime' }}</small>
+                </div>
+                <button
+                  type="button"
+                  class="sl-btn primary"
+                  [disabled]="busy() || !s.canJoinNow || !!room()"
+                  (click)="joinSession(s)"
+                >
+                  {{ connectedSessionId() === s.id ? 'Joined' : 'Join Live Class' }}
+                </button>
+              </article>
+            } @empty {
+              @if (!loading() && !errorMessage()) {
+                <p class="sl-muted">
+                  {{ selectedBatchId ? 'No live sessions scheduled for this batch.' : 'No active batch enrollments are available.' }}
+                </p>
+              }
+            }
+          </div>
+        </section>
+      }
     } @else {
       <div class="sl-preview-banner">
-        Preview / Demo Flow — Sign in as an entitled student to join real backend-authorized LiveKit sessions.
+        Sign in with an enrolled student account to view live classes.
       </div>
     }
   `,
@@ -127,6 +141,9 @@ import { TEACHER_LIVE_CONFIG, providerUrl } from '../../../teacher/live-classroo
   `],
 })
 export class StudentLivePanelComponent implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private leaving = false;
   private readonly liveApi = inject(LiveSessionsApiService);
   private readonly session = inject(SessionService);
   private readonly livekit = inject(LiveKitService);
@@ -138,13 +155,21 @@ export class StudentLivePanelComponent implements OnInit, OnDestroy {
   readonly errorMessage = signal('');
   readonly statusMessage = signal('');
   readonly connectedSessionId = signal<string | null>(null);
-  readonly connectedRoomName = signal('');
-  readonly connectedIdentity = signal('');
-  readonly canScreenShare = signal(false);
+  readonly room = signal<Room | null>(null);
+  readonly currentTitle = signal('');
+  readonly currentClassTitle = signal('');
+  readonly currentBatchName = signal('');
+  readonly currentActualStartAtUtc = signal<string | null>(null);
+  readonly connection = signal('Connected');
+  readonly canUseCamera = signal(false);
+  readonly canUseMicrophone = signal(false);
+  readonly canUseScreenShare = signal(false);
+  readonly loading = signal(false);
 
   selectedBatchId = '';
   joinMuted = true;
-  private activeRoom: Room | null = null;
+  private loadVersion = 0;
+  private roomVersion = 0;
 
   constructor() {
     inject(SessionLifecycle)
@@ -170,80 +195,126 @@ export class StudentLivePanelComponent implements OnInit, OnDestroy {
 
   loadEnrollments(): void {
     this.errorMessage.set('');
-    this.liveApi.listStudentEnrollments().subscribe({
+    this.loading.set(true);
+    this.liveApi.listStudentEnrollments().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
-        this.enrollments.set(res.items ?? []);
-        if (!this.selectedBatchId && res.items?.length) {
-          this.selectedBatchId = res.items[0].batchId;
-          this.loadSessions();
-        }
+        const eligible = (res.items ?? []).filter((row) => row.isAccessActive && row.batch?.id && row.class?.id);
+        this.enrollments.set(eligible);
+        const requested = this.selectedBatchId || this.route.snapshot.queryParamMap.get('batchId');
+        this.selectBatch(eligible.find((row) => row.batch.id === requested)?.batch.id ?? eligible[0]?.batch.id ?? '');
       },
-      error: (err) => this.errorMessage.set(this.mapError(err, 'Unable to load enrollments.')),
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(this.mapError(err, 'Unable to load enrollments.'));
+      },
     });
   }
 
-  loadSessions(): void {
+  selectBatch(batchId: string): void {
+    this.selectedBatchId = batchId;
+    const version = ++this.loadVersion;
     this.sessions.set([]);
-    if (!this.selectedBatchId) return;
-    this.liveApi.listBatchSessions(this.selectedBatchId).subscribe({
-      next: (res) => this.sessions.set(res.items ?? []),
-      error: (err) => this.errorMessage.set(this.mapError(err, 'Unable to load authorized sessions.')),
+    this.errorMessage.set('');
+    this.loading.set(!!batchId);
+    if (!batchId) return;
+    this.liveApi.listBatchSessions(batchId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        if (version !== this.loadVersion) return;
+        const sessionId = this.route.snapshot.queryParamMap.get('sessionId');
+        const sessions = res.items ?? [];
+        this.sessions.set(sessionId
+          ? [...sessions.filter((row) => row.id === sessionId), ...sessions.filter((row) => row.id !== sessionId)]
+          : sessions);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        if (version !== this.loadVersion) return;
+        this.loading.set(false);
+        this.errorMessage.set(this.mapError(err, 'Unable to load authorized sessions.'));
+      },
     });
   }
 
-  joinSession(s: LiveSessionDto): void {
-    if (this.busy() || !s.canJoinNow) return;
+  joinSession(session: LiveSessionDto): void {
+    if (this.busy() || this.room() || !session.canJoinNow || session.batchId !== this.selectedBatchId) return;
+    const version = ++this.roomVersion;
     this.busy.set(true);
     this.errorMessage.set('');
-    this.statusMessage.set('');
-    this.liveApi.joinSession(s.id).subscribe({
+    this.statusMessage.set('Joining classroom…');
+    this.liveApi.joinSession(session.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: async (grant) => {
+        if (version !== this.roomVersion) return;
         if (!providerUrl(grant.url, this.config.allowedOrigins, this.config.production)) {
           this.busy.set(false);
-          this.errorMessage.set('LiveKit provider origin is not allowed by configuration.');
+          this.statusMessage.set('');
+          this.errorMessage.set('Classroom connection is unavailable for this provider.');
           return;
         }
         try {
-          const room = await this.livekit.connect(grant.url, grant.token, (r) => {
-            r.on(RoomEvent.Disconnected, () => {
+          const room = await this.livekit.connect(grant.url, grant.token, (instance) => {
+            instance.on(RoomEvent.Reconnecting, () => this.connection.set('Reconnecting'));
+            instance.on(RoomEvent.Reconnected, () => this.connection.set('Connected'));
+            instance.on(RoomEvent.Disconnected, () => {
+              if (this.room() !== instance) return;
+              this.room.set(null);
               this.connectedSessionId.set(null);
-              this.connectedRoomName.set('');
-              this.connectedIdentity.set('');
-              this.activeRoom = null;
+              this.statusMessage.set('Disconnected from the classroom.');
+              this.selectBatch(this.selectedBatchId);
             });
           });
-          this.activeRoom = room;
+          if (version !== this.roomVersion) return;
+          const matchedEnrollment = this.enrollments().find((e) => e.batch.id === session.batchId);
+          this.room.set(room);
           this.connectedSessionId.set(grant.sessionId);
-          this.connectedRoomName.set(grant.roomName);
-          this.connectedIdentity.set(grant.participantIdentity);
-          this.canScreenShare.set((grant.canPublishSources ?? []).some((x) => x.toLowerCase().includes('screen')));
-          if (!this.joinMuted && (grant.canPublishSources ?? []).some((x) => x.toLowerCase() === 'microphone')) {
-            await room.localParticipant.setMicrophoneEnabled(true).catch(() => undefined);
+          this.currentTitle.set(session.title);
+          this.currentClassTitle.set(matchedEnrollment?.class.title ?? 'Live Class');
+          this.currentBatchName.set(matchedEnrollment?.batch.batchName ?? '');
+          this.currentActualStartAtUtc.set(session.actualStartAtUtc ?? null);
+          this.connection.set('Connected');
+          const { camera, microphone, screenShare } = mapPublishSources(grant.canPublishSources);
+          this.canUseCamera.set(camera);
+          this.canUseMicrophone.set(microphone);
+          this.canUseScreenShare.set(screenShare);
+          if (!this.joinMuted && microphone) {
+            await room.localParticipant.setMicrophoneEnabled(true).catch(() => {
+              this.errorMessage.set('Microphone permission was denied. You joined muted.');
+            });
           }
-          this.statusMessage.set(`Connected to live class ${grant.roomName}.`);
+          this.statusMessage.set('');
         } catch {
-          await this.leaveRoom();
-          this.errorMessage.set('Unable to connect to the LiveKit room.');
+          if (version === this.roomVersion) {
+            this.statusMessage.set('');
+            this.errorMessage.set('Unable to connect to the classroom.');
+          }
         } finally {
-          this.busy.set(false);
+          if (version === this.roomVersion) this.busy.set(false);
         }
       },
       error: (err) => {
+        if (version !== this.roomVersion) return;
         this.busy.set(false);
+        this.statusMessage.set('');
         this.errorMessage.set(this.mapError(err, 'Unable to join live class.'));
       },
     });
   }
 
   async leaveRoom(): Promise<void> {
-    if (this.activeRoom) {
-      this.activeRoom = null;
-    }
-    await this.livekit.disconnect();
+    if (this.leaving) return;
+    this.leaving = true;
+    this.roomVersion++;
+    this.room.set(null);
     this.connectedSessionId.set(null);
-    this.connectedRoomName.set('');
-    this.connectedIdentity.set('');
-    this.canScreenShare.set(false);
+    this.statusMessage.set('');
+    try {
+      await this.livekit.disconnect();
+    } finally {
+      this.leaving = false;
+      this.busy.set(false);
+    }
+    if (!this.destroyRef.destroyed && this.session.current() && this.selectedBatchId) {
+      this.selectBatch(this.selectedBatchId);
+    }
   }
 
   private mapError(err: unknown, fallback: string): string {

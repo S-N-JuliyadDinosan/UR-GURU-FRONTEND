@@ -1,205 +1,176 @@
-<a
-  class="tutor-back-icon"
-  routerLink="/teacher/classes"
-  [aria-label]="'Back to Subjects' | tutorText"
-></a>
-<h1>{{ 'Teaching Batches' | tutorText }}</h1>
-<p class="panel">
-  {{ 'Private class and batch drafts are not server records or published classes.' | tutorText }}
-</p>
-@if (classes.error()) {
-  <p role="alert">{{ classes.error() | tutorText }}</p>
-}
-<label
-  >{{ 'Parent class draft' | tutorText
-  }}<select
-    #classPicker="ngModel"
-    name="parentClass"
-    [ngModel]="parent()?.localId ?? ''"
-    [disabled]="step() === 'edit'"
-    (ngModelChange)="selectClass($event, classPicker)"
-  >
-    <option value="">{{ 'Choose an existing private class draft.' | tutorText }}</option>
-    @for (row of classes.offerings(); track row.localId) {
-      <option [value]="row.localId">
-        {{ row.title }} · {{ row.subject | tutorText }} · {{ row.grade | tutorText }}
-      </option>
+<header class="batch-heading">
+  <a class="tutor-back-icon" routerLink="/teacher/classes" [aria-label]="'Back to Classes' | tutorText"></a>
+  <h1>{{ 'Teaching Batches' | tutorText }}</h1>
+</header>
+
+<section class="panel batch-panel" aria-labelledby="batch-class-heading">
+  <div class="batch-toolbar">
+    <div>
+      <h2 id="batch-class-heading">{{ 'Class' | tutorText }}</h2>
+      <label>
+        <span class="visually-hidden">{{ 'Class' | tutorText }}</span>
+        <select
+          #classPicker="ngModel"
+          name="parentClass"
+          [ngModel]="classKey()"
+          [disabled]="saving || step() === 'edit'"
+          (ngModelChange)="selectClass($event, classPicker)"
+        >
+          <option value="">{{ 'Choose a class' | tutorText }}</option>
+          @for (row of classes.confirmed() ?? []; track row.serverReference) {
+            <option [value]="row.serverReference">{{ row.title }} · {{ row.statusLabel | tutorText }}</option>
+          }
+          @for (row of localClasses(); track row.localId) {
+            <option [value]="row.localId">{{ row.title }} · {{ 'Private local draft' | tutorText }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (classKey() && step() !== 'create' && step() !== 'edit') {
+      <a class="action batch-primary" routerLink="/teacher/batches"
+        [queryParams]="{ classId: classKey(), step: 'create' }">{{ 'Create batch' | tutorText }}</a>
     }
-  </select></label
->
-@if (!parent()) {
-  <p role="status">
-    {{
-      'Select a class before creating a batch. Batches cannot exist without a parent class.'
-        | tutorText
-    }}
-  </p>
-  <a class="action" routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">{{
-    'Create Subject' | tutorText
-  }}</a>
-}
-@if (step() === 'details' && selected(); as row) {
-  <section class="panel">
-    <span class="draft-badge">{{ 'Private local draft' | tutorText }}</span>
-    <h2>{{ row.name }}</h2>
-    <p>{{ parent()?.title }} · {{ parent()?.subject | tutorText }}</p>
-    <dl>
-      <dt>{{ 'Student capacity (Max 20)' | tutorText }}</dt>
-      <dd>{{ row.capacity }}</dd>
-      <dt>{{ 'Private schedules' | tutorText }}</dt>
-      @for (schedule of batchSchedules(row); track schedule.localId) {
-        <dd>
-          {{ schedule.date }} · {{ schedule.time }} ·
-          {{ schedule.duration ?? ('Duration unavailable' | tutorText) }} ·
-          {{ schedule.timezone ?? ('Timezone not confirmed' | tutorText) }}
-        </dd>
-      } @empty {
-        <dd>{{ 'No private schedules match these filters.' | tutorText }}</dd>
-      }
-      <dt>{{ 'Availability' | tutorText }}</dt>
-      <dd>{{ 'Availability unavailable; no seats are confirmed.' | tutorText }}</dd>
-      <dt>{{ 'Hourly Pricing' | tutorText }}</dt>
-      <dd>{{ 'Pricing unavailable' | tutorText }}</dd>
-    </dl>
-    <a
-      class="action"
-      routerLink="/teacher/batches"
-      [queryParams]="{ classId: row.parentId, step: 'edit', id: row.localId }"
-      >{{ 'Edit batch' | tutorText }}</a><a
-      class="action"
-      routerLink="/teacher/batches"
-      [queryParams]="{ classId: row.parentId, step: 'create' }"
-      >{{ 'Create batch' | tutorText }}</a
-    ><button disabled>{{ 'Activate batch' | tutorText }}</button
-    ><button type="button" (click)="discard(row)">{{ 'Discard private draft' | tutorText }}</button>
-  </section>
-} @else if (step() === 'details') {
-  <p role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
-} @else {
-  @if (step() === 'edit' && !selected()) {
-    <p role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
+  </div>
+  @if (classes.busy()) {
+    <p role="status">{{ 'Loading account information...' | tutorText }}</p>
+  } @else if (!classKey()) {
+    <p>{{ 'Select a class to view or create batches.' | tutorText }}</p>
+    @if (!classes.confirmed()?.length && !localClasses().length && !classes.error()) {
+      <a class="action" routerLink="/teacher/classes" [queryParams]="{ step: 'create' }">{{ 'Create Class' | tutorText }}</a>
+    }
   }
-  <form class="panel" ngNativeValidate (ngSubmit)="save()">
-    <h2>{{ (step() === 'edit' ? 'Edit batch' : 'Create batch') | tutorText }}</h2>
-    <p>{{ parent()?.title }}</p>
-    <label
-      >{{ 'Batch name' | tutorText
-      }}<input required pattern=".*\S.*" name="name" [(ngModel)]="draft.name"
-    /></label>
-    <label
-      >{{ 'Subject' | tutorText }}<input [value]="parent()?.subject ?? '' | tutorText" readonly
-    /></label>
-    <label
-      >{{ 'Start date' | tutorText
-      }}<input type="date" required name="date" [(ngModel)]="draft.date" /></label
-    ><label
-      >{{ 'Class time' | tutorText
-      }}<input type="time" required name="time" [(ngModel)]="draft.time"
-    /></label>
-    <label
-      >{{ 'Duration (Minutes)' | tutorText
-      }}<input type="number" min="1" name="duration" [(ngModel)]="draft.duration" /><small>{{
-        'Leave unknown duration empty; no duration is assumed.' | tutorText
-      }}</small></label
-    >
-    <label
-      >{{ 'Timezone' | tutorText
-      }}<select name="timezone" [(ngModel)]="draft.timezone">
-        <option [ngValue]="null">{{ 'Timezone not confirmed' | tutorText }}</option>
-        <option value="Asia/Colombo">Asia/Colombo</option>
-      </select></label
-    >
-    <label
-      >{{ 'Student capacity (Max 20)' | tutorText
-      }}<input
-        type="number"
-        required
-        min="1"
-        max="20"
-        step="1"
-        name="capacity"
-        [(ngModel)]="draft.capacity"
-        (input)="validateCapacity()"
-    /></label>
-    <label
-      >{{ 'Hourly Pricing' | tutorText
-      }}<input
-        [value]="'Platform-controlled (pricing unavailable until backend integration)' | tutorText"
-        readonly
-    /></label>
-    <p>{{ 'Availability unavailable; no seats are confirmed.' | tutorText }}</p>
-    @if (capacityError) {
-      <p role="alert">{{ capacityError | tutorText }}</p>
+  @if (classes.error()) {
+    <p class="batch-error" role="alert">{{ classes.error() | tutorText }}</p>
+    @if (classes.readAvailable) {
+      <button type="button" [disabled]="classes.busy() || saving" (click)="classes.refresh()">{{ 'Refresh confirmed classes' | tutorText }}</button>
     }
-    @if (dirty()) {
-      <p role="status">{{ 'You have unsaved changes.' | tutorText }}</p>
-    }
-    <button
-      type="submit"
-      [disabled]="
-        saving || !parent() || !classes.account.canEditLocal() || (step() === 'edit' && !selected())
-      "
-    >
-      {{ 'Save batch' | tutorText }}</button><button type="button" (click)="reset()">
-      {{ 'Cancel' | tutorText }}
-    </button>
-  </form>
-}
-<section class="panel">
-  <h2>{{ 'My batches' | tutorText }}</h2>
-  @for (row of rows(); track row.localId) {
-    <article>
-      <span class="draft-badge">{{ 'Private local draft' | tutorText }}</span>
-      <h3>{{ row.name }}</h3>
-      <p>
-        {{ parent()?.title }} · {{ 'Private schedules' | tutorText }}:
-        {{ batchSchedules(row).length }}
-      </p>
-      <p>
-        {{ 'Student capacity (Max 20)' | tutorText }}: {{ row.capacity }} ·
-        {{ 'Availability unavailable; no seats are confirmed.' | tutorText }}
-      </p>
-      <a
-        class="action"
-        routerLink="/teacher/batches"
-        [queryParams]="{ classId: row.parentId, step: 'details', id: row.localId }"
-        >{{ 'Details' | tutorText }}</a><a
-        class="action"
-        routerLink="/teacher/batches"
-        [queryParams]="{ classId: row.parentId, step: 'edit', id: row.localId }"
-        >{{ 'Edit batch' | tutorText }}</a
-      ><button type="button" (click)="discard(row)">
-        {{ 'Discard private draft' | tutorText }}
-      </button>
-    </article>
-  } @empty {
-    <p>{{ 'No private batches for this class.' | tutorText }}</p>
-  }
-  @if (classes.legacyBatchCount()) {
-    <p>
-      {{ 'Unlinked legacy batches' | tutorText }}: {{ classes.legacyBatchCount() }}.
-      {{
-        'Unowned drafts and batches are preserved without assigning them to this account.'
-          | tutorText
-      }}
-    </p>
   }
 </section>
-<ur-draft-confirmation />
 
-@if (parent()) {
-  <div class="actions">
-    <a
-      class="button secondary"
-      routerLink="/teacher/schedule"
-      [queryParams]="{ classId: parent()!.localId, batchId: selected()?.localId }"
-      >{{ 'Manage private schedules' | tutorText }}</a><a
-      class="button secondary"
-      routerLink="/teacher/students"
-      [queryParams]="{ classId: parent()!.localId, batchId: selected()?.localId }"
-      >{{ 'View batch roster' | tutorText }}</a
-    >
-  </div>
+@if (step() === 'edit' && !selected() && !classes.busy()) {
+  <p class="panel batch-error" role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
 }
 
-<ur-class-change scope="batch" />
+@if (classKey() && (step() === 'create' || (step() === 'edit' && selected() && !selected()?.serverReference))) {
+  <form class="panel batch-panel batch-form" ngNativeValidate (ngSubmit)="save()">
+    <h2>{{ (step() === 'edit' ? 'Edit batch' : 'Create batch') | tutorText }}</h2>
+    @if (!serverReference()) {
+      <p>{{ 'Private local draft' | tutorText }}</p>
+    }
+    <fieldset [disabled]="saving">
+      <legend>{{ 'Batch details' | tutorText }}</legend>
+      <div class="batch-grid">
+        <label>{{ 'Batch name' | tutorText }}
+          <input required maxlength="100" pattern=".*\S.*" name="name" [(ngModel)]="draft.name" />
+        </label>
+        <label>{{ 'Student capacity (Max 20)' | tutorText }}
+          <input type="number" required min="1" max="20" step="1" name="capacity"
+            [(ngModel)]="draft.capacity" (input)="validateCapacity()" />
+        </label>
+      </div>
+      @if (capacityError) { <p class="batch-error" role="alert">{{ capacityError | tutorText }}</p> }
+    </fieldset>
+    <fieldset [disabled]="saving">
+      <legend>{{ 'Schedule' | tutorText }}</legend>
+      @if (serverReference()) {
+        <p>{{ 'The batch repeats weekly on the weekday of the start date.' | tutorText }}</p>
+      }
+      <div class="batch-grid">
+        <label>{{ 'Start date' | tutorText }}
+          <input type="date" required name="date" [(ngModel)]="draft.date" />
+        </label>
+        @if (serverReference()) {
+          <label>{{ 'End date' | tutorText }}
+            <input type="date" required name="endDate" [min]="draft.date" [(ngModel)]="endDate" />
+          </label>
+        }
+        <label>{{ 'Class time' | tutorText }}
+          <input type="time" required name="time" [(ngModel)]="draft.time" />
+        </label>
+        <label>{{ 'Duration (Minutes)' | tutorText }}
+          <input type="number" min="1" step="1" name="duration" [required]="!!serverReference()" [(ngModel)]="draft.duration" />
+        </label>
+        <label>{{ 'Timezone' | tutorText }}
+          <select name="timezone" [(ngModel)]="draft.timezone">
+            @if (!serverReference()) { <option [ngValue]="null">{{ 'Timezone not confirmed' | tutorText }}</option> }
+            <option value="Asia/Colombo">Asia/Colombo</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+    <div class="batch-actions">
+      <button type="submit" class="batch-primary" [disabled]="saving || !classes.account.canEditLocal()">
+        {{ 'Save batch' | tutorText }}
+      </button>
+      <button type="button" [disabled]="saving" (click)="reset()">{{ 'Cancel' | tutorText }}</button>
+    </div>
+  </form>
+}
+
+@if (serverClass(); as course) {
+  <section class="panel batch-panel">
+    <h2>{{ 'My batches' | tutorText }}</h2>
+    <div class="batch-list">
+      @for (row of course.batches; track row.serverReference) {
+        <article class="batch-row">
+          <div>
+            <h3>{{ row.name }}</h3>
+            <p>{{ row.startsOn }} – {{ row.endsOn }} · {{ 'Capacity' | tutorText }} {{ row.capacity }}</p>
+          </div>
+          <div class="batch-actions">
+            <span class="draft-badge">{{ row.status | tutorText }}</span>
+            @if (row.status === 'Draft') {
+              <button type="button" class="batch-primary" [disabled]="saving || classes.busy() || !classes.serverWritesAvailable"
+                (click)="activate(row.serverReference)">{{ 'Activate batch' | tutorText }}</button>
+            }
+            @if (row.status === 'Scheduled' || row.status === 'Ongoing') {
+              <a class="action" routerLink="/teacher/students" [queryParams]="{ classId: course.serverReference, batchId: row.serverReference }">
+                {{ 'View batch roster' | tutorText }}
+              </a>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p>{{ 'No batches for this class.' | tutorText }}</p>
+      }
+    </div>
+  </section>
+}
+
+@if (rows().length || (classKey() && !serverReference())) {
+  <section class="panel batch-panel">
+    <h2>{{ 'Private batch drafts' | tutorText }}</h2>
+    <div class="batch-list">
+      @for (row of rows(); track row.localId) {
+        <article class="batch-row">
+          <div>
+            <h3>{{ row.name }}</h3>
+            <p>{{ 'Capacity' | tutorText }} {{ row.capacity }}</p>
+            @for (schedule of batchSchedules(row); track schedule.localId) {
+              <p>{{ schedule.date }} · {{ schedule.time }} · {{ schedule.timezone | tutorText }}</p>
+            }
+          </div>
+          <div class="batch-actions">
+            <a class="action" routerLink="/teacher/batches"
+              [queryParams]="{ classId: row.parentId, step: 'edit', id: row.localId }">{{ 'Edit batch' | tutorText }}</a>
+            <a class="action" routerLink="/teacher/schedule"
+              [queryParams]="{ classId: row.parentId, batchId: row.localId }">{{ 'Manage private schedules' | tutorText }}</a>
+            <button type="button" (click)="discard(row)">{{ 'Discard private draft' | tutorText }}</button>
+          </div>
+        </article>
+      } @empty {
+        <p>{{ 'No private batches for this class.' | tutorText }}</p>
+      }
+    </div>
+  </section>
+}
+@if (classes.legacyBatchCount()) {
+  <p>{{ 'Unlinked legacy batches' | tutorText }} · {{ classes.legacyBatchCount() }}</p>
+}
+
+<ur-draft-confirmation />
+
+<details class="panel batch-panel batch-operations">
+  <summary>{{ 'Cancellation & Rescheduling' | tutorText }}</summary>
+  <ur-class-change scope="batch" />
+</details>

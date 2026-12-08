@@ -43,6 +43,7 @@ export interface CheckoutOrderDetailResponse {
   readonly latestPaymentStatus: string | null;
   readonly createdAtUtc: string;
   readonly paidAtUtc: string | null;
+  readonly localSimulationAvailable?: boolean;
 }
 
 export interface PaymentInitiationResponse {
@@ -80,6 +81,7 @@ export interface PaymentStatusResponse {
   readonly createdAtUtc: string;
   readonly verifiedAtUtc: string | null;
   readonly reservationExpiresAtUtc: string | null;
+  readonly isSimulated?: boolean;
 }
 
 export interface StudentPaymentHistoryItemDto {
@@ -130,6 +132,7 @@ export interface PaymentReceiptResponse {
   readonly orderStatus: string;
   readonly paidAtUtc: string;
   readonly issuedAtUtc: string;
+  readonly isSimulated?: boolean;
 }
 
 export interface StudentRefundItemResponse {
@@ -185,6 +188,13 @@ export class StudentPaymentsApiService {
     return this.http.post<PaymentInitiationResponse>(
       `${this.base}/payments/${encodeURIComponent(orderId)}/initiate`,
       payload ?? {},
+    );
+  }
+
+  simulateLocalPayment(orderId: string): Observable<PaymentStatusResponse> {
+    return this.http.post<PaymentStatusResponse>(
+      `${this.base}/payments/${encodeURIComponent(orderId)}/simulate`,
+      {},
     );
   }
 

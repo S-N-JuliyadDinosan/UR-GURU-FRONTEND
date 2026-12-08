@@ -161,7 +161,7 @@ export class StudentClassesService {
       batchWindow: e.batch.startsOn && e.batch.endsOn ? `${e.batch.startsOn} – ${e.batch.endsOn}` : e.batch.batchName,
       capacityLabel: `Max ${e.batch.capacity} students`,
       nextSession,
-      joinStatusText: e.isAccessActive ? 'Join live sessions from the Live Class tab.' : 'Join unavailable until active.',
+      joinStatusText: e.isAccessActive ? 'Open the classroom to view sessions for this batch.' : 'Join unavailable until active.',
     };
   }
 

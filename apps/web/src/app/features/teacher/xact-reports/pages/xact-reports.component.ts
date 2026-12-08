@@ -7,7 +7,7 @@ import { SessionService } from '@ur/core/auth/session.service';
 import { TeacherWorkspace } from '../../workspace';
 
 interface TeacherPaperSummary {
-  id: string;
+  paperId: string;
   title: string;
   status: string;
   questionCount?: number;
@@ -16,9 +16,8 @@ interface TeacherPaperSummary {
 interface AssignmentStudentResult {
   studentId: string;
   studentName?: string;
-  status?: string;
+  attemptStatus: string;
   score?: number | null;
-  totalQuestions?: number | null;
 }
 
 @Component({
@@ -69,16 +68,21 @@ export class XactReportsPageComponent {
   protected loadAssignmentResults(): void {
     const id = this.assignmentId.trim();
     if (!this.api || !id) return;
+    this.results.set(null);
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+      this.error.set('Enter a valid assignment ID.');
+      return;
+    }
     this.loading.set(true);
     this.error.set('');
     this.api
-      .get<{ results?: AssignmentStudentResult[]; items?: AssignmentStudentResult[] }>(
+      .get<{ students: AssignmentStudentResult[] }>(
         `/xact/teacher/assignments/${encodeURIComponent(id)}/results`,
       )
       .subscribe({
         next: (res) => {
           this.loading.set(false);
-          this.results.set(res?.results ?? res?.items ?? []);
+          this.results.set(res.students);
         },
         error: (err) => {
           this.loading.set(false);

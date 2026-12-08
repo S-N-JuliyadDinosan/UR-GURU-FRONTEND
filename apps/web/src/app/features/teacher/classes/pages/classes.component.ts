@@ -9,7 +9,6 @@ import {
   ClassFields,
   batchSchedules,
   LocalOffering,
-  validCapacity,
 } from '../../class-management.model';
 import { DraftConfirmation, DraftConfirmationComponent } from '../../draft-confirmation.component';
 import {
@@ -72,7 +71,6 @@ export class ClassesPageComponent implements OnDestroy {
   protected readonly resource = signal<SessionAsset | undefined>(undefined);
   protected busy = false;
   protected fileError = '';
-  capacityError = '';
   private generation = 0;
   private alive = true;
   constructor() {
@@ -91,7 +89,6 @@ export class ClassesPageComponent implements OnDestroy {
         }
         this.editOwner = owner;
         this.baseline = JSON.stringify(this.draft);
-        this.capacityError = '';
       });
     });
     effect(() => {
@@ -139,34 +136,30 @@ export class ClassesPageComponent implements OnDestroy {
       JSON.stringify(this.draft) !== this.baseline
     );
   }
-  validateCapacity(value: unknown = this.draft.capacity): boolean {
-    const valid = validCapacity(value);
-    this.capacityError = valid
-      ? ''
-      : 'Class capacity must be a whole number between 1 and 20 students.';
-    return valid;
-  }
   protected async save(): Promise<void> {
     if (
       !this.editing() ||
       this.saving ||
       this.editOwner !== this.classes.ownerKey() ||
-      (this.step() === 'edit' && !this.selected()) ||
-      !this.validateCapacity()
+      (this.step() === 'edit' && !this.selected())
     )
       return;
     this.saving = true;
-    if (this.classes.serverWritesAvailable && this.step() === 'create') {
-      const serverId = await this.classes.saveOfferingToServer(this.draft);
-      if (!serverId) {
+    const reference = this.selected()?.serverReference;
+    let serverReference: string | undefined;
+    if (this.classes.serverWritesAvailable && (this.step() === 'create' || reference)) {
+      const saved = await this.classes.saveOfferingToServer(this.draft, reference);
+      if (!saved) {
         this.saving = false;
         return;
       }
+      serverReference = saved;
     }
     const id = this.classes.saveOffering(
       this.draft,
       this.step() === 'edit' ? (this.params().get('id') ?? undefined) : undefined,
       this.revision,
+      serverReference,
     );
     if (!id) {
       this.saving = false;

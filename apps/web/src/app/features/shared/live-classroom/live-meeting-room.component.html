@@ -1,0 +1,851 @@
+<div
+  #meetingShell
+  class="lmr-shell"
+  [class.is-focus]="focusMode()"
+  [class.is-maximized]="maximizeStage()"
+  [class.is-fullscreen]="isFullscreen()"
+  [class.sidebar-collapsed]="!sidebarOpen() || focusMode()"
+>
+  <!-- Top Header -->
+  <header class="lmr-header">
+    <div class="lmr-brand-group">
+      <div class="lmr-brand" aria-label="UR GURU">
+        <span class="lmr-logo-box" aria-hidden="true">
+          <lucide-icon [img]="icons.BookOpen" [size]="18" />
+        </span>
+        <span class="lmr-brand-text">UR GURU</span>
+      </div>
+      <span class="lmr-divider" aria-hidden="true"></span>
+      <div class="lmr-session-meta">
+        <h2 class="lmr-session-title">{{ sessionTitle() }}</h2>
+        <p class="lmr-session-sub">
+          {{ classTitle() || 'Live Class' }}
+          @if (batchName()) {
+            <span> · {{ batchName() }}</span>
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="lmr-header-right">
+      <div
+        class="lmr-live-pill"
+        [class.is-warn]="connectionState() === 'reconnecting'"
+        [class.is-ended]="connectionState() === 'ended' || connectionState() === 'disconnected'"
+        role="status"
+      >
+        <span class="lmr-live-dot" aria-hidden="true"></span>
+        <span>
+          @switch (connectionState()) {
+            @case ('connected') { Live }
+            @case ('reconnecting') { Reconnecting }
+            @case ('ended') { Ended }
+            @default { Disconnected }
+          }
+        </span>
+        <span class="lmr-pill-sep" aria-hidden="true">|</span>
+        <span class="lmr-timer">{{ elapsedFormatted() }}</span>
+      </div>
+
+      <button
+        type="button"
+        class="lmr-icon-btn"
+        [attr.aria-label]="sidebarOpen() ? 'Hide sidebar' : 'Show sidebar'"
+        [attr.aria-expanded]="sidebarOpen() && !focusMode()"
+        title="Toggle sidebar"
+        (click)="toggleSidebar()"
+      >
+        <lucide-icon [img]="sidebarOpen() && !focusMode() ? icons.PanelRightClose : icons.PanelRightOpen" [size]="18" />
+      </button>
+    </div>
+  </header>
+
+  <!-- Context Banners -->
+  @if (audioBlocked()) {
+    <div class="lmr-banner warn" role="alert">
+      <span>Browser blocked classroom audio autoplay.</span>
+      <button type="button" class="lmr-banner-btn" (click)="enableAudioPlayback()">Enable classroom audio</button>
+    </div>
+  }
+  @if (inviteToSpeakBanner()) {
+    <div class="lmr-banner info" role="status">
+      <span>The teacher invited you to speak. You can choose whether to unmute your microphone.</span>
+      <div class="lmr-banner-actions">
+        <button type="button" class="lmr-banner-btn primary" (click)="acceptInviteToSpeak()">Unmute mic</button>
+        <button type="button" class="lmr-banner-btn" (click)="dismissInviteToSpeak()">Stay muted</button>
+      </div>
+    </div>
+  }
+  @if (roomAlert() || statusBanner()) {
+    <div class="lmr-banner info" role="status">
+      <span>{{ roomAlert() || statusBanner() }}</span>
+      @if (roomAlert()) {
+        <button type="button" class="lmr-banner-close" aria-label="Dismiss notice" (click)="roomAlert.set('')">
+          <lucide-icon [img]="icons.X" [size]="15" />
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Main Workspace: Stage + Sidebar -->
+  <div class="lmr-workspace">
+    <div class="lmr-main-column">
+      <!-- Stage Area -->
+      <section class="lmr-stage" aria-label="Classroom stage">
+        @if (connectionState() === 'ended') {
+          <div class="lmr-ended-overlay" role="status">
+            <h3>This live class has ended</h3>
+            <p>The teacher has closed this session. Attendance has been recorded.</p>
+            <button type="button" class="lmr-btn primary" (click)="requestLeave()">
+              {{ role() === 'teacher' ? 'Back to sessions' : 'Return to My Classes' }}
+            </button>
+          </div>
+        } @else if (whiteboardOpen()) {
+          <div class="lmr-stage-top-left">
+            <span class="lmr-stage-pill">
+              <lucide-icon [img]="icons.Pencil" [size]="14" />
+              <span>Shared Whiteboard</span>
+            </span>
+          </div>
+          <div class="lmr-stage-top-right">
+            @if (role() === 'teacher') {
+              <div class="lmr-wb-tools">
+                <button type="button" class="lmr-stage-btn" (click)="clearWhiteboard()">Clear</button>
+                <button type="button" class="lmr-stage-btn" (click)="toggleWhiteboard()">Close board</button>
+              </div>
+            }
+            <button
+              type="button"
+              class="lmr-stage-btn"
+              [class.active]="focusMode()"
+              (click)="toggleFocusMode()"
+              title="Toggle focus mode"
+            >
+              <lucide-icon [img]="icons.Sparkles" [size]="14" />
+              <span>{{ focusMode() ? 'Exit focus' : 'Focus mode' }}</span>
+            </button>
+            <button
+              type="button"
+              class="lmr-stage-icon-btn"
+              [attr.aria-label]="maximizeStage() ? 'Restore stage' : 'Maximize stage'"
+              [title]="maximizeStage() ? 'Restore stage' : 'Maximize stage'"
+              (click)="toggleMaximizeStage()"
+            >
+              <lucide-icon [img]="maximizeStage() ? icons.Minimize2 : icons.Maximize2" [size]="16" />
+            </button>
+          </div>
+
+          <canvas
+            #whiteboardCanvas
+            width="1280"
+            height="720"
+            class="lmr-whiteboard-canvas"
+            [class.can-draw]="role() === 'teacher'"
+            (pointerdown)="onWhiteboardPointerDown($event)"
+            (pointermove)="onWhiteboardPointerMove($event)"
+            (pointerup)="onWhiteboardPointerUp()"
+            (pointerleave)="onWhiteboardPointerUp()"
+          ></canvas>
+        } @else if (stageParticipant(); as stage) {
+          <div class="lmr-stage-top-left">
+            @if (stage.screenTrack) {
+              <span class="lmr-stage-pill">
+                <lucide-icon [img]="icons.MonitorUp" [size]="14" />
+                <span>{{ stage.name }} is presenting</span>
+              </span>
+            } @else if (pinnedIdentity()) {
+              <span class="lmr-stage-pill">
+                <lucide-icon [img]="icons.Pin" [size]="14" />
+                <span>Spotlight: {{ stage.name }}</span>
+              </span>
+            }
+            @if (pinnedIdentity()) {
+              <button type="button" class="lmr-stage-btn" (click)="returnToAutoLayout()">
+                <lucide-icon [img]="icons.PinOff" [size]="13" />
+                <span>Auto layout</span>
+              </button>
+            }
+          </div>
+
+          <div class="lmr-stage-top-right">
+            <button
+              type="button"
+              class="lmr-stage-btn"
+              [class.active]="focusMode()"
+              (click)="toggleFocusMode()"
+              title="Hide sidebar and participant strip"
+            >
+              <lucide-icon [img]="icons.Sparkles" [size]="14" />
+              <span>{{ focusMode() ? 'Exit focus' : 'Focus mode' }}</span>
+            </button>
+            <button
+              type="button"
+              class="lmr-stage-icon-btn"
+              [attr.aria-label]="maximizeStage() ? 'Restore stage' : 'Maximize stage'"
+              [title]="maximizeStage() ? 'Restore stage' : 'Maximize stage'"
+              (click)="toggleMaximizeStage()"
+            >
+              <lucide-icon [img]="maximizeStage() ? icons.Minimize2 : icons.Maximize2" [size]="16" />
+            </button>
+          </div>
+
+          @if (stage.screenTrack) {
+            <video
+              class="lmr-stage-video is-screen"
+              [urLiveTrack]="stage.screenTrack"
+              [localMedia]="stage.isLocal"
+              aria-label="Shared screen presentation"
+            ></video>
+          } @else if (stage.cameraTrack) {
+            <video
+              class="lmr-stage-video is-camera"
+              [urLiveTrack]="stage.cameraTrack"
+              [localMedia]="stage.isLocal"
+              [attr.aria-label]="stage.name + ' camera'"
+            ></video>
+            <div class="lmr-stage-name-badge">
+              @if (stage.isTeacher) {
+                <lucide-icon [img]="icons.Crown" [size]="13" />
+              }
+              <span>{{ stage.name }}</span>
+            </div>
+          } @else {
+            <div class="lmr-stage-placeholder">
+              <div class="lmr-avatar-lg" [style.background]="stage.avatarColor">{{ stage.initials }}</div>
+              <h3>{{ stage.name }}</h3>
+              <p>{{ stage.isTeacher ? 'Host camera is off · ready when sharing starts' : 'Camera is off' }}</p>
+            </div>
+          }
+        }
+
+        <!-- Teacher / Active Speaker PiP Tile during screen share or whiteboard -->
+        @if (pipParticipant(); as pip) {
+          <div class="lmr-pip-tile" [class.is-speaking]="pip.isSpeaking" [attr.aria-label]="pip.name + ' video tile'">
+            @if (pip.cameraTrack) {
+              <video [urLiveTrack]="pip.cameraTrack" [localMedia]="pip.isLocal"></video>
+            } @else {
+              <div class="lmr-pip-avatar" [style.background]="pip.avatarColor">{{ pip.initials }}</div>
+            }
+            <div class="lmr-pip-label">
+              <span>{{ pip.name }}</span>
+            </div>
+          </div>
+        }
+
+        <!-- Floating Reactions -->
+        @if (floatingReactions().length) {
+          <div class="lmr-reactions-overlay" aria-live="polite">
+            @for (rx of floatingReactions(); track rx.id) {
+              <div class="lmr-reaction-float">
+                <span class="lmr-rx-emoji">{{ rx.emoji }}</span>
+                <span class="lmr-rx-name">{{ rx.senderName }}</span>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Active Poll Overlay -->
+        @if (activePoll(); as poll) {
+          <div class="lmr-poll-overlay" role="region" aria-label="Live poll">
+            <div class="lmr-poll-head">
+              <span class="lmr-poll-badge">{{ poll.status === 'open' ? 'Live Poll' : 'Poll Closed' }}</span>
+              @if (role() === 'teacher') {
+                <div class="lmr-poll-admin-btns">
+                  @if (poll.status === 'open') {
+                    <button type="button" class="lmr-mini-btn" (click)="closePoll()">Close</button>
+                  }
+                  <button type="button" class="lmr-mini-btn" (click)="clearPoll()">Dismiss</button>
+                </div>
+              }
+            </div>
+            <h4>{{ poll.question }}</h4>
+            <div class="lmr-poll-options">
+              @for (opt of poll.options; track opt.id) {
+                @let total = pollTotalVotes(poll);
+                @let pct = total > 0 ? Math.round((opt.voterIdentities.length / total) * 100) : 0;
+                <button
+                  type="button"
+                  class="lmr-poll-opt"
+                  [class.selected]="myPollVoteOptionId() === opt.id"
+                  [disabled]="poll.status !== 'open' || role() === 'teacher'"
+                  (click)="voteInPoll(opt.id)"
+                >
+                  <span class="lmr-poll-bar" [style.width.%]="pct"></span>
+                  <span class="lmr-poll-label">{{ opt.label }}</span>
+                  <span class="lmr-poll-count">{{ opt.voterIdentities.length }} ({{ pct }}%)</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Live Captions Bar -->
+        @if (captionsEnabled() && activeCaptions().length) {
+          <div class="lmr-captions-bar" aria-live="polite">
+            @for (line of activeCaptions(); track line.id) {
+              <p><strong>{{ line.speakerName }}:</strong> {{ line.text }}</p>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Participant Strip -->
+      @if (!focusMode() && !maximizeStage()) {
+        <section class="lmr-strip" aria-label="Connected participants">
+          @for (p of participants(); track p.identity) {
+            <button
+              type="button"
+              class="lmr-strip-tile"
+              [class.is-speaking]="p.isSpeaking"
+              [class.is-pinned]="pinnedIdentity() === p.identity"
+              [attr.aria-label]="'Spotlight ' + p.name"
+              (click)="togglePin(p.identity)"
+            >
+              @if (p.cameraTrack) {
+                <video [urLiveTrack]="p.cameraTrack" [localMedia]="p.isLocal"></video>
+              } @else {
+                <div class="lmr-tile-avatar-wrap">
+                  <div class="lmr-tile-avatar" [style.background]="p.avatarColor">{{ p.initials }}</div>
+                </div>
+              }
+              @if (p.handRaised) {
+                <span class="lmr-tile-hand" title="Hand raised" aria-label="Hand raised">✋</span>
+              }
+              <div class="lmr-tile-footer">
+                <span class="lmr-tile-name">
+                  @if (p.isTeacher) {
+                    <lucide-icon [img]="icons.Crown" [size]="11" />
+                  }
+                  <span>{{ p.name }}</span>
+                </span>
+                <span class="lmr-tile-mic" [class.muted]="!p.micOn">
+                  <lucide-icon [img]="p.micOn ? icons.Mic : icons.MicOff" [size]="12" />
+                </span>
+              </div>
+            </button>
+          }
+        </section>
+      }
+    </div>
+
+    <!-- Right Sidebar (Desktop panel / Narrow drawer) -->
+    @if (sidebarOpen() && !focusMode()) {
+      <aside class="lmr-sidebar" aria-label="Classroom sidebar">
+        @if (role() === 'teacher') {
+          <div class="lmr-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="teacherTab() === 'participants'"
+              [class.active]="teacherTab() === 'participants'"
+              (click)="teacherTab.set('participants')"
+            >
+              <lucide-icon [img]="icons.Users" [size]="15" />
+              <span>Participants ({{ connectedCount() }})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="teacherTab() === 'chat'"
+              [class.active]="teacherTab() === 'chat'"
+              (click)="teacherTab.set('chat')"
+            >
+              <lucide-icon [img]="icons.MessageSquare" [size]="15" />
+              <span>Chat</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="teacherTab() === 'tools'"
+              [class.active]="teacherTab() === 'tools'"
+              (click)="teacherTab.set('tools')"
+            >
+              <lucide-icon [img]="icons.Wrench" [size]="15" />
+              <span>Tools</span>
+            </button>
+          </div>
+
+          @switch (teacherTab()) {
+            @case ('participants') {
+              <div class="lmr-sidebar-body">
+                <button type="button" class="lmr-attendance-btn" (click)="toggleAttendanceDrawer()">
+                  <span>Attendance</span>
+                  <lucide-icon [img]="icons.ChevronRight" [size]="16" />
+                </button>
+
+                @if (showAttendanceDrawer()) {
+                  <div class="lmr-attendance-panel">
+                    <div class="lmr-att-head">
+                      <strong>Session Attendance</strong>
+                      <button type="button" class="lmr-mini-btn" [disabled]="attendanceLoading()" (click)="refreshAttendance.emit()">
+                        {{ attendanceLoading() ? 'Loading…' : 'Refresh' }}
+                      </button>
+                    </div>
+                    @for (row of attendanceRows(); track row.studentId) {
+                      <div class="lmr-att-row">
+                        <span>{{ row.studentName }}</span>
+                        <small>{{ Math.floor(row.totalAttendedSeconds / 60) }}m {{ row.totalAttendedSeconds % 60 }}s</small>
+                      </div>
+                    } @empty {
+                      <p class="lmr-muted-note">No attendance intervals recorded yet.</p>
+                    }
+                  </div>
+                }
+
+                <div class="lmr-roster-header">
+                  <span>In class ({{ connectedCount() }})</span>
+                  <button
+                    type="button"
+                    class="lmr-sort-btn"
+                    (click)="sortMode.set(sortMode() === 'hands' ? 'az' : 'hands')"
+                  >
+                    Sort: {{ sortMode() === 'hands' ? 'Hands first' : 'A–Z' }}
+                  </button>
+                </div>
+
+                <div class="lmr-roster-list">
+                  @for (p of sortedRosterParticipants(); track p.identity) {
+                    <div class="lmr-roster-row">
+                      <div class="lmr-roster-user">
+                        <span class="lmr-roster-avatar" [style.background]="p.avatarColor">{{ p.initials }}</span>
+                        <span class="lmr-roster-name">{{ p.name }}</span>
+                        @if (p.handRaised) {
+                          <span class="lmr-hand-tag" title="Hand raised">✋</span>
+                        }
+                      </div>
+                      <div class="lmr-roster-actions">
+                        @if (!p.isTeacher && (p.handRaised || !p.micOn)) {
+                          <button type="button" class="lmr-invite-btn" (click)="inviteToSpeak(p)">Invite to speak</button>
+                        }
+                        <span class="lmr-mic-badge" [class.muted]="!p.micOn" [title]="p.micOn ? 'Mic on' : 'Mic muted'">
+                          <lucide-icon [img]="p.micOn ? icons.Mic : icons.MicOff" [size]="14" />
+                        </span>
+                        @if (!p.isTeacher && p.profileId) {
+                          <div class="lmr-menu-wrap">
+                            <button
+                              type="button"
+                              class="lmr-menu-trigger"
+                              aria-label="Moderate participant"
+                              (click)="toggleParticipantMenu($event, p.identity)"
+                            >
+                              <lucide-icon [img]="icons.MoreVertical" [size]="15" />
+                            </button>
+                            @if (openMenuIdentity() === p.identity) {
+                              <div class="lmr-menu-popover" role="menu">
+                                <button type="button" role="menuitem" [disabled]="moderationBusy()" (click)="onMuteStudent(p)">
+                                  Mute microphone
+                                </button>
+                                @if (!isStudentScreenGranted(p)) {
+                                  <button type="button" role="menuitem" [disabled]="moderationBusy()" (click)="onToggleStudentScreenShare(p, true)">
+                                    Allow screen share
+                                  </button>
+                                } @else {
+                                  <button type="button" role="menuitem" [disabled]="moderationBusy()" (click)="onToggleStudentScreenShare(p, false)">
+                                    Revoke screen share
+                                  </button>
+                                }
+                                <button type="button" role="menuitem" class="danger" [disabled]="moderationBusy()" (click)="onRemoveStudent(p)">
+                                  Remove from class
+                                </button>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                @if (offlineEnrolledStudents().length) {
+                  <div class="lmr-roster-header offline">
+                    <span>Enrolled · not connected ({{ offlineEnrolledStudents().length }})</span>
+                  </div>
+                  <div class="lmr-roster-list">
+                    @for (st of offlineEnrolledStudents(); track st.studentId) {
+                      <div class="lmr-roster-row is-offline">
+                        <div class="lmr-roster-user">
+                          <span class="lmr-roster-avatar muted">{{ st.displayName.slice(0, 2).toUpperCase() }}</span>
+                          <span class="lmr-roster-name">{{ st.displayName }}</span>
+                        </div>
+                        <small class="lmr-offline-tag">Not in room</small>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="lmr-sidebar-quick-tools">
+                <button type="button" class="lmr-tool-chip" (click)="teacherTab.set('tools')">
+                  <lucide-icon [img]="icons.BarChart3" [size]="15" />
+                  <span>Launch poll</span>
+                </button>
+                <button type="button" class="lmr-tool-chip" [class.active]="whiteboardOpen()" (click)="toggleWhiteboard()">
+                  <lucide-icon [img]="icons.Pencil" [size]="15" />
+                  <span>Whiteboard</span>
+                </button>
+              </div>
+            }
+
+            @case ('chat') {
+              <div class="lmr-chat-pane">
+                <p class="lmr-ephemeral-note">Live room chat · messages are not saved after the session ends.</p>
+                <div class="lmr-chat-list">
+                  @for (m of chatMessages(); track m.id) {
+                    <div class="lmr-chat-item">
+                      <span class="lmr-chat-avatar">{{ m.senderInitials }}</span>
+                      <div class="lmr-chat-content">
+                        <div class="lmr-chat-meta">
+                          <strong>{{ m.senderName }}</strong>
+                          @if (m.isQuestion) {
+                            <span class="lmr-q-tag">Question</span>
+                          }
+                          <small>{{ m.sentAtIso | date: 'shortTime' }}</small>
+                        </div>
+                        <p class="lmr-chat-bubble">{{ m.text }}</p>
+                      </div>
+                    </div>
+                  } @empty {
+                    <p class="lmr-muted-note">No messages yet. Student questions and room chat appear here.</p>
+                  }
+                </div>
+                <form class="lmr-chat-form" (ngSubmit)="sendChatMessage()">
+                  <input
+                    type="text"
+                    name="teacherChatDraft"
+                    [ngModel]="chatDraft()"
+                    (ngModelChange)="chatDraft.set($event)"
+                    maxlength="500"
+                    placeholder="Message the class"
+                    aria-label="Message the class"
+                  />
+                  <button type="submit" class="lmr-send-btn" aria-label="Send message">
+                    <lucide-icon [img]="icons.Send" [size]="16" />
+                  </button>
+                </form>
+              </div>
+            }
+
+            @case ('tools') {
+              <div class="lmr-sidebar-body lmr-tools-pane">
+                <section class="lmr-tool-card">
+                  <h4>Shared Whiteboard</h4>
+                  <p>Open an interactive board on the main stage for all students.</p>
+                  <div class="lmr-tool-row">
+                    <button type="button" class="lmr-btn primary" (click)="toggleWhiteboard()">
+                      {{ whiteboardOpen() ? 'Close Whiteboard' : 'Open Whiteboard' }}
+                    </button>
+                    @if (whiteboardOpen()) {
+                      <button type="button" class="lmr-btn" (click)="clearWhiteboard()">Clear</button>
+                    }
+                  </div>
+                </section>
+
+                <section class="lmr-tool-card">
+                  <h4>Live Poll</h4>
+                  <input
+                    type="text"
+                    [ngModel]="pollQuestionDraft()"
+                    (ngModelChange)="pollQuestionDraft.set($event)"
+                    placeholder="Ask a poll question"
+                    maxlength="180"
+                  />
+                  @for (opt of pollOptionsDraft(); track $index) {
+                    <input
+                      type="text"
+                      [ngModel]="opt"
+                      (ngModelChange)="updatePollOptionDraft($index, $event)"
+                      [placeholder]="'Option ' + ($index + 1)"
+                      maxlength="80"
+                    />
+                  }
+                  <div class="lmr-tool-row">
+                    @if (pollOptionsDraft().length < 4) {
+                      <button type="button" class="lmr-btn" (click)="addPollOptionDraft()">+ Option</button>
+                    }
+                    <button type="button" class="lmr-btn primary" (click)="launchPoll()">Launch Poll</button>
+                  </div>
+                </section>
+
+                <section class="lmr-tool-card">
+                  <h4>Live Captions</h4>
+                  <p>
+                    {{
+                      captionsSupported()
+                        ? 'Uses browser speech recognition when your microphone is active.'
+                        : 'Unavailable: this browser does not support Web Speech API captions.'
+                    }}
+                  </p>
+                </section>
+              </div>
+            }
+          }
+        } @else {
+          <!-- Student Sidebar -->
+          <div class="lmr-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="studentTab() === 'chat'"
+              [class.active]="studentTab() === 'chat'"
+              (click)="studentTab.set('chat')"
+            >
+              <lucide-icon [img]="icons.MessageSquare" [size]="15" />
+              <span>Chat</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="studentTab() === 'people'"
+              [class.active]="studentTab() === 'people'"
+              (click)="studentTab.set('people')"
+            >
+              <lucide-icon [img]="icons.Users" [size]="15" />
+              <span>People ({{ connectedCount() }})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="studentTab() === 'notes'"
+              [class.active]="studentTab() === 'notes'"
+              (click)="studentTab.set('notes')"
+            >
+              <lucide-icon [img]="icons.BookOpen" [size]="15" />
+              <span>Notes</span>
+            </button>
+          </div>
+
+          @switch (studentTab()) {
+            @case ('chat') {
+              <div class="lmr-chat-pane">
+                <p class="lmr-ephemeral-note">Live room chat · messages are not saved after the session ends.</p>
+                <div class="lmr-chat-list">
+                  @for (m of chatMessages(); track m.id) {
+                    <div class="lmr-chat-item">
+                      <span class="lmr-chat-avatar">{{ m.senderInitials }}</span>
+                      <div class="lmr-chat-content">
+                        <div class="lmr-chat-meta">
+                          <strong>{{ m.senderName }}</strong>
+                          <small>{{ m.sentAtIso | date: 'shortTime' }}</small>
+                        </div>
+                        <p class="lmr-chat-bubble">{{ m.text }}</p>
+                      </div>
+                    </div>
+                  } @empty {
+                    <p class="lmr-muted-note">Ask a question or reply in real time during this class.</p>
+                  }
+                </div>
+                <form class="lmr-chat-form" (ngSubmit)="sendChatMessage()">
+                  <input
+                    type="text"
+                    name="studentChatDraft"
+                    [ngModel]="chatDraft()"
+                    (ngModelChange)="chatDraft.set($event)"
+                    maxlength="500"
+                    placeholder="Ask a question"
+                    aria-label="Ask a question"
+                  />
+                  <button type="submit" class="lmr-send-btn" aria-label="Send question">
+                    <lucide-icon [img]="icons.Send" [size]="16" />
+                  </button>
+                </form>
+              </div>
+            }
+
+            @case ('people') {
+              <div class="lmr-sidebar-body">
+                <div class="lmr-roster-header">
+                  <span>In class ({{ connectedCount() }})</span>
+                  @if (raisedHandsCount() > 0) {
+                    <small>{{ raisedHandsCount() }} hand raised</small>
+                  }
+                </div>
+                <div class="lmr-roster-list">
+                  @for (p of sortedRosterParticipants(); track p.identity) {
+                    <div class="lmr-roster-row">
+                      <div class="lmr-roster-user">
+                        <span class="lmr-roster-avatar" [style.background]="p.avatarColor">{{ p.initials }}</span>
+                        <span class="lmr-roster-name">{{ p.name }}</span>
+                        @if (p.isTeacher) {
+                          <small class="lmr-host-tag">Teacher</small>
+                        }
+                        @if (p.handRaised) {
+                          <span class="lmr-hand-tag" title="Hand raised">✋</span>
+                        }
+                      </div>
+                      <span class="lmr-mic-badge" [class.muted]="!p.micOn">
+                        <lucide-icon [img]="p.micOn ? icons.Mic : icons.MicOff" [size]="14" />
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            @case ('notes') {
+              <div class="lmr-notes-pane">
+                <p class="lmr-ephemeral-note">Private notes · saved only in this browser for this session.</p>
+                <textarea
+                  class="lmr-notes-area"
+                  [ngModel]="privateNotes()"
+                  (ngModelChange)="onNotesChange($event)"
+                  placeholder="Write your personal study notes here…"
+                  aria-label="Private session notes"
+                ></textarea>
+                @if (notesSavedLabel()) {
+                  <small class="lmr-notes-saved">{{ notesSavedLabel() }}</small>
+                }
+              </div>
+            }
+          }
+        }
+      </aside>
+    }
+  </div>
+
+  <!-- Persistent Bottom Control Bar -->
+  <footer class="lmr-controls-bar">
+    <div class="lmr-controls-left">
+      @if (role() === 'teacher') {
+        <button type="button" class="lmr-leave-subtle" (click)="requestLeave()" title="Leave room without ending class">
+          <lucide-icon [img]="icons.LogOut" [size]="15" />
+          <span>Leave room</span>
+        </button>
+      }
+    </div>
+
+    <div class="lmr-controls-center">
+      @if (effectiveMicAllowed()) {
+        <button
+          type="button"
+          class="lmr-ctrl-btn"
+          [class.active]="localMicOn()"
+          [disabled]="mediaBusy()"
+          [attr.aria-pressed]="localMicOn()"
+          (click)="toggleMicrophone()"
+        >
+          <lucide-icon [img]="localMicOn() ? icons.Mic : icons.MicOff" [size]="18" />
+          <span>Mic</span>
+        </button>
+      }
+
+      @if (effectiveCameraAllowed()) {
+        <button
+          type="button"
+          class="lmr-ctrl-btn"
+          [class.active]="localCameraOn()"
+          [disabled]="mediaBusy()"
+          [attr.aria-pressed]="localCameraOn()"
+          (click)="toggleCamera()"
+        >
+          <lucide-icon [img]="localCameraOn() ? icons.Video : icons.VideoOff" [size]="18" />
+          <span>Camera</span>
+        </button>
+      }
+
+      @if (role() === 'teacher' || effectiveScreenAllowed()) {
+        <button
+          type="button"
+          class="lmr-ctrl-btn"
+          [class.active]="localScreenOn()"
+          [disabled]="mediaBusy()"
+          [attr.aria-pressed]="localScreenOn()"
+          (click)="toggleLocalScreenShare()"
+        >
+          <lucide-icon [img]="localScreenOn() ? icons.MonitorOff : icons.MonitorUp" [size]="18" />
+          <span>{{ localScreenOn() ? 'Stop share' : 'Share' }}</span>
+        </button>
+      }
+
+      @if (role() === 'student') {
+        <button
+          type="button"
+          class="lmr-ctrl-btn"
+          [class.active]="localHandRaised()"
+          [attr.aria-pressed]="localHandRaised()"
+          (click)="toggleRaiseHand()"
+        >
+          <lucide-icon [img]="icons.Hand" [size]="18" />
+          <span>{{ localHandRaised() ? 'Lower hand' : 'Raise hand' }}</span>
+        </button>
+      }
+
+      <div class="lmr-reaction-wrap">
+        @if (showReactionPicker()) {
+          <div class="lmr-reaction-popover" role="menu" aria-label="Choose a reaction">
+            @for (emoji of reactionChoices; track emoji) {
+              <button type="button" role="menuitem" (click)="sendReaction(emoji)">{{ emoji }}</button>
+            }
+          </div>
+        }
+        <button
+          type="button"
+          class="lmr-ctrl-btn"
+          [class.active]="showReactionPicker()"
+          [attr.aria-expanded]="showReactionPicker()"
+          (click)="toggleReactionPicker($event)"
+        >
+          <lucide-icon [img]="icons.Smile" [size]="18" />
+          <span>Reactions</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="lmr-ctrl-btn"
+        [class.active]="captionsEnabled()"
+        [attr.aria-pressed]="captionsEnabled()"
+        [title]="captionsSupported() ? 'Toggle live captions' : 'Live captions unavailable in this browser'"
+        (click)="toggleCaptions()"
+      >
+        <lucide-icon [img]="icons.Captions" [size]="18" />
+        <span>Captions</span>
+      </button>
+
+      <button
+        type="button"
+        class="lmr-ctrl-btn"
+        [class.active]="isFullscreen()"
+        [disabled]="!fullscreenSupported()"
+        [attr.aria-pressed]="isFullscreen()"
+        [title]="fullscreenSupported() ? 'Toggle full screen' : 'Full screen unsupported in this environment'"
+        (click)="toggleFullscreen()"
+      >
+        <lucide-icon [img]="isFullscreen() ? icons.Minimize2 : icons.Maximize2" [size]="18" />
+        <span>Full screen</span>
+      </button>
+    </div>
+
+    <div class="lmr-controls-right">
+      @if (role() === 'teacher') {
+        <button type="button" class="lmr-end-btn" (click)="openEndClassConfirm()">
+          <lucide-icon [img]="icons.PhoneOff" [size]="17" />
+          <span>End class</span>
+        </button>
+      } @else {
+        <button type="button" class="lmr-end-btn" (click)="requestLeave()">
+          <lucide-icon [img]="icons.PhoneOff" [size]="17" />
+          <span>Leave</span>
+        </button>
+      }
+    </div>
+  </footer>
+
+  <!-- Teacher End-Class Confirmation Modal -->
+  @if (showEndConfirm()) {
+    <div class="lmr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="end-class-title">
+      <div class="lmr-modal">
+        <h3 id="end-class-title">End live class for everyone?</h3>
+        <p>This will close the LiveKit room, disconnect all participants, and mark the session as completed.</p>
+        <div class="lmr-modal-actions">
+          <button type="button" class="lmr-btn" (click)="cancelEndClass()">Cancel</button>
+          <button type="button" class="lmr-end-btn" (click)="confirmEndClass()">End class now</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Remote Audio Tracks -->
+  @for (aud of remoteAudioTracks(); track aud.key) {
+    <audio [urLiveTrack]="aud.track"></audio>
+  }
+</div>

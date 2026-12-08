@@ -8,13 +8,15 @@
   <div>
     <span class="eyebrow">UR GURU</span>
     <h1>{{ 'Live Classroom' | tutorText }}</h1>
-    <p>{{ 'Provider connectivity is separate from the platform session status.' | tutorText }}</p>
   </div>
+  @if (live.demo()) {
   <span class="connection" [class.connected]="live.phase() === 'connected'" role="status">{{
     connectionLabel() | tutorText
   }}</span>
+  }
 </header>
 <ur-teacher-live-manage></ur-teacher-live-manage>
+@if (live.demo() || !live.account.identity()) {
 @if (!live.available && !live.demo()) {
   <p class="notice" role="status">
     {{
@@ -396,6 +398,7 @@
     }}</small>
   }
 </section>
+}
 <dialog
   #confirmation
   aria-labelledby="live-confirm-title"
