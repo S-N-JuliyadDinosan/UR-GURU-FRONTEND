@@ -202,9 +202,8 @@ describe('Student portal prototype parity', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Open Student Forum');
   });
 
-  it('opens each Study Library resource and keeps library styling for revision notes reached from it', async () => {
+  it('opens Study Library resources and omits the sample AI notes card', async () => {
     vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockImplementation(() => {});
-    const router = TestBed.inject(Router);
     const harness = await RouterTestingHarness.create('/student/materials');
     const headings = ['Lesson slides · PDF', 'Practice worksheet', 'Recorded lesson'];
 
@@ -216,12 +215,7 @@ describe('Student portal prototype parity', () => {
       harness.detectChanges();
     }
 
-    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.sl-ai-card a')!.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(router.url).toBe('/student/ai-assistant?screen=AI-02&from=study-library');
-    expect(harness.routeNativeElement!.classList.contains('study-library-notes')).toBe(true);
-    expect(harness.routeNativeElement!.querySelector('a[href="/student/materials"]')).not.toBeNull();
+    expect(harness.routeNativeElement!.textContent).not.toContain('Quadratic equations revision notes');
   });
 
   it('keeps dashboard sections full width, wraps long names and navigates all action links', async () => {
@@ -455,6 +449,29 @@ describe('Student portal prototype parity', () => {
     expect(payments.step()).toBe('PY-01');
     expect(payments.isLiveStudent()).toBe(false);
     expect(payments.refundTargetPaymentId()).toBeNull();
+  });
+
+  it('shows one shared Back link above student pages and returns to the dashboard', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: 'student', component: LayoutComponent, children: studentRoutes }]);
+    const harness = await RouterTestingHarness.create('/student/ai-assistant?screen=AI-01');
+    const host = harness.fixture.nativeElement as HTMLElement;
+    const selector = 'main > .student-page-navigation > a.student-page-back';
+
+    for (const path of ['ai-assistant?screen=AI-01', 'subjects', 'forum', 'resources', 'materials', 'assignments', 'progress', 'account-settings']) {
+      await harness.navigateByUrl(`/student/${path}`);
+      const links = host.querySelectorAll<HTMLAnchorElement>(selector);
+      expect(links).toHaveLength(1);
+      const [link] = links;
+      expect(link.textContent?.trim()).toBe('‹ Back');
+      expect(link.getAttribute('href')).toBe('/student/dashboard');
+    }
+
+    host.querySelector<HTMLAnchorElement>(selector)!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toBe('/student/dashboard');
+    expect(host.querySelector(selector)).toBeNull();
   });
 
   it('omits the language dropdown from the shared student header while preserving search, bell, profile menu, and notifications content', async () => {

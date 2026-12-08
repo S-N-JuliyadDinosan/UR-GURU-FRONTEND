@@ -11,7 +11,6 @@ import { UserMe } from '@ur/models/session';
   imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
   template: `
     <div class="profile-page">
-      <a class="back" routerLink="/student/dashboard">{{ 'back' | transloco }}</a>
       <h1>{{ 'myProfile' | transloco }}</h1>
       <p class="subtitle">{{ 'profileHint' | transloco }}</p>
 
@@ -84,7 +83,6 @@ import { UserMe } from '@ur/models/session';
   `,
   styles: [`
     .profile-page { width:100%; box-sizing:border-box; padding:24px clamp(16px, 4vw, 54px) 40px; }
-    .back { display:inline-block; padding:9px 0; font-weight:700; color:#164cce; }
     h1 { margin:10px 0 6px; font-size:clamp(1.8rem,4vw,2.5rem); }
     h2 { margin:22px 0 10px; font-size:1.15rem; }
     p { margin:6px 0; color:#526487; }

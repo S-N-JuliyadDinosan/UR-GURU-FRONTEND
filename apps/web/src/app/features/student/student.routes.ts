@@ -28,7 +28,8 @@ export const routes: Routes = [
 
   // DEV 4 Preserved Routes (Untouched)
   { path: 'live-class', title: 'UR GURU | Live class', loadComponent: () => import('./live-class/pages/live-class.component').then(m => m.LiveClassPageComponent) },
-  { path: 'materials', title: 'UR GURU | Materials', loadComponent: () => import('./materials/pages/materials.component').then(m => m.MaterialsPageComponent) },
+  { path: 'resources', title: 'UR GURU | A/L Learning Resources', loadComponent: () => import('./resources/pages/resources.component').then(m => m.ResourcesPageComponent) },
+  { path: 'materials', title: 'UR GURU | Class Study Materials', loadComponent: () => import('./materials/pages/materials.component').then(m => m.MaterialsPageComponent) },
   { path: 'xact', title: 'UR GURU | XACT Exams', loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent) },
   { path: 'xact-attempt', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },
   { path: 'xact-attempt/:attemptId', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },

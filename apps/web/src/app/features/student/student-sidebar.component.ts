@@ -24,8 +24,8 @@ export interface StudentSidebarChild {
   label: string;
   labelKey?: string;
   path: string;
-  queryParams: Record<string, string>;
-  screen: string;
+  queryParams?: Record<string, string>;
+  screen?: string;
 }
 
 export interface StudentSidebarItem {
@@ -79,9 +79,23 @@ export const STUDENT_SIDEBAR_GROUPS: StudentSidebarGroup[] = [
     items: [
       {
         label: 'Learning Resources',
-        path: '/student/materials',
-        matchPrefixes: ['/student/materials'],
+        labelKey: 'studentNav.learningResources',
+        path: '/student/resources',
+        matchPrefixes: ['/student/resources', '/student/materials'],
         icon: Library,
+        submenuId: 'submenu-learning-resources',
+        children: [
+          {
+            label: 'Sri Lankan A/L Resource Books',
+            labelKey: 'studentNav.alResourceBooks',
+            path: '/student/resources',
+          },
+          {
+            label: 'Class Study Materials',
+            labelKey: 'studentNav.classStudyMaterials',
+            path: '/student/materials',
+          },
+        ],
       },
       {
         label: 'Assessments',
@@ -255,11 +269,11 @@ export const STUDENT_SIDEBAR_GROUPS: StudentSidebarGroup[] = [
                     </button>
                     @if (isGroupExpanded(item)) {
                       <ul [id]="item.submenuId || 'submenu-' + item.path" class="nav-sublist">
-                        @for (child of item.children; track child.screen) {
+                        @for (child of item.children; track child.screen ?? child.path) {
                           <li>
                             <a
                               [routerLink]="child.path"
-                              [queryParams]="child.queryParams"
+                              [queryParams]="child.queryParams ?? null"
                               class="nav-subitem"
                               [class.active]="isChildActive(item, child)"
                               [attr.aria-current]="isChildActive(item, child) ? 'page' : null"
@@ -295,14 +309,6 @@ export const STUDENT_SIDEBAR_GROUPS: StudentSidebarGroup[] = [
           </div>
         }
       </nav>
-
-      <div class="student-info-card">
-        <p class="card-title">UR GURU Student</p>
-        <p class="card-subtitle">
-          G.C.E. A/L · Grades 12–13 ·<br />
-          Sri Lankan syllabus
-        </p>
-      </div>
     </aside>
   `,
   styles: [`
@@ -320,6 +326,7 @@ export const STUDENT_SIDEBAR_GROUPS: StudentSidebarGroup[] = [
       background: linear-gradient(180deg, #0D2254 0%, #081638 100%);
       color: #DCE4F8;
       overflow-y: auto;
+      overscroll-behavior-y: contain;
       scrollbar-width: none;
       -ms-overflow-style: none;
       flex-shrink: 0;
@@ -627,6 +634,9 @@ export class StudentSidebarComponent {
   }
 
   isChildActive(parent: StudentSidebarItem, child: StudentSidebarChild): boolean {
+    if (!child.screen) {
+      return this.isRouteMatch(child.path);
+    }
     if (!this.isRouteMatch(parent.path)) return false;
     const screen = this.currentScreen(parent.defaultScreen ?? 'AI-03');
     return child.screen === screen;
@@ -642,7 +652,7 @@ export class StudentSidebarComponent {
     const initial: Record<string, boolean> = {};
     for (const group of this.groups) {
       for (const item of group.items) {
-        if (item.children?.length && this.isRouteMatch(item.path)) {
+        if (item.children?.length && this.isActive(item)) {
           initial[item.path] = true;
         }
       }
@@ -653,7 +663,7 @@ export class StudentSidebarComponent {
   private syncExpandedGroupsWithRoute(): void {
     for (const group of this.groups) {
       for (const item of group.items) {
-        if (item.children?.length && this.isRouteMatch(item.path)) {
+        if (item.children?.length && this.isActive(item)) {
           this.expandedGroups.update((state) => (state[item.path] ? state : { ...state, [item.path]: true }));
         }
       }

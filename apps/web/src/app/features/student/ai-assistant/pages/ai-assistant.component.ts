@@ -1,4 +1,5 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { renderAssistantMarkdown } from '../markdown-renderer';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { ApiClient } from '@ur/api/http/api-client.service';
@@ -7,6 +8,17 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { SessionService } from '@ur/core/auth/session.service';
+import {
+  ArrowUpRight,
+  Dna,
+  FlaskConical,
+  LucideAngularModule,
+  LucideIconData,
+  Magnet,
+  Plus,
+  Send,
+  Sigma,
+} from 'lucide-angular';
 
 export type AiScreen = 'AI-01' | 'AI-02' | 'AI-03' | 'AI-04';
 export type TranscriptStatus = 'All Lessons' | 'Ready' | 'Processing' | 'Unavailable';
@@ -22,11 +34,18 @@ interface ChatTurn {
   demoTag?: boolean;
 }
 
+interface StarterSubjectCard {
+  subject: string;
+  prompt: string;
+  tone: 'bio' | 'chem' | 'math' | 'phys';
+  icon: LucideIconData;
+}
+
 @Component({
   selector: 'ur-student-ai-assistant',
   standalone: true,
   host: { '[class.study-library-notes]': "fromStudyLibrary() && screen() === 'AI-02'" },
-  imports: [FormsModule, RouterLink, TranslocoPipe],
+  imports: [FormsModule, RouterLink, TranslocoPipe, LucideAngularModule],
   template: `
     <div class="ai-page">
       <div class="top-row">
@@ -172,61 +191,105 @@ interface ChatTurn {
           <section class="hero-banner ask-hero">
             <div>
               <h1>Ask your learning assistant</h1>
-              <p>Get curriculum-focused A/L explanations and step-by-step concept guidance.</p>
+              <p>Work through A/L concepts in Tamil, Sinhala, or English.</p>
             </div>
           </section>
 
-          <section class="chat-log" role="log" aria-label="AI conversation" aria-live="polite" [attr.aria-busy]="sending()">
-            @for (turn of chatTurns(); track $index) {
-              <div class="chat-row" [class.student]="turn.role === 'student'">
-                @if (turn.role === 'assistant') {
-                  <span class="chat-avatar ai" aria-hidden="true">✦</span>
-                }
-                <div class="chat-bubble">
-                  @if (turn.role === 'assistant') {
-                    <strong class="bubble-author">UR GURU AI</strong>
-                  }
-                  <p>{{ turn.text }}</p>
-                </div>
-                @if (turn.role === 'student') {
-                  <span class="chat-avatar me" aria-hidden="true">{{ initials() }}</span>
+          @if (chatTurns().length === 0 && !sending()) {
+            <section class="starter-section" aria-label="Start with a subject">
+              <h2 class="section-heading">Start with a subject</h2>
+              <div class="starter-grid">
+                @for (card of starterCards; track card.subject) {
+                  <button type="button" class="starter-card" (click)="selectStarter(card.prompt)">
+                    <div class="starter-card-top">
+                      <span class="starter-icon" [class]="card.tone" aria-hidden="true">
+                        <lucide-icon [img]="card.icon" [size]="18" [strokeWidth]="2" />
+                      </span>
+                      <span class="starter-arrow" aria-hidden="true">
+                        <lucide-icon [img]="arrowUpRightIcon" [size]="16" [strokeWidth]="2" />
+                      </span>
+                    </div>
+                    <strong class="starter-subject">{{ card.subject }}</strong>
+                    <p class="starter-prompt">{{ card.prompt }}</p>
+                  </button>
                 }
               </div>
-            } @empty {
-              <p>Ask an A/L study question in Tamil, Sinhala or English to start your chat.</p>
-            }
-            @if (sending()) {
-              <p role="status">Thinking…</p>
-            }
-          </section>
-
-          <div class="info-banner" role="note">
-            <span aria-hidden="true">ℹ</span>
-            <span>AI explanations may be incorrect. Verify important exam steps with your teacher.</span>
-          </div>
-
-          <form class="composer-row" (ngSubmit)="sendQuestion()">
-            <input
-              type="text"
-              name="questionDraft"
-              aria-label="Ask a question about your class"
-              placeholder="Ask a question about your A/L class…"
-              [(ngModel)]="questionDraft"
-              maxlength="2000"
-              [disabled]="sending()"
-              (ngModelChange)="chatError.set('')"
-            />
-            <button type="submit" class="btn" [disabled]="sending() || !questionDraft.trim()">{{ sending() ? 'Thinking…' : 'Send →' }}</button>
-            <button type="button" class="btn secondary" [disabled]="sending()" (click)="newChat()">New chat</button>
-          </form>
-
-          @if (chatError()) {
-            <p class="error-text" role="alert">{{ chatError() }}</p>
+            </section>
+          } @else {
+            <section #chatLogContainer class="chat-log" role="log" aria-label="AI conversation" aria-live="polite" [attr.aria-busy]="sending()">
+              @if (chatTurns().length > 0) {
+                <div class="chat-log-header">
+                  <button type="button" class="btn secondary new-chat-btn" [disabled]="sending()" (click)="newChat()">
+                    <lucide-icon [img]="plusIcon" [size]="15" [strokeWidth]="2.2" aria-hidden="true" />
+                    <span>New chat</span>
+                  </button>
+                </div>
+              }
+              @for (turn of chatTurns(); track $index) {
+                <div class="chat-row" [class.student]="turn.role === 'student'">
+                  @if (turn.role === 'assistant') {
+                    <span class="chat-avatar ai" aria-hidden="true">✦</span>
+                  }
+                  <div class="chat-bubble">
+                    @if (turn.role === 'assistant') {
+                      <strong class="bubble-author">UR GURU AI</strong>
+                      <div class="md-body" [innerHTML]="formatAssistantReply(turn.text)"></div>
+                    } @else {
+                      <p class="student-text">{{ turn.text }}</p>
+                    }
+                  </div>
+                  @if (turn.role === 'student') {
+                    <span class="chat-avatar me" aria-hidden="true">{{ initials() }}</span>
+                  }
+                </div>
+              }
+              @if (sending()) {
+                <div class="chat-row thinking-row" role="status">
+                  <span class="chat-avatar ai" aria-hidden="true">✦</span>
+                  <div class="chat-bubble thinking-bubble">
+                    <strong class="bubble-author">UR GURU AI</strong>
+                    <p class="thinking-status">Thinking…</p>
+                  </div>
+                </div>
+              }
+            </section>
           }
 
-          <p class="usage-note">
-            General A/L study help · Class notes and transcripts are not connected. Chat clears when you leave this page. Avoid sharing personal details.
-          </p>
+          <div class="composer-shell">
+            <form class="composer-card" (ngSubmit)="sendQuestion()">
+              <div class="composer-row">
+                <textarea
+                  #askComposer
+                  rows="1"
+                  name="questionDraft"
+                  aria-label="Ask an A/L study question"
+                  placeholder="Ask an A/L study question..."
+                  [(ngModel)]="questionDraft"
+                  maxlength="2000"
+                  [disabled]="sending()"
+                  (ngModelChange)="chatError.set('')"
+                  (keydown)="onComposerKeydown($event)"
+                ></textarea>
+                <button type="submit" class="btn send-btn" [disabled]="sending() || !questionDraft.trim()">
+                  <span>{{ sending() ? 'Thinking…' : 'Send' }}</span>
+                  @if (!sending()) {
+                    <lucide-icon [img]="sendIcon" [size]="15" [strokeWidth]="2.2" aria-hidden="true" />
+                  }
+                </button>
+              </div>
+              <p class="composer-disclaimer">
+                AI can make mistakes. Check important exam steps with your teacher.
+              </p>
+            </form>
+
+            @if (chatError()) {
+              <p class="error-text" role="alert">{{ chatError() }}</p>
+            }
+
+            <p class="usage-note">
+              General A/L study help · Class notes and transcripts are not connected. Chat clears when you leave this page. Avoid sharing personal details.
+            </p>
+          </div>
         }
 
         @case ('AI-04') {
@@ -297,14 +360,18 @@ interface ChatTurn {
     </div>
   `,
   styles: [`
-    :host { display: block; }
+    :host {
+      display: block;
+      background: transparent;
+    }
     .ai-page {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 28px clamp(16px, 4vw, 36px) 48px;
+      padding: 24px clamp(16px, 4vw, 36px) 80px;
       display: grid;
       gap: 16px;
       color: #0e1d44;
+      background: transparent;
     }
     .top-row, .list-header {
       display: flex;
@@ -366,10 +433,10 @@ interface ChatTurn {
       position: relative;
       isolation: isolate;
       overflow: hidden;
-      min-height: 156px;
+      min-height: 122px;
       box-sizing: border-box;
-      border-radius: 24px;
-      padding: 22px clamp(18px, 3vw, 34px);
+      border-radius: 20px;
+      padding: 18px clamp(18px, 3vw, 30px);
       background: linear-gradient(115deg, #0a2877 0%, #113daf 60%, #1260da 100%);
 
       > div {
@@ -377,15 +444,15 @@ interface ChatTurn {
       }
 
       h1 {
-        font-size: clamp(1.55rem, 3vw, 2.25rem);
+        font-size: clamp(1.45rem, 2.8vw, 2.05rem);
       }
 
       &::before {
         content: '';
         position: absolute;
         z-index: -1;
-        inset: -23% -7% -26% auto;
-        width: min(53%, 440px);
+        inset: -20% -5% -24% auto;
+        width: min(46%, 380px);
         background: url('/assets/ai-assistant/robot-with-book.png') right center / contain no-repeat;
         opacity: .78;
         pointer-events: none;
@@ -393,8 +460,110 @@ interface ChatTurn {
     }
     @media (max-width: 640px) {
       .ask-hero {
+        min-height: 108px;
         > div { max-width: 88%; }
-        &::before { width: 72%; opacity: .28; }
+        &::before { width: 68%; opacity: .28; }
+      }
+    }
+    .new-chat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: auto;
+      min-height: 36px;
+      padding: 6px 14px;
+      font-size: 0.84rem;
+    }
+    .chat-log-header {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .starter-section {
+      display: grid;
+      gap: 12px;
+    }
+    .section-heading {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0e1d44;
+    }
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .starter-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid #dbe8fb;
+      background: #ffffff;
+      color: #0e1d44;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(15, 35, 84, 0.04);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .starter-card:hover {
+      border-color: #93c5fd;
+      box-shadow: 0 8px 20px rgba(21, 94, 239, 0.09);
+      transform: translateY(-1px);
+    }
+    .starter-card:focus-visible {
+      outline: 2px solid #155eef;
+      outline-offset: 2px;
+    }
+    .starter-card-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .starter-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .starter-icon.bio { background: #ecfdf3; color: #059669; }
+    .starter-icon.chem { background: #f3e8ff; color: #7c3aed; }
+    .starter-icon.math { background: #fef3c7; color: #d97706; }
+    .starter-icon.phys { background: #eff6ff; color: #1d4ed8; }
+    .starter-arrow {
+      color: #64748b;
+      flex-shrink: 0;
+    }
+    .starter-subject {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #0d2254;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .starter-prompt {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #475569;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 960px) {
+      .starter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 380px) {
+      .starter-grid {
+        grid-template-columns: 1fr;
       }
     }
     .hero-badge {
@@ -540,12 +709,15 @@ interface ChatTurn {
     }
     .chat-log {
       display: grid;
-      gap: 14px;
-      padding: clamp(12px, 2.4vw, 24px);
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding: clamp(14px, 2.2vw, 22px);
       border: 1px solid #cbdcf6;
       border-radius: 20px;
       background: #ffffff;
       box-shadow: 0 8px 20px rgba(27, 84, 162, .08);
+      max-height: min(62vh, 600px);
+      overflow-y: auto;
     }
     .chat-row {
       display: flex;
@@ -574,14 +746,16 @@ interface ChatTurn {
       color: #3730a3;
     }
     .chat-bubble {
-      max-width: min(80%, 660px);
+      max-width: min(84%, 740px);
       min-width: 0;
-      padding: 12px 14px;
-      border-radius: 14px;
+      padding: clamp(13px, 2vw, 20px);
+      border-radius: 16px;
       background: #f5f9ff;
       border: 1px solid #dbe8fb;
+      color: #0e1d44;
     }
     .chat-row.student .chat-bubble {
+      max-width: min(76%, 560px);
       background: #0d47ff;
       border-color: #0d47ff;
       color: #ffffff;
@@ -590,24 +764,90 @@ interface ChatTurn {
       display: block;
       font-size: 0.76rem;
       color: #1d4ed8;
-      margin-bottom: 4px;
+      margin-bottom: 10px;
+      letter-spacing: 0.02em;
     }
-    .chat-bubble p {
+    .student-text {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       margin: 0;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       line-height: 1.5;
-      overflow-wrap: anywhere;
+    }
+    .thinking-bubble {
+      background: #eff6ff;
+      border-style: dashed;
+    }
+    @media (max-width: 640px) {
+      .chat-bubble,
+      .chat-row.student .chat-bubble {
+        max-width: 100%;
+      }
+    }
+    .thinking-status {
+      margin: 0;
+      font-size: 0.88rem;
+      color: #475569;
+      font-weight: 600;
+    }
+    .composer-shell {
+      display: grid;
+      gap: 8px;
+    }
+    .composer-card {
+      background: #ffffff;
+      border: 1px solid #cbdcf6;
+      border-radius: 18px;
+      padding: 12px 14px 10px;
+      box-shadow: 0 6px 18px rgba(27, 84, 162, 0.06);
+      display: grid;
+      gap: 8px;
     }
     .composer-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 10px;
+      align-items: end;
+    }
+    .composer-row textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #dbe8fb;
+      border-radius: 12px;
+      font: inherit;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      resize: vertical;
+      min-height: 44px;
+      max-height: 160px;
+      background: #f8fbff;
+      color: #0e1d44;
+    }
+    .composer-row textarea:focus {
+      outline: 2px solid #155eef;
+      outline-offset: 1px;
+      background: #ffffff;
+    }
+    .send-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 18px;
+    }
+    .composer-disclaimer {
+      margin: 0;
+      font-size: 0.78rem;
+      color: #526487;
     }
     @media (max-width: 600px) {
-      .composer-row { grid-template-columns: 1fr 1fr; }
-      .composer-row input { grid-column: 1 / -1; }
+      .composer-row {
+        grid-template-columns: 1fr;
+      }
+      .send-btn {
+        width: 100%;
+      }
     }
     .composer-row input, textarea {
       width: 100%;
@@ -737,6 +977,39 @@ export class AiAssistantPageComponent implements OnInit {
     return flt === 'All Lessons' ? this.lessons : this.lessons.filter((l) => l.status === flt);
   });
 
+  readonly plusIcon = Plus;
+  readonly sendIcon = Send;
+  readonly arrowUpRightIcon = ArrowUpRight;
+  readonly askComposer = viewChild<ElementRef<HTMLTextAreaElement>>('askComposer');
+  readonly chatLogContainer = viewChild<ElementRef<HTMLElement>>('chatLogContainer');
+
+  readonly starterCards: readonly StarterSubjectCard[] = [
+    {
+      subject: 'Biology',
+      prompt: 'Explain how DNA replication works, step by step.',
+      tone: 'bio',
+      icon: Dna,
+    },
+    {
+      subject: 'Chemistry',
+      prompt: 'Explain electrophilic addition using ethene as the example.',
+      tone: 'chem',
+      icon: FlaskConical,
+    },
+    {
+      subject: 'Combined Mathematics',
+      prompt: 'Show me how to use integration by parts with a worked example.',
+      tone: 'math',
+      icon: Sigma,
+    },
+    {
+      subject: 'Physics',
+      prompt: 'Explain Lenz’s law using a magnet and a coil.',
+      tone: 'phys',
+      icon: Magnet,
+    },
+  ];
+
   readonly chatTurns = signal<ChatTurn[]>([]);
 
   questionDraft = '';
@@ -790,14 +1063,24 @@ export class AiAssistantPageComponent implements OnInit {
     }
     const messages = [...history, { role: 'student' as const, text: q }];
     const previousTurns = this.chatTurns();
+    const shouldScroll = this.isChatNearBottom();
     this.chatTurns.set([...previousTurns, { role: 'student', text: q }]);
     this.questionDraft = '';
     this.chatError.set('');
     this.sending.set(true);
+    if (shouldScroll) {
+      this.scrollChatToBottom();
+    }
     this.api.post<{ reply: string }>('/ai/chat', { messages })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.sending.set(false)))
       .subscribe({
-        next: ({ reply }) => this.chatTurns.update(turns => [...turns, { role: 'assistant', text: reply }]),
+        next: ({ reply }) => {
+          const nearBottomAfterReply = this.isChatNearBottom();
+          this.chatTurns.update(turns => [...turns, { role: 'assistant', text: reply }]);
+          if (nearBottomAfterReply) {
+            this.scrollChatToBottom();
+          }
+        },
         error: (err) => {
           this.chatTurns.set(previousTurns);
           this.questionDraft = q;
@@ -815,6 +1098,42 @@ export class AiAssistantPageComponent implements OnInit {
     void this.router.navigate(['/student/ai-assistant'], {
       queryParams: { screen: target },
       queryParamsHandling: 'merge',
+    });
+  }
+
+  selectStarter(prompt: string): void {
+    if (this.sending()) return;
+    this.questionDraft = prompt;
+    this.chatError.set('');
+    const el = this.askComposer()?.nativeElement;
+    if (el) {
+      el.focus();
+    }
+  }
+
+  onComposerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      this.sendQuestion();
+    }
+  }
+
+  formatAssistantReply(markdown: string): string {
+    return renderAssistantMarkdown(markdown);
+  }
+
+  private isChatNearBottom(): boolean {
+    const el = this.chatLogContainer()?.nativeElement;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 96;
+  }
+
+  private scrollChatToBottom(): void {
+    queueMicrotask(() => {
+      const el = this.chatLogContainer()?.nativeElement;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+      }
     });
   }
 

@@ -23,8 +23,7 @@
     padding-inline: 0;
   }
 
-  .sl-lesson-section,
-  .sl-ai-section {
+  .sl-lesson-section {
     width: 92%;
   }
 }
@@ -239,62 +238,6 @@
     width: 17px;
     height: 17px;
   }
-}
-
-.sl-ai-section {
-  margin-top: 22px;
-}
-
-.sl-ai-card {
-  padding: 14px;
-  border: 1px solid #d5e4ff;
-  border-radius: 18px;
-  background: #ffffff;
-  box-shadow: 0 8px 21px rgba(27, 84, 162, 0.1);
-}
-
-.sl-ai-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 13px;
-}
-
-.sl-ai-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 45px;
-  height: 45px;
-  border-radius: 13px;
-  background: #e1f2ff;
-  color: #0d64ee;
-}
-
-.sl-ai-copy {
-  display: grid;
-  gap: 3px;
-  flex: 1;
-  min-width: 0;
-
-  strong {
-    font-size: 15px;
-  }
-
-  small {
-    color: #607490;
-    font-size: 12px;
-  }
-}
-
-.sl-ai-badge {
-  align-self: flex-start;
-  padding: 4px 8px;
-  border-radius: 12px;
-  background: #eeeaff;
-  color: #5e48e3;
-  font-size: 11px;
-  font-weight: 800;
 }
 
 /* LM-02 & LM-03 */

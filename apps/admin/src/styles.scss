@@ -118,7 +118,8 @@ html, body {
   background: var(--adm-bg);
   color: var(--adm-text);
   font-family: 'Inter', 'Noto Sans Tamil', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
+  // Clip horizontal overflow without making body the sticky elements' scroll container.
+  overflow-x: clip;
 }
 
 :focus-visible {

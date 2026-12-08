@@ -54,10 +54,6 @@ const DEFAULT_EXPLORE_SUBJECTS: readonly ExploreSubject[] = [
     <div class="explore-shell">
       <section class="explore-hero">
         <div class="explore-intro">
-          <div class="hero-top-row">
-            <a class="back-link" routerLink="/student/dashboard">{{ 'back' | transloco }}</a>
-          </div>
-
           <h1 class="explore-title">{{ 'explore.title' | transloco }}</h1>
           <p class="explore-subtitle">{{ 'explore.subtitle' | transloco }}</p>
 
@@ -272,34 +268,6 @@ const DEFAULT_EXPLORE_SUBJECTS: readonly ExploreSubject[] = [
       display: grid;
       gap: 12px;
       min-width: 0;
-    }
-
-    .hero-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .back-link,
-    .setup-link {
-      font-size: 13px;
-      font-weight: 700;
-      color: #1d4ed8;
-      text-decoration: none;
-    }
-
-    .setup-link {
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid #bfdbfe;
-    }
-
-    .setup-link:hover,
-    .back-link:hover {
-      text-decoration: underline;
     }
 
     .explore-title {

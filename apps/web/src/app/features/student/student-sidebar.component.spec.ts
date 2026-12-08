@@ -63,6 +63,8 @@ describe('StudentSidebarComponent & AI Learning Assistant Navigation', () => {
             component: TestStudentShellComponent,
             children: [
               { path: 'dashboard', component: DummyDashboardComponent },
+              { path: 'resources', component: DummyDashboardComponent },
+              { path: 'materials', component: DummyDashboardComponent },
               { path: 'ai-assistant', component: AiAssistantPageComponent },
               { path: 'account-settings', component: AccountSettingsComponent },
               { path: 'support', component: DummySupportComponent },
@@ -89,7 +91,7 @@ describe('StudentSidebarComponent & AI Learning Assistant Navigation', () => {
     harness.detectChanges();
 
     const root = harness.routeNativeElement!;
-    const toggleBtn = root.querySelector<HTMLButtonElement>('button.nav-group-toggle')!;
+    const toggleBtn = root.querySelector<HTMLButtonElement>('button[aria-controls="ai-assistant-submenu"]')!;
     expect(toggleBtn).not.toBeNull();
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
     expect(toggleBtn.getAttribute('aria-controls')).toBe('ai-assistant-submenu');
@@ -125,7 +127,7 @@ describe('StudentSidebarComponent & AI Learning Assistant Navigation', () => {
     harness.detectChanges();
 
     const root = harness.routeNativeElement!;
-    const toggleBtn = root.querySelector<HTMLButtonElement>('button.nav-group-toggle')!;
+    const toggleBtn = root.querySelector<HTMLButtonElement>('button[aria-controls="ai-assistant-submenu"]')!;
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
     expect(toggleBtn.classList.contains('group-active')).toBe(true);
 
@@ -141,7 +143,7 @@ describe('StudentSidebarComponent & AI Learning Assistant Navigation', () => {
     expect(root.querySelector('ur-student-ai-assistant h1')?.textContent).toContain('Ask your learning assistant');
 
     // Type an in-progress chat message, collapse and re-expand sidebar group -> draft stays intact
-    const chatInput = root.querySelector<HTMLInputElement>('input[name="questionDraft"]')!;
+    const chatInput = root.querySelector<HTMLTextAreaElement>('[name="questionDraft"]')!;
     chatInput.value = 'Explain organic functional groups';
     chatInput.dispatchEvent(new Event('input'));
     harness.detectChanges();
@@ -149,7 +151,7 @@ describe('StudentSidebarComponent & AI Learning Assistant Navigation', () => {
     toggleBtn.click();
     harness.detectChanges();
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
-    expect(root.querySelector<HTMLInputElement>('input[name="questionDraft"]')?.value).toBe('Explain organic functional groups');
+    expect(root.querySelector<HTMLTextAreaElement>('[name="questionDraft"]')?.value).toBe('Explain organic functional groups');
 
     toggleBtn.click();
     harness.detectChanges();
@@ -201,12 +203,12 @@ describe('StudentSidebarComponent & AI Learning Assistant Navigation', () => {
 
     const root = harness.routeNativeElement!;
     // Clicking parent toggle does NOT close the mobile drawer
-    root.querySelector<HTMLButtonElement>('button.nav-group-toggle')!.click();
+    root.querySelector<HTMLButtonElement>('button[aria-controls="ai-assistant-submenu"]')!.click();
     harness.detectChanges();
     expect(shell.mobileClosedCount).toBe(0);
 
     // Re-open and click a child link -> closes mobile drawer
-    root.querySelector<HTMLButtonElement>('button.nav-group-toggle')!.click();
+    root.querySelector<HTMLButtonElement>('button[aria-controls="ai-assistant-submenu"]')!.click();
     harness.detectChanges();
     root.querySelector<HTMLAnchorElement>('#ai-assistant-submenu a.nav-subitem')!.click();
     await harness.fixture.whenStable();
@@ -216,7 +218,7 @@ describe('StudentSidebarComponent & AI Learning Assistant Navigation', () => {
     // Switch language to Tamil -> sidebar labels update
     transloco.setActiveLang('ta');
     harness.detectChanges();
-    expect(root.querySelector('button.nav-group-toggle')?.textContent).toContain('AI கற்றல் உதவியாளர்');
+    expect(root.querySelector('button[aria-controls="ai-assistant-submenu"]')?.textContent).toContain('AI கற்றல் உதவியாளர்');
     expect(root.querySelector('#ai-assistant-submenu')?.textContent).toContain('வகுப்பு உரைப்படிகள்');
   });
 
@@ -302,5 +304,23 @@ describe('StudentSidebarComponent & AI Learning Assistant Navigation', () => {
     harness.detectChanges();
     expect(settingsBtn.textContent).toContain('அமைப்புகள்');
     expect(root.querySelector('#settings-submenu')?.textContent).toContain('கணக்கு மூடல்');
+  });
+
+  it('expands Learning Resources collapsible group and highlights active child routes', async () => {
+    configureTestingModule();
+    const router = TestBed.inject(Router);
+    const harness = await RouterTestingHarness.create('/student/resources');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const root = harness.fixture.nativeElement as HTMLElement;
+    const resourcesSubmenu = root.querySelector('#submenu-learning-resources');
+    expect(resourcesSubmenu).not.toBeNull();
+    expect(resourcesSubmenu?.querySelector('a.active')?.textContent?.trim()).toBe('Sri Lankan A/L Resource Books');
+
+    await router.navigateByUrl('/student/materials');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(root.querySelector('#submenu-learning-resources a.active')?.textContent?.trim()).toBe('Class Study Materials');
   });
 });

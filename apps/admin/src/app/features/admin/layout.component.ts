@@ -85,7 +85,22 @@ import { AdminThemeService } from './shared/admin-theme.service';
   `,
   styles: [`
     .adm-shell { display: grid; grid-template-columns: 268px minmax(0, 1fr); min-height: 100vh; background: #f4f7fb; }
-    .adm-sidebar { background: #0b1a3d; color: #e2e8f0; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .adm-sidebar {
+      background: #0b1a3d;
+      color: #e2e8f0;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      align-self: start;
+      box-sizing: border-box;
+      height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
     .adm-brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
     .adm-brand img { border-radius: 10px; background: #fff; padding: 2px; object-fit: contain; }
     .adm-brand strong { display: block; font-size: 16px; font-weight: 800; color: #fff; letter-spacing: 0.04em; }
@@ -116,7 +131,7 @@ import { AdminThemeService } from './shared/admin-theme.service';
       .menu-btn { display: inline-flex; }
       .close-drawer { display: inline-flex; align-items: center; justify-content: center; }
       .adm-backdrop { display: block; position: fixed; inset: 0; background: rgba(11, 26, 61, 0.5); z-index: 40; }
-      .adm-sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 280px; z-index: 50; transform: translateX(-100%); transition: transform 0.2s ease; }
+      .adm-sidebar { position: fixed; left: 0; top: 0; width: min(280px, 100%); z-index: 50; transform: translateX(-100%); transition: transform 0.2s ease; }
       .adm-sidebar.open { transform: translateX(0); }
       .adm-topbar { padding: 12px 16px; }
       .adm-content { padding: 16px; }
