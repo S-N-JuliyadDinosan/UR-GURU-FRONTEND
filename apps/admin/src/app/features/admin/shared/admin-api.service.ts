@@ -452,8 +452,8 @@ export class AdminApiService {
     return this.http.post<StaffInterview>(`${this.base}/hr/teacher-applications/${teacherId}/interviews`, { scheduledAtUtc, meetLink });
   }
 
-  recordHrOutcome(teacherId: string, interviewId: string, result: 'Passed' | 'Failed' | 'MoreInformation', reason: string): Observable<StaffInterview> {
-    return this.http.post<StaffInterview>(`${this.base}/hr/teacher-applications/${teacherId}/interviews/${interviewId}/outcome`, { result, reason });
+  recordHrOutcome(teacherId: string, interviewId: string, outcome: 'Passed' | 'Failed' | 'MoreInformation', reason: string): Observable<StaffInterview> {
+    return this.http.post<StaffInterview>(`${this.base}/hr/teacher-applications/${teacherId}/interviews/${interviewId}/outcome`, { outcome, reason });
   }
 
   retryHrInterviewNotification(teacherId: string, interviewId: string): Observable<StaffInterview> {

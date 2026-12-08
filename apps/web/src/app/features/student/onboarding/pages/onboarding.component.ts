@@ -211,7 +211,7 @@ interface SubjectItem {
       background-repeat: no-repeat;
       background-attachment: fixed, fixed, scroll;
       background-position: center, right bottom, center;
-      background-size: cover, auto 100dvh, cover;
+      background-size: cover;
       padding: 28px clamp(20px, 5vw, 80px) 56px;
       box-sizing: border-box;
     }
@@ -226,8 +226,6 @@ interface SubjectItem {
       .onboarding-page {
         --onboarding-art-wash: #f5fafdb8;
         min-height: calc(100dvh - 64px);
-        background-position: center, right bottom calc(68px + env(safe-area-inset-bottom)), center;
-        background-size: cover, auto 65dvh, cover;
       }
     }
     .back-link {
@@ -479,23 +477,17 @@ export class OnboardingPageComponent implements OnInit {
     if (this.loadingSetup) return;
     this.loadingSetup = true;
     this.setupError = null;
-    let usedFallbackStreams = false;
 
     forkJoin({
       profile: this.authService.getMe().pipe(
         catchError(() => of(this.session.current()?.user ?? ({} as UserMe)))
       ),
-      streams: this.http.get<StreamItem[]>(`${this.baseUrl}/curriculum/streams`).pipe(
-        catchError(() => {
-          usedFallbackStreams = true;
-          return of([...FALLBACK_CURRICULUM_STREAMS]);
-        })
-      )
+      streams: this.http.get<StreamItem[]>(`${this.baseUrl}/curriculum/streams`)
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ profile, streams }) => {
         this.streams = streams;
         const savedStream = streams.find(stream => stream.id === profile.streamId);
-        const defaultStreamId = savedStream?.id ?? (usedFallbackStreams ? BIO_STREAM_ID : '');
+        const defaultStreamId = savedStream?.id ?? '';
         this.selectedSubjectIds = savedStream ? [...(profile.subjectIds ?? [])] : [];
         this.loadingSetup = false;
         this.setupForm.reset({
@@ -503,6 +495,11 @@ export class OnboardingPageComponent implements OnInit {
           medium: profile.medium ?? 'Tamil',
           streamId: defaultStreamId
         });
+      },
+      error: (err) => {
+        this.loadingSetup = false;
+        this.streams = [];
+        this.setupError = err?.error?.error || err?.error?.detail || 'Could not load curriculum streams. Please try again.';
       }
     });
   }
@@ -546,13 +543,6 @@ export class OnboardingPageComponent implements OnInit {
     const subjectIds = [...new Set(this.selectedSubjectIds)];
     const localProfile = { grade, medium, streamId, subjectIds };
 
-    if (streamId.startsWith('stream-')) {
-      this.session.updateUserProfile(localProfile);
-      this.isSaving = false;
-      void this.router.navigate(['/student/subjects']);
-      return;
-    }
-
     this.http.put<Pick<UserMe, 'grade' | 'medium' | 'streamId' | 'subjectIds'>>(`${this.baseUrl}/students/me/academic-profile`, localProfile).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: profile => {
         this.session.updateUserProfile(profile);
@@ -560,21 +550,17 @@ export class OnboardingPageComponent implements OnInit {
         void this.router.navigate(['/student/subjects']);
       },
       error: (err) => {
+        this.isSaving = false;
+        this.isError = true;
         if (err?.status === 409) {
-          this.isSaving = false;
-          this.isError = true;
           this.feedbackMessage = err?.error?.error || 'Active enrollments prevent changing your academic selections.';
           return;
         }
         if (err?.status === 400) {
-          this.isSaving = false;
-          this.isError = true;
           this.feedbackMessage = err?.error?.error || 'Please review your stream and subject selections.';
           return;
         }
-        this.session.updateUserProfile(localProfile);
-        this.isSaving = false;
-        void this.router.navigate(['/student/subjects']);
+        this.feedbackMessage = err?.error?.error || err?.error?.detail || 'Could not save your academic profile. Please try again.';
       }
     });
   }

@@ -19,10 +19,10 @@
 @switch (page()) {
   @case ('security') {
     <h1>{{ 'tutor.Account & Security' | transloco }}</h1>
-    <form class="card" (submit)="checkPassword($event, password, confirmation)">
+    <form class="card" (submit)="checkPassword($event, current, password, confirmation)">
       <p>
         {{
-          'Try the form with sample passwords. Password updates are currently unavailable.'
+          'Update your account password. Changes take effect immediately across active sessions.'
             | tutorText
         }}
       </p>

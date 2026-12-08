@@ -94,19 +94,27 @@ export class TeacherApplication {
   readonly summary = computed<ApplicationDraftInput>(() => {
     const reg = this.draft.registration(),
       profile = this.draft.profile(),
-      prefs = this.draft.preferences();
+      prefs = this.draft.preferences(),
+      saved = this.snapshot()?.savedApplication,
+      localSubjects = this.draft.subjects(),
+      localMedia = this.draft.teachingMedia();
     return {
       name: profile.name || [reg.firstName, reg.lastName].filter(Boolean).join(' '),
-      email: reg.email,
+      email: reg.email || this.auth.authenticatedTeacher()?.email || this.session.current()?.identity?.email || '',
       mobile: reg.mobile,
       address: profile.street,
-      district: profile.district,
+      district: profile.district || reg.districtCity || '',
       bio: profile.bio,
       qualification: prefs.qualification,
+      occupation: this.draft.onboardingDetails()['current-occupation'] || saved?.occupation || '',
+      stream: prefs.stream,
+      primaryMedium: this.draft.onboardingDetails()['primary-medium'] || saved?.medium || '',
       grades: [...prefs.grades],
-      subjects: [...this.draft.subjects()],
-      medium: [...this.draft.teachingMedia()],
-      experience: this.draft.onboardingDetails()['teaching-experience'] || '',
+      subjects: localSubjects.length ? [...localSubjects] : [...(saved?.subjectNames ?? [])],
+      medium: localMedia.length ? [...localMedia] : saved?.medium ? [saved.medium] : [],
+      experience: this.draft.onboardingDetails()['teaching-experience'] || (saved?.occupation ? String(saved.experienceYears) : ''),
+      additionalMonths: this.draft.onboardingDetails()['experience-months'] || String(saved?.experienceAdditionalMonths ?? 0),
+      savedSubjectIds: localSubjects.length ? undefined : saved?.subjectIds,
       evidence: (this.snapshot()?.evidence ?? []).map((item) => ({ ...item })),
     };
   });
@@ -206,7 +214,7 @@ export class TeacherApplication {
       if (!snapshot.declarationsSatisfied)
         messages.push('Complete the required declarations under the approved policy.');
     }
-    if (Object.keys(this.draft.documents()).length)
+    if (this.draft.identity.hasLocalOnlyFiles())
       messages.push(
         'Locally selected files are not upload receipts. Upload replacements before submission.',
       );
@@ -295,6 +303,11 @@ export class TeacherApplication {
             }
             this.receiptScope = scope;
             this.data.set(snapshot);
+            this.draft.identity.syncRemoteUploaded({
+              'NIC Front': snapshot.evidence.some((item) => item.category === 'NIC Front'),
+              'NIC Back': snapshot.evidence.some((item) => item.category === 'NIC Back'),
+              'Facial Photograph': snapshot.evidence.some((item) => item.category === 'Facial Photograph'),
+            });
             if (kind !== 'read')
               this.acknowledgement.set('Application receipt confirmed by the backend.');
           },
@@ -306,7 +319,11 @@ export class TeacherApplication {
             this.error.set(
               error instanceof HttpErrorResponse && [401, 403].includes(error.status)
                 ? 'Sign in again to retrieve your application status.'
-                : 'Application service could not be reached. Refresh status to check before retrying submission.',
+                : error instanceof HttpErrorResponse && (error.error?.detail || error.error?.error || error.error?.title)
+                  ? String(error.error.detail || error.error.error || error.error.title)
+                  : error instanceof Error && !(error instanceof HttpErrorResponse)
+                    ? error.message
+                    : 'Application service could not be reached. Refresh status to check before retrying submission.',
             );
           },
           complete: () => {

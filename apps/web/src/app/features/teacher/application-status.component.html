@@ -58,87 +58,156 @@
     }
   }
   @if (summaryMode()) {
-    @if (application.draftMatchesAccount()) {
-      <dl class="summary">
-        <dt>{{ 'Tutor' | tutorText }}</dt>
-        <dd>{{ application.summary().name || ('Not entered' | tutorText) }}</dd>
-        <dt>{{ 'Email Address' | tutorText }}</dt>
-        <dd>
-          {{ application.summary().email || ('Not entered' | tutorText) }} ·
-          {{
-            (application.verifiedEmail()
-              ? 'Backend email verification confirmed'
-              : 'Email verification required'
-            ) | tutorText
-          }}
-        </dd>
-        <dt>{{ 'Sri Lankan Mobile Number' | tutorText }}</dt>
-        <dd>{{ application.summary().mobile || ('Not entered' | tutorText) }}</dd>
-        <dt>{{ 'Address' | tutorText }}</dt>
-        <dd>{{ application.summary().address || ('Not entered' | tutorText) }}</dd>
-        <dt>{{ 'District' | tutorText }}</dt>
-        <dd>{{ application.summary().district || ('Not entered' | tutorText) }}</dd>
-        <dt>{{ 'Grades' | tutorText }}</dt>
-        <dd>{{ application.summary().grades.join(', ') || ('Not entered' | tutorText) }}</dd>
-        <dt>{{ 'Subjects' | tutorText }}</dt>
-        <dd>{{ application.summary().subjects.join(', ') || ('Not entered' | tutorText) }}</dd>
-        <dt>{{ 'Teaching Medium' | tutorText }}</dt>
-        <dd>{{ application.summary().medium.join(', ') || ('Not entered' | tutorText) }}</dd>
-        <dt>{{ 'Years of Teaching Experience' | tutorText }}</dt>
-        <dd>{{ application.summary().experience || ('Not entered' | tutorText) }}</dd>
-        <dt>{{ 'Qualification' | tutorText }}</dt>
-        <dd>{{ application.summary().qualification || ('Not entered' | tutorText) }}</dd>
-      </dl>
-    } @else {
-      <p role="alert">
-        {{ 'Sign in as the owner of this registration before submitting.' | tutorText }}
-      </p>
-    }
-    <h3>{{ 'Evidence completion' | tutorText }}</h3>
-    <ul class="evidence">
-      @for (category of categories; track category) {
-        <li>
-          <strong>{{ category | tutorText }}</strong><span>{{
-            (application.draft.documents()[category]
-              ? 'Selected locally; not uploaded'
-              : 'No local file selected'
-            ) | tutorText
-          }}</span>
-        </li>
+    <div class="review-summary-layout">
+      @if (application.draftMatchesAccount()) {
+        <div class="review-top-grid">
+          <section class="reg-card">
+            <div class="reg-card-head">
+              <span class="reg-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 20a8 8 0 0 1 16 0" />
+                </svg>
+              </span>
+              <h3>{{ 'Personal & contact' | tutorText }}</h3>
+              @if (application.canEditEvidence()) {
+                <a
+                  class="reg-head-link"
+                  routerLink="/teacher/portal"
+                  [queryParams]="{ step: 'qualifications' }"
+                  >{{ 'Edit Details →' | tutorText }}</a
+                >
+              }
+            </div>
+            <dl class="review-dl">
+              <div>
+                <dt>{{ 'Tutor' | tutorText }}</dt>
+                <dd>{{ application.summary().name || ('Not entered' | tutorText) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'Email Address' | tutorText }}</dt>
+                <dd>
+                  {{ application.summary().email || ('Not entered' | tutorText) }} ·
+                  {{
+                    (application.verifiedEmail()
+                      ? 'Backend email verification confirmed'
+                      : 'Email verification required'
+                    ) | tutorText
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'Sri Lankan Mobile Number' | tutorText }}</dt>
+                <dd>{{ application.summary().mobile || ('Not entered' | tutorText) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'District' | tutorText }}</dt>
+                <dd>{{ application.summary().district || ('Not entered' | tutorText) }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="reg-card">
+            <div class="reg-card-head">
+              <span class="reg-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 10 12 5 2 10l10 5 10-5Z" />
+                  <path d="M6 12v5c3 2 9 2 12 0v-5" />
+                </svg>
+              </span>
+              <h3>{{ 'Teaching application' | tutorText }}</h3>
+              @if (application.canEditEvidence()) {
+                <span class="reg-head-links">
+                  <a routerLink="/teacher/portal" [queryParams]="{ step: 'teaching-preferences' }">{{
+                    'Teaching Preferences →' | tutorText
+                  }}</a>
+                  <a routerLink="/teacher/portal" [queryParams]="{ step: 'qualifications' }">{{
+                    'Identity & experience →' | tutorText
+                  }}</a>
+                </span>
+              }
+            </div>
+            <dl class="review-dl">
+              <div>
+                <dt>{{ 'Grades' | tutorText }}</dt>
+                <dd>{{ application.summary().grades.join(', ') || ('Not entered' | tutorText) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'Subjects' | tutorText }}</dt>
+                <dd>{{ application.summary().subjects.join(', ') || ('Not entered' | tutorText) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'Teaching Medium' | tutorText }}</dt>
+                <dd>{{ application.summary().medium.join(', ') || ('Not entered' | tutorText) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'Years of Teaching Experience' | tutorText }}</dt>
+                <dd>{{ application.summary().experience || ('Not entered' | tutorText) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'Additional months of teaching experience' | tutorText }}</dt>
+                <dd>{{ application.summary().additionalMonths || '0' }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      } @else {
+        <p class="error" role="alert">
+          {{ 'Sign in as the owner of this registration before submitting.' | tutorText }}
+        </p>
       }
-    </ul>
-    <h3>{{ 'Application requirements' | tutorText }}</h3>
-    @for (field of application.missingFields(); track field) {
-      <p>
-        {{ 'Complete the required profile information.' | tutorText }}
-        {{ fieldLabels[field] | tutorText }}
-      </p>
-    }
-    <ul>
-      @for (message of application.missing(); track message) {
-        <li>{{ message | tutorText }}</li>
-      } @empty {
-        <li>
-          {{
-            'Confirmed requirements are satisfied. Submission still requires backend authorization.'
-              | tutorText
-          }}
-        </li>
+
+      <section class="reg-card">
+        <div class="reg-card-head">
+          <span class="reg-head-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+              <path d="M14 2v6h6M8 13h8M8 17h5" />
+            </svg>
+          </span>
+          <h3>{{ 'Evidence completion' | tutorText }}</h3>
+        </div>
+        <ul class="evidence review-evidence">
+          @for (category of categories; track category) {
+            <li>
+              <strong>{{ category | tutorText }}</strong>
+              <span class="evidence-pill">{{
+                (application.draft.identity.isUploaded(category)
+                  ? 'Backend upload confirmed'
+                  : application.draft.documents()[category]
+                    ? 'Selected locally; not uploaded'
+                    : 'Not uploaded'
+                ) | tutorText
+              }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (application.draftMatchesAccount()) {
+        <div class="review-requirements">
+          <h3>{{ 'Application requirements' | tutorText }}</h3>
+          @for (field of application.missingFields(); track field) {
+            <p>
+              {{ 'Complete the required profile information.' | tutorText }}
+              {{ fieldLabels[field] | tutorText }}
+            </p>
+          }
+          <ul>
+            @for (message of application.missing(); track message) {
+              <li>{{ message | tutorText }}</li>
+            } @empty {
+              <li>
+                {{
+                  'Confirmed requirements are satisfied. Submission still requires backend authorization.'
+                    | tutorText
+                }}
+              </li>
+            }
+          </ul>
+        </div>
       }
-    </ul>
-    @if (application.canEditEvidence()) {
-      <nav class="actions" [attr.aria-label]="'Edit application details' | tutorText">
-        <a routerLink="/teacher/portal" [queryParams]="{ step: 'personal-information' }">{{
-          'Edit Details' | tutorText
-        }}</a>
-        <a routerLink="/teacher/portal" [queryParams]="{ step: 'teaching-preferences' }">{{
-          'Teaching Preferences' | tutorText
-        }}</a>
-        <a routerLink="/teacher/portal" [queryParams]="{ step: 'qualifications' }">{{
-          'Qualifications' | tutorText
-        }}</a>
-      </nav>
-    }
+    </div>
   }
   @if (application.canCorrect()) {
     <section class="notice">
@@ -158,13 +227,23 @@
     </section>
   }
   <div class="actions">
+    @if (summaryMode()) {
+      <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'qualifications' }">
+        {{ '← Back' | tutorText }}
+      </a>
+    }
     @if (application.snapshot()?.state === 'approved') {
       <a routerLink="/teacher/dashboard">{{ 'Dashboard' | tutorText }}</a>
     }
     <a routerLink="/teacher/profile">{{ 'Edit profile' | tutorText }}</a>
     @if (summaryMode()) {
-      <button type="button" [disabled]="!application.canSubmit()" (click)="application.submit()">
-        {{ 'Submit Application' | tutorText }}
+      <button
+        class="access-primary"
+        type="button"
+        [disabled]="!application.canSubmit()"
+        (click)="application.submit()"
+      >
+        {{ 'Submit Application →' | tutorText }}
       </button>
     }
     @if (application.canCorrect()) {

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { filter } from 'rxjs';
+import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 import { ADMIN_NAV_GROUPS } from './navigation';
@@ -124,6 +125,7 @@ import { AdminThemeService } from './shared/admin-theme.service';
 })
 export class LayoutComponent {
   readonly session = inject(SessionService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
   protected readonly preference = inject(LanguagePreference);
@@ -164,7 +166,12 @@ export class LayoutComponent {
   }
 
   signOut(): void {
-    this.session.clear();
-    void this.router.navigate(['/login'], { replaceUrl: true });
+    this.auth.logout().subscribe({
+      next: () => void this.router.navigate(['/login'], { replaceUrl: true }),
+      error: () => {
+        this.session.clear();
+        void this.router.navigate(['/login'], { replaceUrl: true });
+      },
+    });
   }
 }

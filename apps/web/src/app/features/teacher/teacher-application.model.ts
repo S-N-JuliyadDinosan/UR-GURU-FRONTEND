@@ -18,6 +18,7 @@ export const profileFields = [
   'district',
   'bio',
   'qualification',
+  'occupation',
   'grades',
   'subjects',
   'medium',
@@ -49,6 +50,14 @@ export interface ApplicationSnapshot {
   canCorrect: boolean;
   canResubmit: boolean;
   publicationEligible: boolean;
+  savedApplication?: {
+    occupation: string;
+    experienceYears: number;
+    experienceAdditionalMonths: number;
+    medium: string;
+    subjectIds: string[];
+    subjectNames: string[];
+  };
 }
 export interface ApplicationDraftInput {
   name: string;
@@ -58,10 +67,15 @@ export interface ApplicationDraftInput {
   district: string;
   bio: string;
   qualification: string;
+  occupation: string;
+  stream: string;
+  primaryMedium: string;
   grades: string[];
   subjects: string[];
   medium: string[];
   experience: string;
+  additionalMonths?: string;
+  savedSubjectIds?: string[];
   evidence: EvidenceReceipt[];
 }
 /** Future approved adapter must use authenticated current-account APIs, map statuses and whitelist public feedback. */
@@ -138,6 +152,17 @@ export function applicationSnapshot(value: unknown, ownerId: string): Applicatio
   )
     return null;
   if (row['teacherMessage'] !== undefined && !text(row['teacherMessage'])) return null;
+  if (row['savedApplication'] !== undefined) {
+    const saved = row['savedApplication'];
+    if (!saved || typeof saved !== 'object') return null;
+    const details = saved as Record<string, unknown>;
+    if (!text(details['occupation']) || !text(details['medium']) ||
+        !Number.isInteger(details['experienceYears']) ||
+        !Number.isInteger(details['experienceAdditionalMonths']) ||
+        !Array.isArray(details['subjectIds']) || !details['subjectIds'].every(text) ||
+        !Array.isArray(details['subjectNames']) || !details['subjectNames'].every(text) ||
+        details['subjectIds'].length !== details['subjectNames'].length) return null;
+  }
   return {
     ownerId,
     state: row['state'] as ApplicationState,
@@ -153,6 +178,7 @@ export function applicationSnapshot(value: unknown, ownerId: string): Applicatio
     canCorrect: row['canCorrect'] as boolean,
     canResubmit: row['canResubmit'] as boolean,
     publicationEligible: row['publicationEligible'] as boolean,
+    ...(row['savedApplication'] ? { savedApplication: row['savedApplication'] as ApplicationSnapshot['savedApplication'] } : {}),
     ...(row['submittedAt'] ? { submittedAt: row['submittedAt'] as string } : {}),
     ...(row['teacherMessage'] ? { teacherMessage: row['teacherMessage'] as string } : {}),
   };

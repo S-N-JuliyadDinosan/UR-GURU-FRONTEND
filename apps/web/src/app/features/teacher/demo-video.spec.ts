@@ -343,7 +343,9 @@ it('acknowledges upload only after transfer and authoritative completion, withou
   prepare(demos);
   demos.upload();
   expect(port.transfer).toHaveBeenCalledTimes(1);
-  expect(port.completeUpload).toHaveBeenCalledWith('operation-a');
+  expect(port.completeUpload).toHaveBeenCalledWith('operation-a', expect.objectContaining({
+    subject: expect.any(String), medium: expect.any(String),
+  }));
   expect(demos.message()).toContain('not approval or publication');
   expect(demos.records()).toBeNull();
   expect(demos.preview()).toBe('');

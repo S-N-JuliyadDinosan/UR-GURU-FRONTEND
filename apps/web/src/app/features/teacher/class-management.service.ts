@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionLifecycle } from '@ur/core/auth/session-lifecycle';
-import { Subscription, take } from 'rxjs';
+import { Subscription, firstValueFrom, take } from 'rxjs';
 import { sameDayDuration, scheduleInstant } from './schedule-time';
 import { TeacherAccount } from './teacher-account.service';
 import { TutorDraftService } from './tutor-draft.service';
@@ -28,9 +29,12 @@ export class TeacherClasses {
   private readonly tutor = inject(TutorDraftService);
   private readonly state = inject(TutorSessionState);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(ApiClient, { optional: true });
   private readonly readPort = inject(TEACHER_CLASS_READ_PORT);
   readonly readAvailable = !!this.readPort;
-  readonly serverWritesAvailable = false;
+  get serverWritesAvailable(): boolean {
+    return !!this.api && !!this.account.identity() && !this.account.preview();
+  }
   readonly publicationAvailable = false;
   private readonly saved = this.state.field<ClassDraftBundle>(
     'class-management-v1',
@@ -414,6 +418,94 @@ export class TeacherClasses {
         });
     } catch {
       if (current()) fail();
+    }
+  }
+
+  async saveOfferingToServer(fields: ClassFields): Promise<string | null> {
+    if (!this.api || !this.account.identity() || this.account.preview()) return null;
+    this.error.set('');
+    if (!this.eligible(fields)) {
+      this.error.set('Complete valid class details using your registered teaching preferences.');
+      return null;
+    }
+    try {
+      const gradeNum = Number(String(fields.grade).replace(/\D/g, '')) || 12;
+      const streams = await firstValueFrom(
+        this.api.get<{ id: string; code: string }[]>('/curriculum/streams'),
+      );
+      const streamCode = fields.stream === 'Physical Science (Maths)' ? 'MATHS' : 'BIO';
+      const stream = streams.find(({ code }) => code === streamCode);
+      if (!stream) {
+        this.error.set('The selected teaching stream is unavailable.');
+        return null;
+      }
+      const query = new URLSearchParams({ streamId: stream.id, grade: String(gradeNum), medium: fields.medium });
+      const subjects = await firstValueFrom(this.api.get<{ id: string; name: string }[]>(`/curriculum/subjects?${query}`));
+      const subject = subjects.find(({ name }) => name.toLowerCase() === fields.subject.toLowerCase());
+      if (!subject) {
+        this.error.set('The selected subject is unavailable for this grade and medium.');
+        return null;
+      }
+      const created = await firstValueFrom(
+        this.api.post<{ id: string }>('/teacher/classes', {
+          title: fields.title.trim(),
+          description: fields.description.trim(),
+          grade: gradeNum,
+          medium: fields.medium,
+          subjectIds: [subject.id],
+        }),
+      );
+      this.refresh();
+      return created.id;
+    } catch (err: unknown) {
+      const msg = (err as { error?: { detail?: string; error?: string } })?.error?.detail ||
+        (err as { error?: { error?: string } })?.error?.error ||
+        'Could not save class offering to server.';
+      this.error.set(msg);
+      return null;
+    }
+  }
+
+  async saveBatchToServer(classId: string, fields: BatchFields): Promise<string | null> {
+    if (!this.api || !this.account.identity() || this.account.preview()) return null;
+    this.error.set('');
+    try {
+      const start = new Date(`${fields.date}T00:00:00`);
+      const end = new Date(start.getTime() + 90 * 24 * 60 * 60 * 1000);
+      const endsOn = end.toISOString().slice(0, 10);
+      const dayOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][start.getDay()];
+      const [hh, mm] = (fields.time || '09:00').split(':').map(Number);
+      const startMin = (hh || 9) * 60 + (mm || 0);
+      const endMin = Math.min(23 * 60 + 59, startMin + Math.max(30, Number(fields.duration) || 60));
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const startTime = `${pad(Math.floor(startMin / 60))}:${pad(startMin % 60)}:00`;
+      const endTime = `${pad(Math.floor(endMin / 60))}:${pad(endMin % 60)}:00`;
+      const created = await firstValueFrom(
+        this.api.post<{ id: string }>(`/teacher/classes/${encodeURIComponent(classId)}/batches`, {
+          batchName: fields.name.trim(),
+          capacity: Number(fields.capacity),
+          startsOn: fields.date,
+          endsOn,
+          schedules: [
+            {
+              dayOfWeek,
+              startTime,
+              endTime,
+              timeZoneId: fields.timezone || 'Asia/Colombo',
+              effectiveFrom: fields.date,
+              effectiveTo: endsOn,
+            },
+          ],
+        }),
+      );
+      this.refresh();
+      return created.id;
+    } catch (err: unknown) {
+      const msg = (err as { error?: { detail?: string; error?: string } })?.error?.detail ||
+        (err as { error?: { error?: string } })?.error?.error ||
+        'Could not save batch to server.';
+      this.error.set(msg);
+      return null;
     }
   }
 }

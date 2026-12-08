@@ -334,23 +334,23 @@ ur-teacher-layout .content .profile-card .avatar {
   border-bottom: 1px solid #70a6ff38;
   color: #edf6ff;
   min-height: 76px;
-  padding-inline: clamp(20px, 4vw, 64px);
+  padding-inline: max(clamp(20px, 4vw, 64px), calc((100% - 1440px) / 2 + clamp(20px, 4vw, 64px)));
   backdrop-filter: blur(18px);
 }
 .teacher-auth-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
   align-items: start;
-  gap: clamp(24px, 4vw, 64px);
+  gap: clamp(24px, 4vw, 56px);
   max-width: 1440px;
   margin-inline: auto;
-  padding: 42px clamp(20px, 4vw, 64px) 56px;
+  padding: 32px clamp(20px, 4vw, 64px) 56px;
 }
 .teacher-auth-visual {
   position: sticky;
-  top: 34px;
+  top: 24px;
   min-width: 0;
-  min-height: 660px;
+  min-height: 540px;
   border-radius: 28px;
   overflow: hidden;
   background: #081a48;
@@ -436,7 +436,7 @@ ur-teacher-layout .content .profile-card .avatar {
   .portal-content {
   width: 100%;
   max-width: 660px;
-  padding: 12px 0 0;
+  padding: 0;
   margin: 0 auto;
 }
 :is(ur-tutor-portal, ur-teacher-password-recovery)
@@ -787,6 +787,36 @@ ur-tutor-portal
   .access-screen
   .teacher-auth-layout
   .portal-panel[aria-labelledby='portal-heading']
+  form
+  > p {
+  margin: 12px 0 0;
+  text-align: end;
+  font-size: 13px;
+}
+ur-tutor-portal
+  .access-screen
+  .teacher-auth-layout
+  .portal-panel[aria-labelledby='portal-heading']
+  form
+  > p
+  a {
+  color: var(--sign-in-blue, #0d47ff);
+  font-weight: 600;
+  text-decoration: none;
+}
+ur-tutor-portal
+  .access-screen
+  .teacher-auth-layout
+  .portal-panel[aria-labelledby='portal-heading']
+  form
+  > p
+  a:hover {
+  text-decoration: underline;
+}
+ur-tutor-portal
+  .access-screen
+  .teacher-auth-layout
+  .portal-panel[aria-labelledby='portal-heading']
   .form-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -832,7 +862,7 @@ ur-tutor-portal
   order: 2;
   display: block;
   width: 100%;
-  height: clamp(250px, 28vw, 390px);
+  height: clamp(230px, 24vw, 310px);
   object-position: 72% 25%;
 }
 .teacher-auth-visual:not(.auth-illustration)::after {
@@ -884,6 +914,313 @@ ur-tutor-portal
   position: static;
   order: 3;
   margin: 0 24px 24px;
+}
+
+ur-tutor-portal .access-screen.registration-screen {
+  .teacher-auth-layout {
+    grid-template-columns: minmax(238px, 0.29fr) minmax(0, 1fr);
+    max-width: 1490px;
+    gap: clamp(20px, 3vw, 40px);
+    align-items: start;
+    padding: clamp(18px, 3vh, 32px) clamp(22px, 4vw, 56px);
+  }
+
+  .portal-content {
+    max-width: none;
+  }
+
+  .teacher-auth-visual.auth-illustration {
+    position: relative;
+    top: auto;
+    min-height: 0;
+    border-radius: 20px;
+
+    > img {
+      width: 100%;
+      height: 218px;
+      margin: 0;
+    }
+  }
+
+  .teacher-auth-copy {
+    padding: 24px 24px 0;
+
+    .visual-brand {
+      font-size: 21px;
+    }
+
+    p {
+      margin: 20px 0 8px;
+      font-size: 14px;
+    }
+  }
+
+  .registration-steps {
+    gap: 8px;
+    margin-bottom: 16px;
+
+    li {
+      width: 34px;
+      height: 34px;
+    }
+  }
+
+  .registration-form {
+    padding: clamp(20px, 2.4vw, 34px);
+    border-radius: 20px;
+    background: #fff;
+
+    .portal-status {
+      margin-bottom: 16px;
+    }
+
+    .portal-field {
+      min-width: 0;
+      align-content: start;
+      gap: 5px;
+    }
+
+    .portal-field :is(input, select) {
+      min-height: 46px;
+      border-radius: 8px;
+    }
+  }
+
+  .registration-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 26px);
+  }
+
+  .registration-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 0 0 9px;
+      border-bottom: 1px solid #dce5f2;
+      color: #132b54;
+      font-size: 16px;
+      font-weight: 700;
+    }
+  }
+
+  .registration-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .registration-wide {
+    grid-column: 1 / -1;
+  }
+
+  .registration-actions {
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #dce5f2;
+
+    .terms-field {
+      margin: 0;
+    }
+  }
+
+  @media (max-width: 1120px) {
+    .teacher-auth-layout {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 960px;
+      gap: 16px;
+    }
+
+    .teacher-auth-visual.auth-illustration {
+      > img,
+      .teacher-auth-copy p {
+        display: none;
+      }
+    }
+
+    .teacher-auth-visual.auth-illustration .teacher-auth-copy {
+      padding: 14px 18px;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    .registration-sections {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .teacher-auth-layout {
+      padding-inline: 14px;
+    }
+
+    .registration-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .registration-actions .access-primary {
+      width: 100%;
+    }
+  }
+}
+
+ur-tutor-portal .access-screen.sign-in-screen {
+  --sign-in-blue: #2451c5;
+  display: grid;
+  background: #fff;
+  color: #152441;
+
+  .teacher-auth-layout {
+    max-width: none;
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .teacher-auth-visual {
+    position: relative;
+    top: auto;
+    border-radius: 0;
+    background: #0e224a;
+    box-shadow: none;
+  }
+
+  .teacher-auth-visual > img {
+    flex: 1 0 265px;
+    height: 265px;
+    object-position: 72% 26%;
+  }
+
+  .teacher-auth-copy {
+    padding: clamp(28px, 4vw, 44px);
+    background: none;
+  }
+
+  .visual-brand {
+    font-size: 21px;
+    letter-spacing: 0;
+  }
+
+  .teacher-auth-copy h2 {
+    max-width: none;
+    margin: 34px 0 0;
+    font-size: clamp(29px, 3.3vw, 43px);
+    letter-spacing: -0.04em;
+    line-height: 1.15;
+
+    span {
+      color: #a9c9ff;
+    }
+  }
+
+  .portal-content {
+    display: grid;
+    align-items: center;
+  }
+
+  .portal-panel {
+    padding: clamp(28px, 5vw, 60px);
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  h1 {
+    margin-bottom: 8px;
+    font-size: clamp(27px, 3.2vw, 36px);
+    font-weight: 750;
+    letter-spacing: -0.035em;
+  }
+
+  .portal-status {
+    margin-bottom: 26px;
+    color: #52627a;
+  }
+
+  .portal-field input {
+    min-height: 50px;
+    border-color: #c7d3e4;
+    border-radius: 9px;
+    background: #fff;
+    font-size: 16px;
+
+    &::placeholder {
+      color: #65748a;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: #b42318;
+    }
+  }
+
+  .password-recovery-link a {
+    text-underline-offset: 3px;
+  }
+
+  :is(.access-primary, .cancel-link) {
+    min-height: 48px;
+    border-radius: 9px;
+    box-shadow: none;
+  }
+
+  .access-primary {
+    border: 1px solid transparent;
+    background: var(--sign-in-blue);
+    color: #fff;
+
+    &:hover:enabled {
+      background: #1b409f;
+    }
+
+    &:disabled {
+      background: #e7edf6;
+      color: #4f607a;
+      opacity: 1;
+    }
+  }
+
+  .cancel-link {
+    border-color: #c7d3e4;
+    color: #2f4569;
+
+    &:hover {
+      background: #f2f6fc;
+    }
+  }
+
+  :is(input, button, a):focus-visible {
+    outline: 2px solid var(--sign-in-blue);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 760px) {
+    .teacher-auth-layout {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+
+    .teacher-auth-visual > img,
+    .teacher-auth-copy h2 {
+      display: none;
+    }
+
+    .teacher-auth-copy,
+    .portal-panel {
+      padding: 24px;
+    }
+  }
 }
 
 /* The empty-subject notice is a full-width row, never a third grid column. */
@@ -1092,4 +1429,653 @@ ur-teacher-layout .sidebar .nav a[href$='/notifications']::before {
 }
 ur-teacher-layout .sidebar .nav a[href$='/settings']::before {
   mask-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%208a4%204%200%201%201%200%208%204%204%200%200%201%200-8%20M9%202h6l1%204%204%201%202%205-3%203v5l-5%202-3-3H6l-4-5%203-3V6Z%22%2F%3E%3C%2Fsvg%3E');
+}
+
+/* Tutor registration: quieter canvas and a more focused application form. */
+ur-tutor-portal .access-screen.registration-screen {
+  background:
+    radial-gradient(circle at 0 0, #dceaff 0, transparent 36%),
+    radial-gradient(circle at 100% 100%, #e7efff 0, transparent 38%),
+    #f3f6fb;
+
+  .teacher-auth-layout {
+    box-sizing: border-box;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    max-width: 1450px;
+    min-height: 100dvh;
+    gap: clamp(20px, 2.8vw, 40px);
+    align-items: stretch;
+    padding-block: clamp(16px, 2.2vh, 28px);
+  }
+
+  .teacher-auth-visual.auth-illustration {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    height: 100%;
+    border: 1px solid #31579b;
+    border-radius: 24px;
+    background:
+      radial-gradient(circle at 50% 62%, #177ee289, transparent 48%),
+      linear-gradient(155deg, #071a46, #123f83);
+    box-shadow: 0 22px 46px #16366b22;
+
+    > img {
+      width: min(92%, 340px);
+      height: clamp(200px, 34vh, 380px);
+      margin: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 20px 20px #020e3140);
+    }
+  }
+
+  .teacher-auth-copy {
+    padding: clamp(22px, 3vh, 34px) 24px 0;
+
+    .visual-brand {
+      font-size: 21px;
+    }
+
+    h2 {
+      margin-top: clamp(14px, 2vh, 24px);
+      font-size: clamp(24px, 2.4vw, 34px);
+    }
+
+    p {
+      margin-top: 12px;
+      color: #dceaff;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+  }
+
+  .teacher-auth-visual.auth-illustration .teacher-visual-caption {
+    display: none;
+  }
+
+  .portal-content {
+    display: flex;
+    flex-direction: column;
+    max-width: 1060px;
+    height: 100%;
+  }
+
+  .portal-content > section[aria-labelledby='registration-heading'] {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    padding: clamp(20px, 2.6vh, 34px) clamp(24px, 3vw, 40px);
+    border: 1px solid #dfe7f3;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 22px 55px #173b7614, 0 2px 9px #173b760a;
+  }
+
+  .teacher-auth-layout .portal-content #registration-heading {
+    margin: 0;
+    color: #102a52;
+    font-size: clamp(26px, 2.4vw, 36px);
+    font-weight: 760;
+    letter-spacing: -0.045em;
+  }
+
+  .teacher-auth-layout .registration-steps {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+    margin: 8px 0 14px;
+
+    &::before {
+      position: absolute;
+      top: 15px;
+      right: calc(100% / 12);
+      left: calc(100% / 12);
+      height: 2px;
+      background: #cddaf0;
+      content: '';
+    }
+
+    li {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: auto;
+      height: auto;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      text-align: center;
+    }
+
+    .step-num {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border: 1px solid #c8d7ed;
+      border-radius: 50%;
+      background: #fff;
+      color: #526b90;
+      box-shadow: 0 1px 3px #1c3c7014;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .step-label {
+      padding: 2px 10px;
+      border-radius: 999px;
+      color: #49607e;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    li[aria-current='step'] .step-num {
+      border-color: #1666e4;
+      background: #1666e4;
+      color: #fff;
+      box-shadow: 0 0 0 4px #dbeafe;
+    }
+
+    li[aria-current='step'] .step-label {
+      background: #eaf3ff;
+      color: #0b419e;
+      font-weight: 700;
+    }
+  }
+
+  .registration-step-pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+  }
+
+  .reg-card {
+    margin: 0;
+    padding: 0;
+    border: 1px solid #dce6f4;
+    border-radius: 14px;
+    background: #fff;
+    overflow: visible;
+    min-width: 0;
+  }
+
+  .reg-card-head {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 14px;
+    border-bottom: 1px solid #dce6f4;
+    border-radius: 13px 13px 0 0;
+    background: #eef4fd;
+    color: #102a52;
+    font-size: 15px;
+    font-weight: 720;
+
+    h2,
+    h3,
+    label {
+      margin: 0;
+      color: #102a52;
+      font-size: 15px;
+      font-weight: 720;
+    }
+  }
+
+  .reg-head-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: #1666e4;
+    color: #fff;
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  .reg-head-link,
+  .reg-head-links {
+    margin-inline-start: auto;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 650;
+
+    a {
+      color: #1666e4;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .reg-card-body {
+    padding: 14px 16px;
+
+    > p {
+      margin: 0 0 10px;
+      color: #49607e;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+  }
+
+  .reg-muted-note {
+    margin: 0;
+    color: #5a7190;
+    font-size: 13px;
+    font-style: italic;
+  }
+
+  .registration-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+
+    .portal-status {
+      margin-bottom: clamp(10px, 1.5vh, 18px);
+      color: #526681;
+      font-size: 14px;
+    }
+
+    .registration-sections {
+      display: block;
+      width: 100%;
+      flex: 1 1 auto;
+      padding-block: 4px 0;
+    }
+
+    .registration-sections-step1 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 16px;
+    }
+
+    .registration-fields {
+      padding: 10px 14px;
+      gap: clamp(8px, 1.1vh, 14px) 16px;
+    }
+
+    .portal-field {
+      gap: 5px;
+    }
+
+    .portal-field label {
+      color: #233d63;
+      font-size: 13px;
+      font-weight: 680;
+    }
+
+    .portal-field :is(input, select, textarea) {
+      min-height: clamp(40px, 4.4vh, 46px);
+      padding: 8px 12px;
+      border: 1px solid #cbd8ea;
+      border-radius: 10px;
+      background: #f8fbff;
+      color: #102a52;
+      font-size: 14px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .portal-field :is(input, select, textarea):focus-visible {
+      border-color: #236bd6;
+      outline: 3px solid #d7e8ff;
+      outline-offset: 0;
+      box-shadow: none;
+    }
+
+    .portal-field :is(input, select, textarea)::placeholder {
+      color: #8495ad;
+      opacity: 1;
+    }
+
+    .contact-card-body {
+      padding: 20px;
+      text-align: center;
+
+      .contact-email-box {
+        max-width: 520px;
+        margin: 0 auto 16px;
+        padding: 14px 18px;
+        border: 1px solid #c7d9f3;
+        border-radius: 12px;
+        background: #f4f8ff;
+        text-align: start;
+
+        span {
+          display: block;
+          color: #49607e;
+          font-size: 12px;
+          font-weight: 650;
+          margin-bottom: 4px;
+        }
+
+        strong {
+          color: #0e2447;
+          font-size: 18px;
+          font-weight: 760;
+          overflow-wrap: anywhere;
+        }
+      }
+
+      .contact-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 16px;
+      }
+    }
+
+    .otp-card-body {
+      padding: 20px;
+
+      .otp-control {
+        width: min(100%, 400px);
+        margin: 8px auto 4px;
+      }
+
+      .otp-slots {
+        gap: 10px;
+      }
+
+      .otp-digit-box {
+        min-height: 54px;
+        border: 1px solid #cbd8ea;
+        border-radius: 10px;
+        background: #f4f8ff;
+        color: #102a52;
+        font-size: 22px;
+        font-weight: 750;
+      }
+
+      .otp-meta-actions {
+        justify-content: center;
+        gap: 14px;
+        margin: 16px 0 4px;
+      }
+
+      .otp-meta-sep {
+        color: #9bb0cb;
+      }
+    }
+
+    .teaching-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .teaching-bio-card {
+      grid-column: 1 / -1;
+    }
+
+    .choice-inline-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+    }
+
+    .qual-sections {
+      display: grid;
+      gap: 14px;
+    }
+
+    .qual-identity-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding: 14px 16px;
+    }
+
+    .registration-actions {
+      margin-top: auto;
+      padding-top: clamp(14px, 2vh, 20px);
+      border-top: 1px solid #e1e9f4;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+
+      .terms-field {
+        align-items: center;
+        color: #344e72;
+        line-height: 1.45;
+      }
+
+      .terms-field input {
+        width: 17px;
+        height: 17px;
+        accent-color: #1666e4;
+      }
+
+      .access-primary {
+        min-width: 160px;
+        min-height: 44px;
+        padding: 10px 18px;
+        background: #1666e4;
+        box-shadow: 0 7px 16px #1666e42b;
+      }
+    }
+  }
+
+  .review-summary-layout {
+    display: grid;
+    gap: 14px;
+  }
+
+  .review-top-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .review-dl {
+    margin: 0;
+    padding: 8px 16px;
+    display: grid;
+    gap: 0;
+
+    > div {
+      display: grid;
+      grid-template-columns: minmax(120px, 1fr) minmax(0, 1.3fr);
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #edf2f9;
+      font-size: 13px;
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+
+    dt {
+      color: #344e72;
+      font-weight: 700;
+    }
+
+    dd {
+      margin: 0;
+      color: #102a52;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+  }
+
+  .review-evidence {
+    list-style: none;
+    margin: 0;
+    padding: 8px 16px;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid #edf2f9;
+      font-size: 13px;
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+
+    .evidence-pill {
+      padding: 3px 10px;
+      border: 1px solid #d5e2f2;
+      border-radius: 999px;
+      background: #f4f8ff;
+      color: #344e72;
+      font-size: 12px;
+      font-weight: 600;
+    }
+  }
+
+  .review-requirements {
+    padding: 12px 16px;
+    border: 1px solid #e1e9f4;
+    border-radius: 12px;
+    background: #f8fbff;
+    font-size: 13px;
+
+    h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: #102a52;
+    }
+
+    p,
+    ul {
+      margin: 4px 0 0;
+      color: #49607e;
+    }
+  }
+
+  ur-application-status .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #e1e9f4;
+
+    .access-primary {
+      margin-inline-start: auto;
+    }
+  }
+
+  @media (max-width: 1120px) {
+    .teacher-auth-layout {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 900px;
+      min-height: auto;
+      gap: 24px;
+    }
+
+    .portal-content,
+    .portal-content > section[aria-labelledby='registration-heading'],
+    .registration-form {
+      height: auto;
+    }
+
+    .teacher-auth-visual.auth-illustration {
+      display: block;
+      min-height: 0;
+      height: auto;
+      > img,
+      .teacher-auth-copy p {
+        display: none;
+      }
+    }
+
+    .teacher-auth-copy {
+      padding: 16px 22px;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    .registration-sections,
+    .teaching-grid,
+    .qual-identity-grid,
+    .review-top-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .registration-form .registration-sections-step1 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .teacher-auth-layout .registration-steps {
+      gap: 4px;
+
+      .step-label {
+        font-size: 10px;
+        padding: 2px 5px;
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    .teacher-auth-layout {
+      padding: 16px 14px 36px;
+    }
+
+    .portal-content > section[aria-labelledby='registration-heading'] {
+      padding: 24px 18px;
+      border-radius: 18px;
+    }
+
+    .teacher-auth-layout .portal-content #registration-heading {
+      font-size: 30px;
+    }
+
+    .registration-form {
+      padding: 0;
+
+      .registration-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 17px;
+      }
+
+      .registration-actions .access-primary {
+        width: 100%;
+      }
+    }
+  }
 }

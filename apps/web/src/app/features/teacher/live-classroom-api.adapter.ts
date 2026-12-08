@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, defaultIfEmpty, filter, from, map, mergeMap, of, switchMap, take } from 'rxjs';
 import { SessionService } from '@ur/core/auth/session.service';
 import { LiveContext, LiveGrant, TeacherLivePort } from './live-classroom.model';
 import { LiveSessionDto, LiveSessionsApiService, mapJoinDtoToGrant } from './live-sessions-api.service';
@@ -21,25 +21,39 @@ export class TeacherLiveApiAdapter implements TeacherLivePort {
       switchMap((classesRes) => {
         const classes = classesRes.items ?? [];
         if (!classes.length) return of(null);
-        const firstClass = classes[0];
-        return this.liveApi.listClassBatches(firstClass.id).pipe(
-          switchMap((batches) => {
-            const firstBatch = batches?.[0];
-            if (!firstBatch) return of(null);
-            return this.liveApi.listBatchSessions(firstBatch.id).pipe(
-              map((sessionsRes) => {
-                const match = (sessionsRes.items ?? []).find((s) => s.id === reference);
-                if (!match) return null;
-                this.cache.set(reference, {
-                  session: match,
-                  classId: firstClass.id,
-                  classTitle: firstClass.title,
-                  batchTitle: firstBatch.batchName,
-                });
-                return this.toContext(match, ownerId, firstClass.id, firstClass.title, firstBatch.batchName);
-              }),
-            );
-          }),
+        return from(classes).pipe(
+          mergeMap(
+            (cls) =>
+              this.liveApi.listClassBatches(cls.id).pipe(
+                catchError(() => of([])),
+                switchMap((batches) =>
+                  from(batches ?? []).pipe(
+                    mergeMap(
+                      (batch) =>
+                        this.liveApi.listBatchSessions(batch.id).pipe(
+                          catchError(() => of({ items: [] as LiveSessionDto[] })),
+                          map((sessionsRes) => {
+                            const match = (sessionsRes.items ?? []).find((s) => s.id === reference);
+                            if (!match) return null;
+                            this.cache.set(reference, {
+                              session: match,
+                              classId: cls.id,
+                              classTitle: cls.title,
+                              batchTitle: batch.batchName,
+                            });
+                            return this.toContext(match, ownerId, cls.id, cls.title, batch.batchName);
+                          }),
+                        ),
+                      3,
+                    ),
+                  ),
+                ),
+              ),
+            3,
+          ),
+          filter((ctx): ctx is LiveContext => ctx !== null),
+          take(1),
+          defaultIfEmpty(null),
         );
       }),
       catchError(() => of(null)),
@@ -57,8 +71,17 @@ export class TeacherLiveApiAdapter implements TeacherLivePort {
     );
   }
 
-  endSession(reference: string, _version: string): Observable<LiveSessionDto> {
-    return this.liveApi.endSession(reference);
+  endSession(reference: string, version: string) {
+    const ownerId = this.currentOwnerId();
+    return this.liveApi.endSession(reference).pipe(
+      map((res) => ({
+        ownerId,
+        sessionReference: reference,
+        baseVersion: version,
+        version: res.updatedAtUtc ?? version,
+        ended: true as const,
+      })),
+    );
   }
 
   private currentOwnerId(): string {

@@ -194,8 +194,16 @@ export type NotificationsPanelCloseReason = 'button' | 'escape' | 'outside' | 'n
       flex-direction: column;
       width: 100%;
       max-height: min(520px, calc(100dvh - 88px));
-      background: #ffffff;
-      border: 1px solid #d6e4f8;
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(150deg, #f8fbffb3, #edf6ffc7),
+        url('/illustrations/bell.svg'),
+        url('/assets/ur-guru-top-wave.svg'),
+        url('/assets/ur-guru-soft-wave.svg');
+      background-position: center, right 16px top 56px, right top, bottom center;
+      background-size: cover, 52px, 100% 150px, 100% 96px;
+      background-repeat: no-repeat;
+      border: 1px solid #c9ddf7;
       border-radius: 16px;
       box-shadow: 0 18px 44px rgba(9, 30, 80, 0.15), 0 4px 12px rgba(9, 30, 80, 0.06);
       color: #0e1d44;
@@ -211,8 +219,8 @@ export type NotificationsPanelCloseReason = 'button' | 'escape' | 'outside' | 'n
       justify-content: space-between;
       gap: 8px;
       padding: 12px 14px 10px;
-      border-bottom: 1px solid #e7effb;
-      background: #ffffff;
+      border-bottom: 1px solid #d0e2f8;
+      background: linear-gradient(105deg, #eef5ff 10%, #d5e5fc);
     }
 
     .panel-title-group {
@@ -302,8 +310,7 @@ export type NotificationsPanelCloseReason = 'button' | 'escape' | 'outside' | 'n
       flex-wrap: wrap;
       gap: 6px;
       padding: 9px 14px;
-      border-bottom: 1px solid #eef3fc;
-      background: #fbfdff;
+      border-bottom: 1px solid #dce9fb;
     }
 
     .filter-chip {
@@ -427,7 +434,7 @@ export type NotificationsPanelCloseReason = 'button' | 'escape' | 'outside' | 'n
     .prefs-section {
       margin-top: 4px;
       padding-top: 8px;
-      border-top: 1px solid #eef3fc;
+      border-top: 1px solid #dce9fb;
     }
 
     .prefs-toggle {

@@ -1,10 +1,11 @@
 import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { EMPTY, Observable, catchError, defer, filter, finalize, tap, throwError } from 'rxjs';
+import { EMPTY, Observable, catchError, defer, filter, finalize, firstValueFrom, tap, throwError } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionLifecycle } from '@ur/core/auth/session-lifecycle';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
+import { TeacherSessionPort } from '@ur/core/auth/teacher-session-port';
 import { PortalRole, Session } from '@ur/models/session';
 
 export interface LoginRequest {
@@ -29,14 +30,20 @@ export interface LoginResponse {
 }
 
 export interface TeacherRegisterRequest {
-  firstName: string;
-  lastName: string;
   email: string;
-  phone: string;
   password: string;
+  fullName: string;
+  nicNumber: string;
+  headline?: string;
+  dateOfBirth: string;
+  contactNumber: string;
+  districtCity: string;
 }
 
 export interface TeacherRegisterResponse {
+  nicCheckStatus?: string;
+  warning?: string | null;
+  emailConfirmed?: boolean;
   success?: boolean;
   message?: string;
   userId?: string;
@@ -75,6 +82,7 @@ export interface ForgotPasswordRequest {
   email: string;
 }
 export interface ResetPasswordRequest {
+  email?: string;
   token: string;
   newPassword: string;
 }
@@ -131,7 +139,7 @@ export class TeacherAuthService {
         return EMPTY;
       }
       const resetting = endpoint === '/auth/reset-password';
-      if ('email' in body && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
+      if ('email' in body && body.email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
         this.recoveryError.set('Enter a valid email address.');
         return EMPTY;
       }
@@ -217,6 +225,7 @@ export class TeacherAuthService {
   private email = '';
   private resendAvailableAt = 0;
   private expiresAt = 0;
+  private pendingCredentials: LoginRequest | null = null;
   private readonly verifiedFor = signal('');
   readonly retryAfterSeconds = signal(0);
   constructor() {
@@ -249,6 +258,7 @@ export class TeacherAuthService {
   login(credentials: LoginRequest): Observable<LoginResponse> {
     return defer(() => {
       if (this.isAuthenticating()) return EMPTY;
+      const verifiedBeforeLogin = this.isVerifiedFor(credentials.email);
       this.session.clear?.();
       const epoch = ++this.loginEpoch;
       const previousSession = this.session.current?.() ?? null;
@@ -307,6 +317,11 @@ export class TeacherAuthService {
             id: resolvedId,
             email: resolvedEmail,
           });
+          if (verifiedBeforeLogin) {
+            this.setVerificationEmail(resolvedEmail);
+            this.verifiedFor.set(resolvedEmail);
+            this.isEmailVerified.set(true);
+          }
         }),
         catchError((error: unknown) => {
           if (epoch !== this.loginEpoch || (this.session.current?.() ?? null) !== previousSession)
@@ -326,6 +341,7 @@ export class TeacherAuthService {
   registerTeacher(data: TeacherRegisterRequest): Observable<TeacherRegisterResponse> {
     this.resetVerificationState();
     this.setVerificationEmail(data.email);
+    this.pendingCredentials = { email: data.email.trim(), password: data.password };
     this.isRegistering.set(true);
     this.registerError.set(null);
     const generation = this.generation;
@@ -333,11 +349,16 @@ export class TeacherAuthService {
     return this.apiClient.post<TeacherRegisterResponse>('/auth/register/teacher', data).pipe(
       takeUntilDestroyed(this.destroyRef),
       filter(() => generation === this.generation),
-      tap(() => {
+      tap((response) => {
         this.isRegistering.set(false);
+        if (response?.emailConfirmed === true) {
+          this.verifiedFor.set(this.email);
+          this.isEmailVerified.set(true);
+        }
       }),
       catchError((error: unknown) => {
         if (generation !== this.generation) return EMPTY;
+        this.pendingCredentials = null;
         this.isRegistering.set(false);
         const mapped = this.mapError(error, 'registration');
         this.registerError.set(mapped);
@@ -346,7 +367,15 @@ export class TeacherAuthService {
     );
   }
 
-  verifyContact(req: VerifyContactRequest): Observable<VerifyContactResponse> {
+  getPendingRegistrationCredentials(): LoginRequest | null {
+    return this.pendingCredentials ? { ...this.pendingCredentials } : null;
+  }
+
+  clearPendingRegistrationCredentials(): void {
+    this.pendingCredentials = null;
+  }
+
+  verifyContact(req: VerifyContactRequest): Observable<VerifyContactResponse | null> {
     return defer(() => {
       this.setVerificationEmail(req.email);
       if (this.isVerifyingOtp() || this.isResendingOtp()) return EMPTY;
@@ -363,11 +392,13 @@ export class TeacherAuthService {
       this.isEmailVerified.set(false);
       this.verifiedFor.set('');
       this.otpError.set(null);
-      return this.apiClient.post<VerifyContactResponse>('/auth/verify-contact', req).pipe(
+      this.resendMessage.set(null);
+      return this.apiClient.post<VerifyContactResponse | null>('/auth/verify-contact', req).pipe(
         filter(() => generation === this.generation),
         tap((response) => {
+          const confirmed = response === null || response === undefined || response?.verified === true;
           if (
-            response?.verified !== true ||
+            !confirmed ||
             (response?.success !== undefined && response.success !== true) ||
             (response?.user && response.user.email?.trim().toLowerCase() !== this.email)
           ) {
@@ -387,7 +418,7 @@ export class TeacherAuthService {
       );
     });
   }
-  resendVerification(req: ResendVerificationRequest): Observable<ResendVerificationResponse> {
+  resendVerification(req: ResendVerificationRequest): Observable<ResendVerificationResponse | null> {
     return defer(() => {
       this.setVerificationEmail(req.email);
       if (
@@ -400,19 +431,19 @@ export class TeacherAuthService {
       this.resetVerificationState();
       const generation = this.generation;
       this.isResendingOtp.set(true);
-      return this.apiClient.post<ResendVerificationResponse>('/auth/resend-verification', req).pipe(
+      return this.apiClient.post<ResendVerificationResponse | null>('/auth/resend-verification', req).pipe(
         filter(() => generation === this.generation),
         tap((response) => {
-          if (response?.success !== true)
+          if (response !== null && response !== undefined && response?.success !== true)
             throw new Error('Verification request was not confirmed. Please try again.');
           this.retryAfterSeconds.set(
-            this.validDelay(response.cooldownSeconds ?? response.retryAfter),
+            this.validDelay(response?.cooldownSeconds ?? response?.retryAfter),
           );
           this.resendAvailableAt = Date.now() + this.retryAfterSeconds() * 1000;
-          this.expiresAt = this.validDelay(response.expiresIn)
-            ? Date.now() + this.validDelay(response.expiresIn) * 1000
+          this.expiresAt = this.validDelay(response?.expiresIn)
+            ? Date.now() + this.validDelay(response?.expiresIn) * 1000
             : 0;
-          this.resendMessage.set('Verification code resent successfully.');
+          this.resendMessage.set('If this email is registered and still needs verification, a new code will be sent.');
         }),
         catchError((error) => {
           if (generation !== this.generation) return EMPTY;
@@ -451,6 +482,12 @@ export class TeacherAuthService {
     this.otpError.set(null);
     this.resendMessage.set(null);
     this.retryAfterSeconds.set(0);
+  }
+
+  markEmailVerified(email: string): void {
+    this.setVerificationEmail(email);
+    this.verifiedFor.set(this.email);
+    this.isEmailVerified.set(true);
   }
 
   mapError(error: unknown, context: 'login' | 'registration' | 'verification' | 'resend'): string {
@@ -502,6 +539,9 @@ export class TeacherAuthService {
       if (error.status >= 500 || error.status === 404) {
         return 'Authentication backend service is currently unavailable. Please try again later.';
       }
+      if (context === 'registration' && error.status === 400 && typeof error.error?.error === 'string') {
+        return error.error.error;
+      }
       if (error.error?.message && typeof error.error.message === 'string') {
         return error.error.message;
       }
@@ -512,6 +552,11 @@ export class TeacherAuthService {
   }
 
   private decodeJwtClaims(token: string): { id?: string; email?: string; role?: string } {
+    return decodeTeacherJwtClaims(token);
+  }
+}
+
+function decodeTeacherJwtClaims(token: string): { id?: string; email?: string; role?: string } {
     try {
       const part = token.split('.')[1];
       if (!part) return {};
@@ -536,5 +581,80 @@ export class TeacherAuthService {
     } catch {
       return {};
     }
+}
+
+@Injectable({ providedIn: 'root' })
+export class TeacherSessionHttpPort implements TeacherSessionPort {
+  private readonly apiClient = inject(ApiClient);
+
+  async restore(): Promise<Session | null> {
+    try {
+      const response = await firstValueFrom(this.apiClient.post<LoginResponse>('/auth/refresh', {}));
+      const session = this.toTeacherSession(response);
+      if (session) return session;
+
+      // The refresh response can carry a teacher JWT with a subject but no email claim.
+      const claims = decodeTeacherJwtClaims(response?.accessToken ?? '');
+      if (!claims.id || claims.role?.toLowerCase() !== 'teacher') return null;
+      const account = await firstValueFrom(this.apiClient.get<{ userId: string; email: string }>(
+        '/users/me', { headers: { Authorization: `Bearer ${response.accessToken}` } },
+      ));
+      if (account.userId !== claims.id || typeof account.email !== 'string') return null;
+      return this.toTeacherSession(response, account.email);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) return null;
+      throw error;
+    }
+  }
+
+  async refresh(current: Session): Promise<Session> {
+    const response = await firstValueFrom(
+      this.apiClient.post<LoginResponse>('/auth/refresh', {
+        refreshToken: current.refreshToken ?? '',
+      }),
+    );
+    const session = this.toTeacherSession(response, current.identity?.email);
+    if (!session) throw new Error('Invalid refresh response');
+    return session;
+  }
+
+  async revoke(current: Session): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.apiClient.post('/auth/logout', { refreshToken: current.refreshToken ?? '' }),
+      );
+    } catch {
+      /* Logout revocation is best-effort when token is already expired. */
+    }
+  }
+
+  private toTeacherSession(
+    response: LoginResponse | null | undefined,
+    expectedEmail?: string,
+  ): Session | null {
+    if (!response || typeof response.accessToken !== 'string' || !response.accessToken.trim()) {
+      return null;
+    }
+    const jwtClaims = decodeTeacherJwtClaims(response.accessToken);
+    const resolvedRole = (response.user?.role ?? jwtClaims.role ?? '').toLowerCase();
+    if (resolvedRole !== 'teacher') return null;
+    const resolvedId = response.user?.id ?? jwtClaims.id ?? '';
+    const resolvedEmail = (
+      response.user?.email ??
+      jwtClaims.email ??
+      expectedEmail ??
+      ''
+    )
+      .trim()
+      .toLowerCase();
+    if (!resolvedId.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedEmail)) {
+      return null;
+    }
+    return {
+      role: 'teacher',
+      accessToken: response.accessToken,
+      refreshToken: response.refreshToken,
+      identity: { id: resolvedId, email: resolvedEmail },
+    };
   }
 }

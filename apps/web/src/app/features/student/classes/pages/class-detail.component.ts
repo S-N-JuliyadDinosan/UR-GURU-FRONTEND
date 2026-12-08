@@ -155,16 +155,16 @@ type ClassDetailState =
                 <p>{{ 'classes.noUpcomingSessionScheduled' | transloco }}</p>
               }
               <div class="join-btn-container">
-                <button
-                  type="button"
+                <a
                   class="btn"
-                  [disabled]="true"
-                  [attr.aria-disabled]="true"
+                  [class.disabled]="cls.accessStatus !== 'active'"
+                  [attr.aria-disabled]="cls.accessStatus !== 'active'"
+                  routerLink="/student/live-class"
                   [title]="'classes.joinLiveClass' | transloco"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
                   {{ 'classes.joinLiveClass' | transloco }}
-                </button>
+                </a>
                 <p class="join-status-note">{{ cls.joinStatusText }}</p>
               </div>
             </section>
@@ -355,7 +355,8 @@ export class ClassDetailPageComponent implements OnInit {
 
     this.state.set({ status: 'loading' });
     try {
-      const data = await this.classesService.getClassDetail(classId, scenario);
+      const batchId = this.route.snapshot?.queryParamMap.get('batchId');
+      const data = await this.classesService.getClassDetail(classId, scenario, batchId);
       if (!data) {
         this.state.set({ status: 'not-found', classId });
       } else {

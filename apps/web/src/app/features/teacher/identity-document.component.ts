@@ -59,9 +59,14 @@ export class IdentityDocumentComponent implements OnDestroy {
     this.preview.set(undefined);
     if (this.dialog()?.nativeElement.open) this.dialog()?.nativeElement.close();
   }
-  remove(): void {
+  clearPreview(): void {
     this.close();
     this.files.remove(this.category());
+  }
+  async remove(): Promise<void> {
+    const category = this.category();
+    if (category === 'Qualification Certificate') this.clearPreview();
+    else if (!(await this.files.removeImage(category))) return;
     this.removing.set(false);
   }
   ngOnDestroy(): void {

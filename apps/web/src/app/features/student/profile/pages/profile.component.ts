@@ -63,7 +63,12 @@ import { UserMe } from '@ur/models/session';
             </div>
           </form>
         }
-        @if (message) { <p role="status">{{ message }}</p> }
+        @if (message) {
+          <p role="status">{{ message }}</p>
+          @if (!loaded) {
+            <button type="button" class="secondary" (click)="loadProfile()">Retry</button>
+          }
+        }
       </section>
 
       <h2>{{ 'account' | transloco }}</h2>
@@ -144,6 +149,11 @@ export class ProfilePageComponent implements OnInit {
   ngOnInit(): void {
     this.user = this.session.current()?.user;
     if (!this.session.current()) return;
+    this.loadProfile();
+  }
+
+  loadProfile(): void {
+    this.message = '';
     this.auth.getMe().subscribe({
       next: user => { this.user = user; this.loaded = true; },
       error: () => { this.message = 'Could not load your profile.'; },

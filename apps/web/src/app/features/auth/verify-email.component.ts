@@ -667,12 +667,17 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
       code
     }).subscribe({
       next: () => {
-        if (!this.sessionService.hasRole(['student'])) {
-          this.authService.establishVerifiedEmailSession(this.email);
-        }
         this.isSubmitting = false;
-        this.successMessage = 'Email verified! Opening your dashboard...';
-        void this.router.navigateByUrl('/student/dashboard', { replaceUrl: true });
+        if (this.sessionService.hasRole(['student']) && this.sessionService.current()?.accessToken) {
+          this.successMessage = 'Email verified! Opening your dashboard...';
+          void this.router.navigateByUrl('/student/dashboard', { replaceUrl: true });
+          return;
+        }
+        this.successMessage = 'Email verified! Please sign in to continue.';
+        void this.router.navigate(['/student/login'], {
+          queryParams: { email: this.email.trim(), verified: '1' },
+          replaceUrl: true
+        });
       },
       error: (err: unknown) => {
         this.isSubmitting = false;

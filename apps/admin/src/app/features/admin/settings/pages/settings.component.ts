@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
 import { AdminThemePreference, AdminThemeService } from '../../shared/admin-theme.service';
@@ -267,6 +268,7 @@ export class SettingsPageComponent {
   protected readonly preference = inject(LanguagePreference);
   protected readonly theme = inject(AdminThemeService);
   private readonly i18n = inject(TranslocoService);
+  private readonly auth = inject(AuthService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
@@ -303,8 +305,13 @@ export class SettingsPageComponent {
   }
 
   signOut(): void {
-    this.session.clear();
-    void this.router.navigate(['/login'], { replaceUrl: true });
+    this.auth.logout().subscribe({
+      next: () => void this.router.navigate(['/login'], { replaceUrl: true }),
+      error: () => {
+        this.session.clear();
+        void this.router.navigate(['/login'], { replaceUrl: true });
+      },
+    });
   }
 }
 

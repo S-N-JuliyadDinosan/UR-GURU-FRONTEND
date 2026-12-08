@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { roleGuard } from '@ur/core/guards/role.guard';
 import { rootEntryGuard, studentLogoutRouteGuard } from '@ur/core/guards/student-auth-route.guard';
-import { teacherSessionGuard } from './features/teacher/teacher-session.guard';
+import { teacherApprovalGuard, teacherSessionGuard } from './features/teacher/teacher-session.guard';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [rootEntryGuard], loadComponent: () => import('./features/auth/splash.component').then((m) => m.SplashComponent) },
   { path: 'auth', loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes) },
@@ -62,7 +62,7 @@ export const routes: Routes = [
   {
     path: 'teacher',
     canActivate: [teacherSessionGuard],
-    canActivateChild: [teacherSessionGuard],
+    canActivateChild: [teacherSessionGuard, teacherApprovalGuard],
     loadComponent: () =>
       import('./features/teacher/layout.component').then((m) => m.LayoutComponent),
     loadChildren: () => import('./features/teacher/teacher.routes').then((m) => m.routes),

@@ -665,10 +665,12 @@ export class StudentSignInComponent implements OnInit, AfterViewInit {
       switchMap(() => this.authService.getMe().pipe(catchError(() => of(null))))
     ).subscribe({
       next: () => {
-        if (!this.sessionService.hasRole(['student'])) {
-          this.authService.establishVerifiedEmailSession(trimmedEmail);
-        }
         this.isSubmitting = false;
+        if (!this.sessionService.hasRole(['student'])) {
+          this.sessionService.clear();
+          this.serverError = 'This account does not have Student portal access.';
+          return;
+        }
         void this.router.navigateByUrl('/student/dashboard', { replaceUrl: true });
       },
       error: (err) => {

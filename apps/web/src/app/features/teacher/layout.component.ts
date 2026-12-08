@@ -1,5 +1,5 @@
 import { TeacherWorkspace } from './workspace';
-import { Component, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { SessionService } from '@ur/core/auth/session.service';
 import { SessionNoticeComponent } from './session-notice.component';
@@ -7,6 +7,7 @@ import { TutorSessionState } from './session-state.service';
 import { TutorTextPipe } from './tutor-text.pipe';
 import { PortalShellComponent } from '@ur/ui/layouts/portal-shell.component';
 import { navigation } from './navigation';
+import { pendingTeacherPaths, teacherWorkspaceApproved } from './teacher-session.guard';
 @Component({
   selector: 'ur-teacher-layout',
   providers: [TeacherWorkspace],
@@ -16,7 +17,7 @@ import { navigation } from './navigation';
       title="Tutor Workspace"
       basePath="/teacher"
       brandLogo="branding/ur-guru-logo-clean.png"
-      [items]="items"
+      [items]="items()"
       [statusMessage]="state.error() | tutorText"
     />`,
 })
@@ -32,6 +33,8 @@ export class LayoutComponent {
         });
     });
   }
-  readonly items = navigation;
+  readonly items = computed(() => teacherWorkspaceApproved(this.session)
+    ? navigation
+    : navigation.filter(({ path }) => pendingTeacherPaths.has(path)));
   protected readonly state = inject(TutorSessionState);
 }

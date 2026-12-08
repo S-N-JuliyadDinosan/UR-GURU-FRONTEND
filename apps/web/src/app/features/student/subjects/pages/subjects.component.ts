@@ -120,7 +120,7 @@ interface ClassPage {
                 <details><summary>{{ 'classDetails' | transloco }}</summary><p>{{ listing.description }}</p></details>
               }
               <div class="listing-actions">
-                <a class="btn" routerLink="/student/enrollment">View class &amp; enroll →</a>
+                <a class="btn" routerLink="/student/enrollment" [queryParams]="{ classId: listing.id }">View class &amp; enroll →</a>
               </div>
             </article>
           } @empty {
@@ -140,8 +140,8 @@ interface ClassPage {
   styles: [`
     .discovery-page { box-sizing:border-box; width:min(100%,1120px); margin:auto; padding:32px clamp(16px,5vw,60px); }
     .explore-content { width:55%; }
-    @media (max-width: 900px) {
-      .explore-content { width:100%; padding-bottom:var(--explore-art-clearance); }
+    @media (max-width: 1000px) {
+      .explore-content { width:100%; }
     }
     .back { display:inline-block; margin-bottom:18px; color:var(--dev3-blue); font-weight:750; }
     .discovery-page .a-title { font-size:clamp(1.65rem,4vw,2.4rem); font-weight:850; }
@@ -224,18 +224,18 @@ export class SubjectsPageComponent {
       const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
       if (params.get('screen') === 'HO-02') {
         const search = (params.get('q') ?? '').trim().slice(0, 100);
-        return search ? this.loadClasses({ search, page: String(page) }, search) : of(this.empty);
+        return search ? this.loadClasses({ search, page: String(page) }) : of(this.empty);
       }
       if (params.get('screen') !== 'DS-02') return of(this.empty);
       return this.catalog$.pipe(switchMap(({ items, profile }) => {
         const subject = items.find(item => item.id === params.get('subjectId'));
         return subject && profile?.grade && profile.medium
-          ? this.loadClasses(
-              { subjectId: subject.id, grade: String(profile.grade), medium: profile.medium, page: String(page) },
-              subject.name,
-              profile.grade,
-              profile.medium,
-            )
+          ? this.loadClasses({
+              subjectId: subject.id,
+              grade: String(profile.grade),
+              medium: profile.medium,
+              page: String(page),
+            })
           : of(this.empty);
       }));
     }),
@@ -249,24 +249,15 @@ export class SubjectsPageComponent {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { page }, queryParamsHandling: 'merge' });
   }
 
-  private loadClasses(params: Record<string, string>, label = 'Mathematics', grade = 12, medium = 'Tamil') {
+  private loadClasses(params: Record<string, string>) {
     return this.http.get<ClassPage>(this.base + '/classes', { params }).pipe(
       map(response => ({ ...response, loading: false, error: false })),
       startWith({ ...this.empty, loading: true }),
       catchError(() => of({
-        items: [
-          {
-            id: 'sample-cls-1',
-            title: `${label} · Grade ${grade}`,
-            description: 'Sample listing · Saturday 9:00 AM online batch. Availability and enrollment require confirmation.',
-            grade,
-            medium,
-            teacher: { name: 'Ms. Nirmala S.' },
-          },
-        ],
-        totalPages: 1,
+        items: [] as ClassListing[],
+        totalPages: 0,
         loading: false,
-        error: false,
+        error: true,
       })),
     );
   }

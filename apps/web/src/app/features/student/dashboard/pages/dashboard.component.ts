@@ -1,6 +1,9 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
@@ -63,11 +66,11 @@ import { SessionService } from '@ur/core/auth/session.service';
           </div>
           <div class="performance-panel">
             <div class="accuracy" [class.sample]="preview()">
-              <div><strong>{{ preview() ? '82%' : '—' }}</strong><small>{{ 'accuracy' | transloco }}</small></div>
+              <div><strong>{{ preview() ? '82%' : (liveAccuracy() ?? '—') }}</strong><small>{{ 'accuracy' | transloco }}</small></div>
             </div>
             <ul>
-              @for (stat of stats; track stat.label) {
-                <li><span aria-hidden="true">{{ stat.icon }}</span><strong>{{ preview() ? stat.sample : '—' }}</strong>{{ stat.label }}</li>
+              @for (stat of stats(); track stat.label) {
+                <li><span aria-hidden="true">{{ stat.icon }}</span><strong>{{ preview() ? stat.sample : (stat.live ?? '—') }}</strong>{{ stat.label }}</li>
               }
             </ul>
           </div>
@@ -91,6 +94,22 @@ import { SessionService } from '@ur/core/auth/session.service';
                   <div class="course-details">
                     <strong>{{ 'grade12' | transloco }} {{ course.name }}</strong>
                     <small>{{ 'courseConfirmation' | transloco }}</small>
+                  </div>
+                </article>
+              }
+            </div>
+          } @else if (liveCourses().length > 0) {
+            <div class="courses">
+              @for (course of liveCourses(); track course.id) {
+                <article>
+                  <div class="course-banner">
+                    <small>GRADE {{ course.grade }} · {{ course.medium }} MEDIUM</small>
+                    <strong>{{ course.title }}</strong>
+                    <span>{{ course.teacherName }}</span>
+                  </div>
+                  <div class="course-details">
+                    <strong>{{ course.batchName }}</strong>
+                    <small><a [routerLink]="['/student/classes', course.id]">Open class →</a></small>
                   </div>
                 </article>
               }
@@ -122,7 +141,7 @@ import { SessionService } from '@ur/core/auth/session.service';
         </div>
       </div>
 
-      <aside class="home-side" [attr.aria-label]="'learningOverview' | transloco">
+      <aside class="overview-cards" [attr.aria-label]="'learningOverview' | transloco">
         <section class="panel highlight">
           <h2>{{ 'examReadiness' | transloco }}</h2>
           <h3>{{ 'stayOnTrack' | transloco }}</h3>
@@ -177,8 +196,12 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
 
     .home {
+      --dashboard-indigo-surface: linear-gradient(135deg, #e1e7ff, #b8c9ff);
+      --dashboard-indigo-border: #8a9fe8;
+      --dashboard-indigo-text: #25378c;
       position: relative;
       isolation: isolate;
+      container: dashboard / inline-size;
       width: 100%;
       min-width: 0;
       margin: 0;
@@ -190,14 +213,14 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
 
     .home-main,
-    .home-side,
+    .overview-cards,
     .forum-banner {
       position: relative;
       z-index: 1;
     }
 
     .home-main,
-    .home-side,
+    .overview-cards,
     .home-bottom,
     .dash-section {
       display: grid;
@@ -353,14 +376,14 @@ import { SessionService } from '@ur/core/auth/session.service';
     /* Quick Actions */
     .shortcuts {
       display: grid;
-      gap: 12px;
+      gap: 16px 12px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       min-width: 0;
     }
 
     .shortcut-card {
-      min-height: 96px;
-      padding: 14px 10px;
+      min-height: 108px;
+      padding: 18px 10px;
       border: 1px solid #cbe4ff;
       border-radius: 16px;
       display: flex;
@@ -415,10 +438,10 @@ import { SessionService } from '@ur/core/auth/session.service';
       font-size: 0.65rem;
     }
 
-    .indigo,
-    .sky {
-      background: linear-gradient(135deg, #e8f5ff, #d8eeff);
-      color: #064ebd;
+    .indigo {
+      background: var(--dashboard-indigo-surface);
+      border-color: var(--dashboard-indigo-border);
+      color: var(--dashboard-indigo-text);
     }
 
     .blue {
@@ -452,9 +475,9 @@ import { SessionService } from '@ur/core/auth/session.service';
       align-items: center;
       gap: clamp(12px, 2vw, 22px);
       padding: clamp(14px, 2vw, 20px);
-      border: 1px solid #b8e0ff;
+      border: 1px solid #bacdea;
       border-radius: 16px;
-      background: linear-gradient(135deg, #fafdff, #c7eeff);
+      background: #ffffff;
       min-width: 0;
       box-sizing: border-box;
     }
@@ -479,7 +502,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: #f4fbff;
+      background: #ffffff;
       display: grid;
       place-content: center;
       text-align: center;
@@ -511,7 +534,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      background: #f8fcff;
+      background: var(--dashboard-indigo-surface);
       border-radius: 999px;
       padding: 7px 12px;
       font-size: 0.82rem;
@@ -520,7 +543,7 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
 
     .performance-panel li span {
-      color: #075bd0;
+      color: var(--dashboard-indigo-text);
       font-weight: 800;
     }
 
@@ -576,7 +599,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       line-height: 1.5;
     }
 
-    /* Cards & Right-Side Panels (reset margin:0 to prevent global.scss .panel margin-top:16px leak) */
+    /* Override the global panel margin so the dashboard grids control spacing. */
     .panel {
       margin: 0;
       background: #ffffff;
@@ -620,14 +643,10 @@ import { SessionService } from '@ur/core/auth/session.service';
       overflow-wrap: break-word;
     }
 
-    .highlight {
-      background: linear-gradient(140deg, #ffffff, #e6f4ff);
-      border-color: #c5dffb;
-    }
-
+    .highlight,
     .assistant {
-      background: linear-gradient(140deg, #f5f1ff, #eaf4ff);
-      border-color: #d2defb;
+      background: var(--dashboard-indigo-surface);
+      border-color: var(--dashboard-indigo-border);
     }
 
     .panel-action {
@@ -710,7 +729,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       color: #0e1d44;
     }
 
-    @media (min-width: 480px) {
+    @container dashboard (min-width: 450px) {
       .shortcuts {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
@@ -720,9 +739,9 @@ import { SessionService } from '@ur/core/auth/session.service';
       }
     }
 
-    @media (min-width: 640px) {
+    @container dashboard (min-width: 600px) {
       .home-bottom,
-      .home-side {
+      .overview-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
@@ -735,7 +754,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       }
 
       .home-main,
-      .home-side,
+      .overview-cards,
       .home-bottom {
         gap: 20px;
       }
@@ -758,40 +777,76 @@ import { SessionService } from '@ur/core/auth/session.service';
       }
     }
 
-    @media (min-width: 1180px) {
-      .home {
-        grid-template-columns: minmax(0, 1fr) clamp(268px, 23vw, 336px);
-        align-items: start;
-      }
-
-      .home-side {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .forum-banner {
-        grid-column: 1 / -1;
+    @container dashboard (min-width: 1080px) {
+      .overview-cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
       }
     }
   `],
 })
-export class DashboardPageComponent {
+export class DashboardPageComponent implements OnInit {
   private readonly session = inject(SessionService);
+  private readonly api = inject(ApiClient, { optional: true });
   readonly student = computed(() => this.session.current()?.user);
   readonly firstName = computed(() => this.student()?.fullName?.trim().split(/\s+/)[0] || 'learner');
   readonly preview = computed(() => this.session.previewRole() === 'student');
-  readonly stats = [
-    { label: 'Mock Exams Taken', sample: '12', icon: '☑' },
-    { label: 'Overall Streak', sample: '18 days', icon: '♨' },
-    { label: 'Needs Revision', sample: '4 topics', icon: '▤' },
-  ];
+  readonly liveAccuracy = signal<string | null>(null);
+  readonly liveAttemptsCount = signal<string | null>(null);
+  readonly liveUnreadCount = signal<string | null>(null);
+  readonly liveCourses = signal<readonly { id: string; title: string; grade: number; medium: string; teacherName: string; batchName: string }[]>([]);
+  readonly stats = computed(() => [
+    { label: 'Mock Exams Taken', sample: '12', live: this.liveAttemptsCount(), icon: '☑' },
+    { label: 'Enrolled Classes', sample: '2', live: String(this.liveCourses().length), icon: '▤' },
+    { label: 'Unread Alerts', sample: '3', live: this.liveUnreadCount(), icon: '♨' },
+  ]);
   readonly shortcuts = [
     { label: 'Find Teachers', icon: '⌕', color: 'indigo', path: '/student/teachers' },
     { label: 'MCQ Practice', icon: 'Xact', color: 'blue', path: '/student/xact' },
     { label: 'Browse Courses', icon: '▧', color: 'green', path: '/student/subjects' },
     { label: 'Assessments', icon: '☑', color: 'orange', path: '/student/assignments' },
-    { label: 'Ask AI', icon: '✧', color: 'sky', path: '/student/ai-assistant' },
+    { label: 'Ask AI', icon: '✧', color: 'indigo', path: '/student/ai-assistant' },
     { label: 'My Progress', icon: '▦', color: 'pink', path: '/student/progress' },
   ];
   readonly courses = [{ name: 'Combined Mathematics' }, { name: 'Physics' }];
   readonly tasks = ['Complete Mathematics revision', 'Submit Science assignment', 'Take English practice test', 'Revise past papers'];
+
+  ngOnInit(): void {
+    if (this.preview() || !this.api || !this.session.current()?.accessToken) return;
+    forkJoin({
+      enrollments: this.api
+        .get<{ items: { class: { id: string; title: string; grade: number; medium: string }; batch: { batchName: string }; teacher: { name: string } }[] }>('/students/me/enrollments?page=1&pageSize=6')
+        .pipe(catchError(() => of(null))),
+      attempts: this.api
+        .get<{ items: { scorePercent?: number | null }[]; totalCount?: number }>('/xact/me/attempts?page=1&pageSize=10')
+        .pipe(catchError(() => of(null))),
+      unread: this.api
+        .get<{ unreadCount: number }>('/notifications/unread-count')
+        .pipe(catchError(() => of(null))),
+    }).subscribe(({ enrollments, attempts, unread }) => {
+      if (enrollments?.items) {
+        this.liveCourses.set(
+          enrollments.items.map((e) => ({
+            id: e.class.id,
+            title: e.class.title,
+            grade: e.class.grade,
+            medium: e.class.medium,
+            teacherName: e.teacher?.name ?? 'Tutor',
+            batchName: e.batch?.batchName ?? 'Batch',
+          })),
+        );
+      }
+      if (attempts) {
+        const count = attempts.totalCount ?? attempts.items?.length ?? 0;
+        this.liveAttemptsCount.set(String(count));
+        const scored = (attempts.items ?? []).filter((a) => typeof a.scorePercent === 'number');
+        if (scored.length > 0) {
+          const avg = Math.round(scored.reduce((acc, a) => acc + (a.scorePercent ?? 0), 0) / scored.length);
+          this.liveAccuracy.set(`${avg}%`);
+        }
+      }
+      if (unread && typeof unread.unreadCount === 'number') {
+        this.liveUnreadCount.set(String(unread.unreadCount));
+      }
+    });
+  }
 }
