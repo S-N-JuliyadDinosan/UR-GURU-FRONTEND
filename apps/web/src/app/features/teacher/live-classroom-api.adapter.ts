@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, defaultIfEmpty, filter, from, map, mergeMap, of, switchMap, take } from 'rxjs';
+import { Observable, catchError, defaultIfEmpty, filter, from, map, mergeMap, of, switchMap, take, throwError } from 'rxjs';
 import { SessionService } from '@ur/core/auth/session.service';
 import { LiveContext, LiveGrant, TeacherLivePort } from './live-classroom.model';
 import { LiveSessionDto, LiveSessionsApiService, mapJoinDtoToGrant } from './live-sessions-api.service';
@@ -8,14 +8,13 @@ import { LiveSessionDto, LiveSessionsApiService, mapJoinDtoToGrant } from './liv
 export class TeacherLiveApiAdapter implements TeacherLivePort {
   private readonly liveApi = inject(LiveSessionsApiService);
   private readonly session = inject(SessionService);
-  private readonly cache = new Map<string, { session: LiveSessionDto; classId: string; classTitle: string; batchTitle: string }>();
+  private readonly grants = new Map<string, Pick<LiveContext, 'classReference' | 'batchReference' | 'version'>>();
+  private grantOwner = '';
 
   readSession(reference: string): Observable<LiveContext | null> {
     const ownerId = this.currentOwnerId();
-    const cached = this.cache.get(reference);
-    if (cached) {
-      return of(this.toContext(cached.session, ownerId, cached.classId, cached.classTitle, cached.batchTitle));
-    }
+    if (!ownerId) return of(null);
+    this.grants.delete(reference);
 
     return this.liveApi.listTeacherClasses().pipe(
       switchMap((classesRes) => {
@@ -34,14 +33,14 @@ export class TeacherLiveApiAdapter implements TeacherLivePort {
                           catchError(() => of({ items: [] as LiveSessionDto[] })),
                           map((sessionsRes) => {
                             const match = (sessionsRes.items ?? []).find((s) => s.id === reference);
-                            if (!match) return null;
-                            this.cache.set(reference, {
-                              session: match,
-                              classId: cls.id,
-                              classTitle: cls.title,
-                              batchTitle: batch.batchName,
+                            if (!match || ownerId !== this.currentOwnerId()) return null;
+                            const context = this.toContext(match, ownerId, cls.id, cls.title, batch.batchName);
+                            this.grants.set(reference, {
+                              classReference: context.classReference,
+                              batchReference: context.batchReference,
+                              version: context.version,
                             });
-                            return this.toContext(match, ownerId, cls.id, cls.title, batch.batchName);
+                            return context;
                           }),
                         ),
                       3,
@@ -62,12 +61,13 @@ export class TeacherLiveApiAdapter implements TeacherLivePort {
 
   authorize(reference: string, version: string, _mode: 'start' | 'join'): Observable<LiveGrant> {
     const ownerId = this.currentOwnerId();
-    const cached = this.cache.get(reference);
-    const classId = cached?.classId ?? reference;
-    const batchId = cached?.session.batchId ?? reference;
+    const context = this.grants.get(reference);
+    if (!ownerId || !context || context.version !== version) {
+      return throwError(() => new Error('Reload the live session before joining.'));
+    }
 
     return this.liveApi.joinSession(reference).pipe(
-      map((res) => mapJoinDtoToGrant(res, ownerId, classId, batchId, version)),
+      map((res) => mapJoinDtoToGrant(res, ownerId, context.classReference, context.batchReference, version)),
     );
   }
 
@@ -85,8 +85,12 @@ export class TeacherLiveApiAdapter implements TeacherLivePort {
   }
 
   private currentOwnerId(): string {
-    const cur = this.session.current();
-    return cur?.identity?.id ?? '';
+    const ownerId = this.session.current()?.identity?.id ?? '';
+    if (ownerId !== this.grantOwner) {
+      this.grants.clear();
+      this.grantOwner = ownerId;
+    }
+    return ownerId;
   }
 
   private toContext(

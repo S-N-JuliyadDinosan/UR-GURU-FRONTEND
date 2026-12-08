@@ -265,4 +265,200 @@ describe('Student Payments, PayHere Sandbox Checkout, and Live Teacher Earnings'
     expect(content).toContain('Pending Policy');
     expect(content).toContain('BOC-009');
   });
+
+  it('hides local simulation UI when localSimulationAvailable is false', async () => {
+    TestBed.configureTestingModule({
+      imports: [translations],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'student/payments', component: PaymentsPageComponent }]),
+        { provide: APP_SETTINGS, useValue: { apiBaseUrl: '/api/v1' } },
+        {
+          provide: SessionService,
+          useValue: { previewRole: () => null, current: () => ({ role: 'student' }) },
+        },
+        { provide: PAYHERE_FORM_SUBMITTER, useValue: () => undefined },
+      ],
+    });
+
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/student/payments?screen=PY-01&batchId=batch-chem-1', PaymentsPageComponent);
+
+    const createReq = http.expectOne({ method: 'POST', url: '/api/v1/checkout/orders' });
+    createReq.flush({
+      orderId: 'ord-chem-off',
+      studentId: 'stu-1',
+      classOfferingId: 'cls-chem',
+      classTitle: 'Chemm',
+      grade: 12,
+      medium: 'English',
+      teacherName: 'Mr. Perera',
+      batchId: 'batch-chem-1',
+      batchName: 'Revision',
+      lineItems: [],
+      subtotalAmount: 1250,
+      platformFeeAmount: 0,
+      taxAmount: 0,
+      totalAmount: 1250,
+      currencyCode: 'LKR',
+      accessStartsOn: '2026-12-05',
+      accessEndsOn: '2026-12-19',
+      refundPolicyApproved: false,
+      refundTerms: 'Manual full-refund requests require Finance/Operations review (OD-04).',
+      seatReservationId: 'res-chem-1',
+      seatReservationStatus: 'Pending',
+      reservationExpiresAtUtc: new Date(Date.now() + 900_000).toISOString(),
+      remainingReservationSeconds: 900,
+      status: 'Pending',
+      reconciliationReason: null,
+      resumedExistingOrder: false,
+      latestPaymentId: null,
+      latestPaymentStatus: null,
+      localSimulationAvailable: false,
+      createdAtUtc: new Date().toISOString(),
+      paidAtUtc: null,
+    });
+
+    harness.detectChanges();
+    const text = harness.routeNativeElement?.textContent ?? '';
+    expect(text).toContain('Chemm');
+    expect(text).not.toContain('Simulate successful payment');
+  });
+
+  it('completes local simulated payment in PY-01, shows Simulated (Demo) status in PY-02 and receipt in PY-04, and handles 409 errors', async () => {
+    TestBed.configureTestingModule({
+      imports: [translations],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: 'student/payments', component: PaymentsPageComponent },
+          { path: 'student/classes', component: PaymentsPageComponent },
+        ]),
+        { provide: APP_SETTINGS, useValue: { apiBaseUrl: '/api/v1' } },
+        {
+          provide: SessionService,
+          useValue: { previewRole: () => null, current: () => ({ role: 'student' }) },
+        },
+        { provide: PAYHERE_FORM_SUBMITTER, useValue: () => undefined },
+      ],
+    });
+
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl(
+      '/student/payments?screen=PY-01&batchId=batch-chem-1',
+      PaymentsPageComponent,
+    );
+
+    const createReq = http.expectOne({ method: 'POST', url: '/api/v1/checkout/orders' });
+    createReq.flush({
+      orderId: 'ord-chem-1',
+      studentId: 'stu-1',
+      classOfferingId: 'cls-chem',
+      classTitle: 'Chemm',
+      grade: 12,
+      medium: 'English',
+      teacherName: 'Mr. Perera',
+      batchId: 'batch-chem-1',
+      batchName: 'Revision',
+      lineItems: [],
+      subtotalAmount: 1250,
+      platformFeeAmount: 0,
+      taxAmount: 0,
+      totalAmount: 1250,
+      currencyCode: 'LKR',
+      accessStartsOn: '2026-12-05',
+      accessEndsOn: '2026-12-19',
+      refundPolicyApproved: false,
+      refundTerms: 'Manual full-refund requests require Finance/Operations review (OD-04).',
+      seatReservationId: 'res-chem-1',
+      seatReservationStatus: 'Pending',
+      reservationExpiresAtUtc: new Date(Date.now() + 900_000).toISOString(),
+      remainingReservationSeconds: 900,
+      status: 'Pending',
+      reconciliationReason: null,
+      resumedExistingOrder: false,
+      latestPaymentId: null,
+      latestPaymentStatus: null,
+      localSimulationAvailable: true,
+      createdAtUtc: new Date().toISOString(),
+      paidAtUtc: null,
+    });
+
+    harness.detectChanges();
+    const initialText = harness.routeNativeElement?.textContent ?? '';
+    expect(initialText).toContain('Demo payment');
+    expect(initialText).toContain('4242');
+    expect(initialText).toContain('Simulate successful payment');
+
+    // First attempt returns 409 Conflict -> surfaces error and re-enables button
+    page.simulateLocalPayment();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent ?? '').toContain('Simulating payment...');
+    const failSimReq = http.expectOne({ method: 'POST', url: '/api/v1/payments/ord-chem-1/simulate' });
+    failSimReq.flush({ detail: 'Seat reservation expired before payment.' }, { status: 409, statusText: 'Conflict' });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent ?? '').toContain('Seat reservation expired before payment.');
+    expect(page.simulatingPayment()).toBe(false);
+
+    // Second attempt succeeds -> moves to PY-02 with Simulated (Demo) badge and Go to My Classes
+    page.simulateLocalPayment();
+    const simReq = http.expectOne({ method: 'POST', url: '/api/v1/payments/ord-chem-1/simulate' });
+    simReq.flush({
+      paymentId: 'pay-demo-1',
+      orderId: 'ord-chem-1',
+      batchId: 'batch-chem-1',
+      classOfferingId: 'cls-chem',
+      classTitle: 'Chemm',
+      batchName: 'Revision',
+      providerName: 'LocalDemoSimulator',
+      providerTransactionId: 'DEMO-123456',
+      providerMethod: 'SimulatedCard',
+      amount: 1250,
+      currencyCode: 'LKR',
+      paymentStatus: 'Completed',
+      orderStatus: 'Paid',
+      enrollmentActive: true,
+      enrollmentId: 'enr-demo-1',
+      reconciliationRequired: false,
+      reconciliationReason: null,
+      isSimulated: true,
+      paidAtUtc: new Date().toISOString(),
+    });
+
+    harness.detectChanges();
+    const statusText = harness.routeNativeElement?.textContent ?? '';
+    expect(statusText).toContain('Simulated Payment & Enrollment Confirmed');
+    expect(statusText).toContain('Go to My Classes');
+
+    // Open receipt (PY-04) and verify Simulated (Demo) badge
+    page.openReceipt('pay-demo-1');
+    const receiptReq = http.expectOne({ method: 'GET', url: '/api/v1/payments/pay-demo-1/receipt' });
+    receiptReq.flush({
+      receiptNumber: 'RCP-DEMO-1',
+      paymentId: 'pay-demo-1',
+      orderId: 'ord-chem-1',
+      orderNumber: 'ORD-CHEM-1',
+      studentName: 'Demo Student',
+      studentEmail: 'demo@student.test',
+      classTitle: 'Chemm',
+      batchName: 'Revision',
+      accessStartsOn: '2026-12-05',
+      accessEndsOn: '2026-12-19',
+      amount: 1250,
+      currencyCode: 'LKR',
+      providerName: 'LocalDemoSimulator',
+      providerPaymentId: 'DEMO-123456',
+      isSimulated: true,
+      issuedAtUtc: new Date().toISOString(),
+    });
+
+    harness.detectChanges();
+    const receiptText = harness.routeNativeElement?.textContent ?? '';
+    expect(receiptText).toContain('RCP-DEMO-1');
+    expect(receiptText).toContain('Simulated (Demo)');
+  });
 });

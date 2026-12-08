@@ -9,7 +9,14 @@
 </header>
 <h1>{{ 'Notifications' | tutorText }}</h1>
 <p>{{ 'Important updates and alerts' | tutorText }}</p>
-@if (role() === 'teacher') {
+@if (loadingLive()) {
+  <p role="status">{{ 'Loading notifications?' | tutorText }}</p>
+} @else if (liveError()) {
+  <p role="alert">{{ 'Could not load notifications.' | tutorText }}</p>
+  <button type="button" (click)="loadNotifications()">{{ 'Retry' | tutorText }}</button>
+} @else if (live() && !liveItems().length) {
+  <p>{{ 'No notifications yet.' | tutorText }}</p>
+} @else if (live() || role() === 'teacher') {
   <ul [aria-label]="'Tutor updates' | tutorText">
     @for (item of updates(); track $index; let first = $first) {
       <li>

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
@@ -15,6 +15,38 @@ import { TeacherLiveApiAdapter } from './live-classroom-api.adapter';
 import { liveGrant, providerUrl } from './live-classroom.model';
 
 describe('LiveSessionsApiService & TeacherLiveApiAdapter', () => {
+  it('refreshes live status and clears join context when the teacher changes', async () => {
+    let ownerId = 'teacher-1';
+    const joinSession = vi.fn();
+    const session = {
+      id: 'session-1', batchId: 'batch-1', title: 'Owner-only lesson',
+      scheduledStartAtUtc: '2027-01-02T09:00:00Z',
+      scheduledEndAtUtc: '2027-01-02T10:00:00Z',
+      createdAtUtc: '2027-01-01T00:00:00Z', status: 'Scheduled', canJoinNow: true,
+    };
+    const listBatchSessions = vi.fn()
+      .mockReturnValueOnce(of({ items: [session] }))
+      .mockReturnValueOnce(of({ items: [{ ...session, status: 'Cancelled', canJoinNow: false }] }));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SessionService, useValue: { current: () => ({ identity: { id: ownerId } }) } },
+        { provide: LiveSessionsApiService, useValue: {
+          listTeacherClasses: () => of({ items: ownerId === 'teacher-1' ? [{ id: 'class-1', title: 'Class' }] : [] }),
+          listClassBatches: () => of([{ id: 'batch-1', batchName: 'Batch' }]),
+          listBatchSessions,
+          joinSession,
+        } },
+      ],
+    });
+    const adapter = TestBed.inject(TeacherLiveApiAdapter);
+    expect(await firstValueFrom(adapter.readSession(session.id))).toMatchObject({ canJoin: true });
+    expect(await firstValueFrom(adapter.readSession(session.id))).toMatchObject({ canJoin: false });
+    ownerId = 'teacher-2';
+    await expect(firstValueFrom(adapter.authorize(session.id, session.createdAtUtc, 'join'))).rejects.toThrow();
+    expect(await firstValueFrom(adapter.readSession(session.id))).toBeNull();
+    expect(joinSession).not.toHaveBeenCalled();
+  });
+
   it('maps backend JoinLiveSessionResponse into LiveGrant without altering token', () => {
     const dto: JoinLiveSessionDto = {
       providerName: 'LiveKit',

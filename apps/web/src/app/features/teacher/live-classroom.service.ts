@@ -701,11 +701,17 @@ export class TeacherLiveClassroom {
     }
   }
   canEnd(): boolean {
+    const roomAuth = this.roomAuth;
+    const joinedAsTeacher = roomAuth?.labels.some(
+      ({ identity, roleLabel }) =>
+        identity === roomAuth.participantIdentity && roleLabel === 'Teacher',
+    );
     return (
       !!this.port &&
       !!this.context() &&
       this.owned(this.context()!) &&
-      !!this.context()?.canEnd &&
+      this.verified &&
+      (!!this.context()?.canEnd || !!joinedAsTeacher) &&
       this.phase() === 'connected' &&
       !this.demo() &&
       !this.endUnconfirmed()

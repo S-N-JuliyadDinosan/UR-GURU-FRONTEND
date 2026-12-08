@@ -4,7 +4,7 @@
 @if (classes.busy()) {
   <p role="status">{{ 'Loading account information...' | tutorText }}</p>
 }
-@if (classes.error()) {
+@if (!editing() && classes.error()) {
   <p role="alert">{{ classes.error() | tutorText }}</p>
 }
 <button
@@ -18,93 +18,64 @@
   <a
     class="tutor-back-icon"
     routerLink="/teacher/classes"
-    [aria-label]="'Back to Subjects' | tutorText"
-    [title]="'Back to Subjects' | tutorText"
+    [aria-label]="'Back to Classes' | tutorText"
+    [title]="'Back to Classes' | tutorText"
   ></a>
-  <h1>{{ (step() === 'edit' ? 'Edit Subject' : 'Create New Subject') | tutorText }}</h1>
+  <h1>{{ (step() === 'edit' ? 'Edit Class' : 'Create New Class') | tutorText }}</h1>
   @if (step() === 'edit' && !selected()) {
     <p role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
   }
   <form ngNativeValidate (ngSubmit)="save()" class="card grid">
     <label
-      >{{ 'Subject Title' | tutorText
-      }}<input name="title" [(ngModel)]="draft.title" required pattern=".*\S.*"
+      >{{ 'Class Title' | tutorText
+      }}<input name="title" [(ngModel)]="draft.title" maxlength="200" required pattern=".*\S.*"
     /></label>
     @if (prefs().stream) {
-      <p class="registration-summary">
-        {{ draft.stream | tutorText }} · {{ draft.medium | tutorText }} ·
-        {{ draft.grade | tutorText }} · {{ draft.subject | tutorText }}
-      </p>
-      @if (prefs().grades.length > 1) {
-        <label
-          >{{ 'Class grade' | tutorText
-          }}<select name="grade" [(ngModel)]="draft.grade" required>
-            @for (g of prefs().grades; track g) {
-              <option [value]="g">{{ g | tutorText }}</option>
-            }
-          </select></label
-        >
-      }
-      @if (tutor.teachingMedia().length > 1) {
-        <label
-          >{{ 'Teaching Medium' | tutorText
-          }}<select name="medium" [(ngModel)]="draft.medium" required>
-            @for (medium of tutor.teachingMedia(); track medium) {
-              <option [value]="medium">{{ medium | tutorText }}</option>
-            }
-          </select></label
-        >
-      }
-      @if (tutor.subjects().length > 1) {
-        <label
-          >{{ 'Class subject' | tutorText
-          }}<select name="subject" [(ngModel)]="draft.subject" required>
-            @for (subject of tutor.subjects(); track subject) {
-              <option [value]="subject">{{ subject | tutorText }}</option>
-            }
-          </select></label
-        >
-      }
+      <p class="registration-summary">{{ draft.stream | tutorText }}</p>
+      <label>
+        {{ 'Class grade' | tutorText }}
+        <select name="grade" [(ngModel)]="draft.grade" required>
+          <option value="" disabled>{{ 'Select grade' | tutorText }}</option>
+          @for (grade of classes.allowedGrades(); track grade) {
+            <option [value]="grade">{{ grade | tutorText }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ 'Teaching Medium' | tutorText }}
+        <select name="medium" [(ngModel)]="draft.medium" required>
+          <option value="" disabled>{{ 'Select medium' | tutorText }}</option>
+          @for (medium of tutor.teachingMedia(); track medium) {
+            <option [value]="medium">{{ medium | tutorText }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ 'Class subject' | tutorText }}
+        <select name="subject" [(ngModel)]="draft.subject" required>
+          <option value="" disabled>{{ 'Select subject' | tutorText }}</option>
+          @for (subject of tutor.subjects(); track subject) {
+            <option [value]="subject">{{ subject | tutorText }}</option>
+          }
+        </select>
+      </label>
     } @else {
       <p class="registration-summary">
         {{ 'Choose your teaching subjects during registration first.' | tutorText }}
       </p>
     }
     <label
-      >{{ 'Subject Description' | tutorText
+      >{{ 'Class Description' | tutorText
       }}<textarea
         name="description"
         [(ngModel)]="draft.description"
+        maxlength="2000"
         required
         pattern=".*\S.*"
       ></textarea>
     </label>
-    <label
-      >{{ 'Default batch capacity (Max 20)' | tutorText
-      }}<input
-        type="number"
-        name="capacity"
-        min="1"
-        max="20"
-        step="1"
-        required
-        [(ngModel)]="draft.capacity"
-        (input)="validateCapacity()"
-    /></label>
-    <label
-      >{{ 'Hourly Class Pricing' | tutorText
-      }}<input
-        [value]="platformPricing | tutorText"
-        readonly
-        aria-describedby="pricing-note"
-      /><small id="pricing-note">{{
-        'Hourly rates are platform-controlled. Teachers cannot set or edit class prices.'
-          | tutorText
-      }}</small></label
-    >
-    <p>{{ 'Create schedules under a specific batch after saving the class draft.' | tutorText }}</p>
-    @if (capacityError) {
-      <p role="alert">{{ capacityError | tutorText }}</p>
+    @if (classes.error()) {
+      <p role="alert">{{ classes.error() | tutorText }}</p>
     }
     @if (dirty()) {
       <p role="status">{{ 'You have unsaved changes.' | tutorText }}</p>
@@ -129,7 +100,7 @@
     class="tutor-back-icon"
     routerLink="/teacher/classes"
     [queryParams]="{ step: 'edit', id: row.localId }"
-    [aria-label]="'Edit Subject' | tutorText"
+    [aria-label]="'Edit Class' | tutorText"
   ></a>
   <h1>{{ 'Learning Resources' | tutorText }}</h1>
   <section class="card">
@@ -161,7 +132,7 @@
         >{{ 'Review Subject' | tutorText }}</a><a
         routerLink="/teacher/classes"
         [queryParams]="{ step: 'edit', id: row.localId }"
-        >{{ 'Edit Subject' | tutorText }}</a
+        >{{ 'Edit Class' | tutorText }}</a
       >
     </div>
   </section>
@@ -169,7 +140,7 @@
   <a
     class="tutor-back-icon"
     routerLink="/teacher/classes"
-    [aria-label]="'Back to Subjects' | tutorText"
+    [aria-label]="'Back to Classes' | tutorText"
   ></a>
   <h1>{{ 'Class draft details' | tutorText }}</h1>
   <section class="card subject-review">
@@ -211,7 +182,7 @@
       <button disabled>{{ 'Submit for Review' | tutorText }}</button><button disabled>
         {{ 'Publish class' | tutorText }}</button
       ><a routerLink="/teacher/classes" [queryParams]="{ step: 'edit', id: row.localId }">{{
-        'Edit Subject' | tutorText
+        'Edit Class' | tutorText
       }}</a
       ><a routerLink="/teacher/batches" [queryParams]="{ classId: row.localId }">{{
         'Manage batches' | tutorText
@@ -224,7 +195,7 @@
 } @else if (step()) {
   <h1>{{ 'Subjects & Classes' | tutorText }}</h1>
   <p role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
-  <a routerLink="/teacher/classes">{{ 'Back to Subjects' | tutorText }}</a>
+  <a routerLink="/teacher/classes">{{ 'Back to Classes' | tutorText }}</a>
 } @else {
   <h1>{{ 'Subjects & Classes' | tutorText }}</h1>
   <div class="class-overview">
@@ -236,10 +207,10 @@
         ><lucide-icon [img]="bookIcon" [size]="28"></lucide-icon
       ></span>
       <div>
-        <h2>{{ 'My Subjects' | tutorText }}</h2>
+        <h2>{{ 'My Classes' | tutorText }}</h2>
         <p>{{ 'Create an independent private class draft.' | tutorText }}</p>
       </div>
-      <span class="overview-action">{{ 'Create Subject' | tutorText }}</span></a
+      <span class="overview-action">{{ 'Create Class' | tutorText }}</span></a
     ><a class="overview-card schedule-card" routerLink="/teacher/schedule"
       ><span class="overview-icon" aria-hidden="true"
         ><lucide-icon [img]="calendarIcon" [size]="28"></lucide-icon
@@ -283,7 +254,7 @@
           }}</a><a
             routerLink="/teacher/classes"
             [queryParams]="{ step: 'edit', id: row.localId }"
-            >{{ 'Edit Subject' | tutorText }}</a
+            >{{ 'Edit Class' | tutorText }}</a
           ><a routerLink="/teacher/batches" [queryParams]="{ classId: row.localId }">{{
             'Manage batches' | tutorText
           }}</a

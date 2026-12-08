@@ -45,12 +45,6 @@ describe('BatchesPageComponent', () => {
     expect(component.validateCapacity(15.7)).toBe(false);
     expect(component.validateCapacity('NaN')).toBe(false);
 
-    // Verify UI number input constraints
-    harness.detectChanges();
-    const capacityInput =
-      harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name=capacity]')!;
-    expect(capacityInput).toBeTruthy();
-    expect(capacityInput.getAttribute('min')).toBe('1');
-    expect(capacityInput.getAttribute('max')).toBe('20');
+    expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
   });
 });

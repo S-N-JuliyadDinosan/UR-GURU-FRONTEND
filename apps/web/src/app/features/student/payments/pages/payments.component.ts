@@ -163,12 +163,35 @@ type PaymentTab = 'PY-01' | 'PY-02' | 'PY-04' | 'PY-05' | 'PY-06';
                     <div>{{ ord.refundTerms }}</div>
                   </div>
 
-                  <div style="padding: 0 14px 14px; display: grid; gap: 10px;">
+                  <div style="padding: 0 14px 14px; display: grid; gap: 12px;">
                     @if (ord.status === 'Pending' && !isHoldExpired()) {
+                      @if (ord.localSimulationAvailable) {
+                        <div class="py-demo-box" role="region" aria-label="Local demo payment simulation">
+                          <div class="py-demo-head">
+                            <span class="badge-pill demo">Demo payment · no money charged</span>
+                            <span class="py-demo-hint">Local Development Simulator</span>
+                          </div>
+                          <div class="py-demo-card" aria-label="Sample masked payment card">
+                            <div>
+                              <small>Sample Card (Read-only)</small>
+                              <strong>•••• •••• •••• 4242</strong>
+                            </div>
+                            <span>DEMO</span>
+                          </div>
+                          <button
+                            type="button"
+                            class="btn"
+                            [disabled]="simulatingPayment() || initiatingPayment()"
+                            (click)="simulateLocalPayment()"
+                          >
+                            {{ simulatingPayment() ? 'Simulating payment...' : 'Simulate successful payment →' }}
+                          </button>
+                        </div>
+                      }
                       <button
                         type="button"
-                        class="btn"
-                        [disabled]="initiatingPayment()"
+                        [class]="ord.localSimulationAvailable ? 'btn secondary' : 'btn'"
+                        [disabled]="initiatingPayment() || simulatingPayment()"
                         (click)="proceedToPayHere()"
                       >
                         {{ initiatingPayment() ? 'Preparing PayHere Sandbox Checkout...' : 'Pay via PayHere Hosted Checkout (Sandbox) →' }}
@@ -222,7 +245,12 @@ type PaymentTab = 'PY-01' | 'PY-02' | 'PY-04' | 'PY-05' | 'PY-06';
                   </div>
                 } @else if (st.paymentStatus === 'Completed' && st.enrollmentActive) {
                   <div class="py-alert ok" role="status">
-                    <strong>Verified Paid & Enrolled:</strong> Your batch seat is confirmed and class access is active.
+                    @if (st.isSimulated || st.providerName === 'LocalDemoSimulator') {
+                      <strong>Simulated Payment & Enrollment Confirmed:</strong>
+                      Demo payment completed (no money charged). Your batch seat is confirmed and class access is active.
+                    } @else {
+                      <strong>Verified Paid & Enrolled:</strong> Your batch seat is confirmed and class access is active.
+                    }
                   </div>
                 } @else if (st.paymentStatus === 'Pending') {
                   <div class="py-alert warn" role="status">
@@ -273,7 +301,7 @@ type PaymentTab = 'PY-01' | 'PY-02' | 'PY-04' | 'PY-05' | 'PY-06';
                   }
                   @if (st.enrollmentActive) {
                     <a class="btn secondary" routerLink="/student/classes">
-                      {{ 'payments.openClassBtn' | transloco }}
+                      Go to My Classes →
                     </a>
                   }
                 </div>
@@ -301,8 +329,18 @@ type PaymentTab = 'PY-01' | 'PY-02' | 'PY-04' | 'PY-05' | 'PY-06';
                 <section class="receipt-card">
                   <div class="receipt-head">
                     <h3>{{ 'payments.receiptTitle' | transloco }}</h3>
-                    <span class="badge-pill green">{{ rc.paymentStatus }}</span>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                      @if (rc.isSimulated || rc.providerName === 'LocalDemoSimulator') {
+                        <span class="badge-pill demo">Simulated (Demo)</span>
+                      }
+                      <span class="badge-pill green">{{ rc.paymentStatus }}</span>
+                    </div>
                   </div>
+                  @if (rc.isSimulated || rc.providerName === 'LocalDemoSimulator') {
+                    <div class="py-alert warn" role="note" style="margin: 10px 14px 0;">
+                      Demo payment · no money charged. Recorded for local Development walkthroughs.
+                    </div>
+                  }
                   <div class="pr-row">
                     <span>{{ 'payments.receiptNoLabel' | transloco }}</span>
                     <strong>{{ rc.receiptNumber }}</strong>
@@ -340,8 +378,8 @@ type PaymentTab = 'PY-01' | 'PY-02' | 'PY-04' | 'PY-05' | 'PY-06';
                     <strong>{{ rc.paidAtUtc | date:'medium':'UTC' }} UTC</strong>
                   </div>
                 </section>
-                @if (receiptEnrollmentActive()) {
-                  <a class="btn secondary" routerLink="/student/classes">{{ 'payments.openClassBtn' | transloco }}</a>
+                @if (receiptEnrollmentActive() || rc.paymentStatus === 'Completed') {
+                  <a class="btn secondary" routerLink="/student/classes">Go to My Classes →</a>
                 }
               }
             </div>
@@ -526,6 +564,7 @@ export class PaymentsPageComponent implements OnInit {
   readonly loadingOrder = signal(false);
   readonly creatingOrder = signal(false);
   readonly initiatingPayment = signal(false);
+  readonly simulatingPayment = signal(false);
   readonly checkoutError = signal<string | null>(null);
   readonly cancelledBanner = signal(false);
   readonly activeOrder = signal<CheckoutOrderDetailResponse | null>(null);
@@ -728,7 +767,7 @@ export class PaymentsPageComponent implements OnInit {
 
   proceedToPayHere(): void {
     const order = this.activeOrder();
-    if (!order || this.initiatingPayment() || this.isHoldExpired()) return;
+    if (!order || this.initiatingPayment() || this.simulatingPayment() || this.isHoldExpired()) return;
 
     this.initiatingPayment.set(true);
     this.checkoutError.set(null);
@@ -747,6 +786,40 @@ export class PaymentsPageComponent implements OnInit {
       error: (err) => {
         this.initiatingPayment.set(false);
         this.checkoutError.set(extractPaymentApiError(err, 'Could not initiate PayHere checkout.'));
+      },
+    });
+  }
+
+  simulateLocalPayment(): void {
+    const order = this.activeOrder();
+    if (!order || this.simulatingPayment() || this.initiatingPayment() || this.isHoldExpired()) return;
+
+    this.simulatingPayment.set(true);
+    this.checkoutError.set(null);
+
+    this.api.simulateLocalPayment(order.orderId).subscribe({
+      next: (status) => {
+        this.simulatingPayment.set(false);
+        this.clearHoldTimer();
+        this.paymentStatus.set(status);
+        this.statusError.set(null);
+        this.writeSessionValue('urguru_last_payment_id', status.paymentId);
+        this.writeSessionValue('urguru_last_order_id', status.orderId);
+        this.activeOrder.update((current) =>
+          current
+            ? {
+                ...current,
+                status: status.orderStatus,
+                latestPaymentId: status.paymentId,
+                latestPaymentStatus: status.paymentStatus,
+              }
+            : current,
+        );
+        this.step.set('PY-02');
+      },
+      error: (err) => {
+        this.simulatingPayment.set(false);
+        this.checkoutError.set(extractPaymentApiError(err, 'Could not complete simulated payment.'));
       },
     });
   }

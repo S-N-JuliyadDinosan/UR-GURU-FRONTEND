@@ -1,36 +1,93 @@
 :host {
+  display: block;
   min-width: 0;
 }
-form.panel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 8px 20px;
+.batch-heading,
+.batch-toolbar,
+.batch-actions,
+.batch-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.batch-heading h1,
+.batch-panel h2,
+.batch-row h3 {
+  margin: 0;
+}
+.batch-panel {
   margin-block: 18px;
-}
-form h2,
-form p,
-form small {
-  grid-column: 1/-1;
-}
-.panel {
-  margin-block: 16px;
   overflow-wrap: anywhere;
 }
-.draft-badge {
-  display: inline-block;
-  background: #edf5ff;
-  color: #164794;
-  padding: 5px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+.batch-toolbar,
+.batch-row {
+  justify-content: space-between;
 }
-dl {
+.batch-toolbar > div {
+  flex: 1 1 18rem;
+}
+.batch-toolbar select {
+  margin-top: 10px;
+  width: 100%;
+}
+.batch-grid {
   display: grid;
-  grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr);
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px 20px;
 }
-dd {
-  margin: 0;
+.batch-form fieldset {
+  border: 1px solid #cbd9ee;
+  border-radius: 14px;
+  margin: 18px 0;
+  min-inline-size: 0;
+  padding: 16px;
+}
+.batch-form legend {
+  font-weight: 700;
+  padding-inline: 8px;
+}
+.batch-form fieldset p,
+.batch-row p {
+  margin: 4px 0 10px;
+}
+.batch-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.batch-row {
+  border: 1px solid #cbd9ee;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.draft-badge {
+  background: #e4eeff;
+  border-radius: 999px;
+  color: #164794;
+  padding: 5px 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.batch-primary {
+  background: #1747d4;
+  color: #fff;
+  border-color: #1747d4;
+}
+.batch-error {
+  color: #a7182a;
+}
+.batch-operations summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }
 button:disabled {
   opacity: 0.55;
@@ -39,7 +96,8 @@ button:disabled {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-a:focus-visible {
+a:focus-visible,
+summary:focus-visible {
   outline: 3px solid #75baff;
   outline-offset: 2px;
 }

@@ -1,3 +1,4 @@
+import { LiveSessionsApiService } from './live-sessions-api.service';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpEventType, HttpHeaders } from '@angular/common/http';
 import { Observable, catchError, filter, forkJoin, map, of, switchMap, throwError } from 'rxjs';
@@ -113,75 +114,46 @@ export class TeacherDashboardApiAdapter implements TeacherDashboardPort {
   private readonly api = inject(ApiClient);
   private readonly session = inject(SessionService);
 
+  private readonly liveSessions = inject(LiveSessionsApiService);
+
   readCurrent(): Observable<TeacherDashboardSnapshot> {
     const ownerId = this.session.current()?.identity?.id ?? '';
     return forkJoin({
-      classes: this.api
-        .get<{ items: { id: string; title: string; status: string }[] }>('/teacher/classes?page=1&pageSize=50')
-        .pipe(catchError(() => of({ items: [] as { id: string; title: string; status: string }[] }))),
-      earnings: this.api
-        .get<{ availableBalance?: number; totalEarned?: number; currencyCode?: string }>('/teacher/me/earnings')
-        .pipe(catchError(() => of(null))),
+      classes: this.liveSessions.listTeacherClasses(),
+      earnings: this.api.get<{
+        accruedNetEarnings: number | null;
+        currencyCode: string;
+      }>('/teacher/me/earnings').pipe(catchError(() => of(null))),
     }).pipe(
       switchMap(({ classes, earnings }) => {
-        const classItems = classes.items ?? [];
-        const activeOfferings = classItems.filter((c) => c.status?.toLowerCase() === 'published').length;
-        const firstClass = classItems[0];
-        const sessions$: Observable<ConfirmedLesson[]> = firstClass
-          ? this.api.get<{ id: string }[]>(`/teacher/classes/${encodeURIComponent(firstClass.id)}/batches`).pipe(
-              catchError(() => of([])),
-              switchMap((batches) => {
-                const firstBatch = batches?.[0];
-                if (!firstBatch) return of([]);
-                return this.api
-                  .get<{
-                    items: {
-                      id: string;
-                      title: string;
-                      scheduledStartAtUtc: string;
-                      scheduledEndAtUtc: string;
-                      status: string;
-                    }[];
-                  }>(`/batches/${encodeURIComponent(firstBatch.id)}/sessions?page=1&pageSize=20`)
-                  .pipe(
-                    catchError(() => of({ items: [] })),
-                    map((res) =>
-                      (res.items ?? []).map((s) => {
-                        const startMs = Date.parse(s.scheduledStartAtUtc);
-                        const endMs = Date.parse(s.scheduledEndAtUtc);
-                        const lower = (s.status || '').toLowerCase();
-                        return {
-                          reference: s.id,
-                          title: s.title,
-                          subject: firstClass.title,
-                          startsAt: s.scheduledStartAtUtc,
-                          timezone: 'Asia/Colombo',
-                          durationMinutes: Number.isFinite(startMs) && Number.isFinite(endMs)
-                            ? Math.max(15, Math.round((endMs - startMs) / 60000))
-                            : 60,
-                          state: lower === 'cancelled'
-                            ? 'cancelled'
-                            : lower === 'completed'
-                              ? 'completed'
-                              : 'scheduled',
-                        } as ConfirmedLesson;
-                      }),
-                    ),
-                  );
-              }),
-            )
+        const classItems = classes.items;
+        const sessions$ = classItems.length
+          ? forkJoin(classItems.map((cls) => this.liveSessions.listClassBatches(cls.id).pipe(
+              switchMap((batches) => batches.length
+                ? forkJoin(batches.map((batch) => this.liveSessions.listBatchSessions(batch.id))).pipe(
+                    map((pages) => pages.flatMap((page) => page.items.map((session): ConfirmedLesson => ({
+                      reference: session.id,
+                      title: session.title,
+                      subject: cls.title,
+                      startsAt: session.scheduledStartAtUtc,
+                      timezone: 'Asia/Colombo',
+                      durationMinutes: (Date.parse(session.scheduledEndAtUtc) - Date.parse(session.scheduledStartAtUtc)) / 60000,
+                      state: session.status === 'Cancelled'
+                        ? 'cancelled'
+                        : session.status === 'Completed' ? 'completed' : 'scheduled',
+                    })))),
+                  )
+                : of([])),
+            ))).pipe(map((groups) => groups.flat()))
           : of([]);
 
         return sessions$.pipe(
           map((sessions) => ({
             ownerId,
-            activeOfferings,
+            activeOfferings: classItems.filter((cls) => cls.status === 'Published').length,
             enrolledStudents: null,
-            earnings: earnings
-              ? {
-                  amount: earnings.totalEarned ?? earnings.availableBalance ?? 0,
-                  currency: earnings.currencyCode ?? 'LKR',
-                }
+            earnings: earnings?.accruedNetEarnings != null
+              ? { amount: earnings.accruedNetEarnings, currency: earnings.currencyCode }
               : null,
             sessions,
           })),
@@ -322,11 +294,10 @@ export class TeacherClassReadApiAdapter implements TeacherClassReadPort {
           return forkJoin(
             items.map((cls) =>
               this.api
-                .get<{ id: string; batchName: string; capacity: number; availableSeats?: number | null }[]>(
+                .get<{ id: string; batchName: string; capacity: number; status: string; startsOn: string; endsOn: string; availableSeats?: number | null }[]>(
                   `/teacher/classes/${encodeURIComponent(cls.id)}/batches`,
                 )
                 .pipe(
-                  catchError(() => of([])),
                   map((batches) => ({
                     ownerId,
                     serverReference: cls.id,
@@ -340,6 +311,9 @@ export class TeacherClassReadApiAdapter implements TeacherClassReadPort {
                       name: b.batchName,
                       capacity: Math.min(20, Math.max(1, b.capacity || 20)),
                       availableSeats: b.availableSeats ?? null,
+                      status: b.status,
+                      startsOn: b.startsOn,
+                      endsOn: b.endsOn,
                     })),
                   })),
                 ),
@@ -358,29 +332,33 @@ export class TeacherRosterApiAdapter implements TeacherRosterPort {
   readBatch(classReference: string, batchReference: string, _cursor: string | null): Observable<RosterSnapshot> {
     const ownerId = this.session.current()?.identity?.id ?? '';
     return forkJoin({
-      batch: this.api
-        .get<{ capacity?: number; confirmedSeats?: number; availableSeats?: number }>(`/batches/${encodeURIComponent(batchReference)}`)
-        .pipe(catchError(() => of({ capacity: 20 } as { capacity?: number; confirmedSeats?: number; availableSeats?: number }))),
+      ownedBatches: this.api.get<{ id: string; capacity: number }[]>(
+        `/teacher/classes/${encodeURIComponent(classReference)}/batches`,
+      ),
+      seats: this.api
+        .get<{ reservedSeats: number; availableSeats: number }>(`/batches/${encodeURIComponent(batchReference)}`)
+        .pipe(catchError(() => of(null))),
       students: this.api.get<{
-        items: { studentId?: string; id?: string; studentName?: string; fullName?: string; status?: string }[];
+        items: { studentId: string; displayName: string; status: string }[];
         totalCount?: number;
       }>(`/teacher/batches/${encodeURIComponent(batchReference)}/students?page=1&pageSize=50`),
     }).pipe(
-      map(({ batch, students }) => {
-        const capacity = Math.min(20, Math.max(1, batch.capacity ?? 20));
-        const rows = (students.items ?? []).map((s, idx) => ({
-          reference: s.studentId ?? s.id ?? `student-${idx}`,
-          displayName: (s.studentName ?? s.fullName ?? 'Student').trim() || 'Student',
-          enrollmentLabel: (s.status ?? 'Active').trim() || 'Active',
+      map(({ ownedBatches, seats, students }) => {
+        const batch = ownedBatches.find(({ id }) => id === batchReference);
+        if (!batch) throw new Error('The selected batch no longer belongs to this class.');
+        const rows = students.items.map((s) => ({
+          reference: s.studentId,
+          displayName: s.displayName,
+          enrollmentLabel: s.status,
         }));
         return {
           ownerId,
           classReference,
           batchReference,
-          capacity,
+          capacity: batch.capacity,
           enrolledCount: students.totalCount ?? rows.length,
-          reservedCount: null,
-          availableSeats: batch.availableSeats ?? Math.max(0, capacity - rows.length),
+          reservedCount: seats?.reservedSeats ?? null,
+          availableSeats: seats?.availableSeats ?? null,
           students: rows,
           nextCursor: null,
         };

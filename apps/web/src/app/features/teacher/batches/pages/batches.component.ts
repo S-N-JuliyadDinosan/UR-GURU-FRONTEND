@@ -32,8 +32,24 @@ export class BatchesPageComponent {
   private readonly router = inject(Router);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   private readonly confirmation = inject(DraftConfirmation);
-  protected readonly parent = computed(() =>
-    this.classes.offerings().find((o) => o.localId === this.params().get('classId')),
+  protected readonly parent = computed(() => {
+    const key = this.params().get('classId');
+    return this.classes.offerings().find((row) => row.localId === key || row.serverReference === key);
+  });
+  protected readonly serverClass = computed(() => {
+    const reference = this.parent()?.serverReference ?? this.params().get('classId');
+    return this.classes.confirmed()?.find((row) => row.serverReference === reference);
+  });
+  protected readonly classKey = computed(() =>
+    this.serverClass()?.serverReference ?? this.parent()?.localId ?? '',
+  );
+  protected readonly localClasses = computed(() =>
+    this.classes.offerings().filter((row) =>
+      !this.classes.confirmed()?.some((confirmed) => confirmed.serverReference === row.serverReference),
+    ),
+  );
+  protected readonly serverReference = computed(() =>
+    this.serverClass()?.serverReference ?? this.parent()?.serverReference,
   );
   protected readonly selected = computed(() =>
     this.classes
@@ -41,10 +57,11 @@ export class BatchesPageComponent {
       .find((b) => b.localId === this.params().get('id') && b.parentId === this.parent()?.localId),
   );
   protected readonly rows = computed(() =>
-    this.classes.batches().filter((b) => b.parentId === this.parent()?.localId),
+    this.classes.batches().filter((b) => b.parentId === this.parent()?.localId && (!this.serverReference() || !b.serverReference)),
   );
   protected readonly step = computed(() => this.params().get('step'));
   protected draft: BatchFields = this.empty();
+  protected endDate = '';
   private baseline = '';
   private editOwner = '';
   private revision?: number;
@@ -57,7 +74,7 @@ export class BatchesPageComponent {
       date: '',
       time: '',
       duration: null,
-      timezone: null,
+      timezone: 'Asia/Colombo',
     };
   }
   constructor() {
@@ -81,6 +98,7 @@ export class BatchesPageComponent {
               timezone: row.schedule.timezone,
             }
           : this.empty();
+        this.endDate = '';
         this.revision = row?.revision;
         this.editOwner = owner;
         this.baseline = JSON.stringify(this.draft);
@@ -88,11 +106,14 @@ export class BatchesPageComponent {
       });
     });
   }
+  ngOnInit(): void {
+    this.classes.refresh();
+  }
   protected dirty(): boolean {
     return (
       this.step() !== 'details' &&
       this.editOwner === this.classes.ownerKey() &&
-      JSON.stringify(this.draft) !== this.baseline
+      (JSON.stringify(this.draft) !== this.baseline || !!this.endDate)
     );
   }
   validateCapacity(value: unknown = this.draft.capacity): boolean {
@@ -107,46 +128,55 @@ export class BatchesPageComponent {
       queryParams: id ? { classId: id } : {},
     });
     if (!moved)
-      picker.control.setValue(this.parent()?.localId ?? '', {
+      picker.control.setValue(this.classKey(), {
         emitEvent: false,
         emitViewToModelChange: false,
       });
   }
   protected async save(): Promise<void> {
     const parent = this.parent();
+    const reference = this.serverReference();
     if (
-      (this.step() && !['create', 'edit'].includes(this.step()!)) ||
+      !['create', 'edit'].includes(this.step() ?? '') ||
       this.saving ||
-      !parent ||
+      (!parent && !reference) ||
       this.editOwner !== this.classes.ownerKey() ||
       (this.step() === 'edit' && !this.selected()) ||
       !this.validateCapacity()
     )
       return;
     this.saving = true;
-    if (this.classes.serverWritesAvailable && this.step() === 'create') {
-      const targetClassId = (parent as { serverReference?: string }).serverReference ?? parent.localId;
-      const serverBatchId = await this.classes.saveBatchToServer(targetClassId, this.draft);
-      if (!serverBatchId) {
-        this.saving = false;
+    try {
+      if (reference && this.step() === 'create') {
+        if (!this.classes.serverWritesAvailable || !this.endDate || !this.draft.duration)
+          return;
+        if (!(await this.classes.saveBatchToServer(reference, this.draft, this.endDate))) return;
+        this.endDate = '';
+        this.baseline = JSON.stringify(this.draft);
+        await this.router.navigate(['/teacher/batches'], { queryParams: { classId: reference } });
         return;
       }
-    }
-    const id = this.classes.saveBatch(
-      parent.localId,
-      this.draft,
-      this.step() === 'edit' ? (this.params().get('id') ?? undefined) : undefined,
-      this.revision,
-    );
-    if (!id) {
-      this.saving = false;
-      return;
-    }
-    this.baseline = JSON.stringify(this.draft);
-    try {
+      if (!parent || this.selected()?.serverReference) return;
+      const id = this.classes.saveBatch(
+        parent.localId,
+        this.draft,
+        this.step() === 'edit' ? (this.params().get('id') ?? undefined) : undefined,
+        this.revision,
+      );
+      if (!id) return;
+      this.baseline = JSON.stringify(this.draft);
       await this.router.navigate(['/teacher/batches'], {
         queryParams: { classId: parent.localId, step: 'details', id },
       });
+    } finally {
+      this.saving = false;
+    }
+  }
+  protected async activate(batchId: string): Promise<void> {
+    if (this.saving || this.classes.busy()) return;
+    this.saving = true;
+    try {
+      await this.classes.scheduleBatch(batchId);
     } finally {
       this.saving = false;
     }
@@ -155,9 +185,10 @@ export class BatchesPageComponent {
     if (this.dirty() && !(await this.confirmation.ask('unsaved'))) return;
     this.baseline = JSON.stringify(this.draft);
     await this.router.navigate(['/teacher/batches'], {
-      queryParams: this.parent() ? { classId: this.parent()!.localId } : {},
+      queryParams: this.classKey() ? { classId: this.classKey() } : {},
     });
     this.draft = this.empty();
+    this.endDate = '';
     this.baseline = JSON.stringify(this.draft);
   }
   confirmLeave(): boolean | Promise<boolean> {

@@ -116,6 +116,24 @@ it('creates a class with the selected subject from the matching curriculum strea
   expect(api.post).toHaveBeenCalledWith('/teacher/classes', expect.objectContaining({ subjectIds: ['biology'] }));
 });
 
+it('saves an explicitly selected A/L grade when the account has no stored grade preferences', async () => {
+  const api = { get: vi.fn(), post: vi.fn().mockReturnValue(of({ id: 'created-class' })) };
+  api.get.mockReturnValueOnce(of([{ id: 'science', code: 'BIO' }]));
+  api.get.mockReturnValueOnce(of([{ id: 'biology', name: 'Biology' }]));
+  const { classes, tutor } = setup(false, true, false, api);
+  tutor.preferences.update((prefs) => ({ ...prefs, grades: [] }));
+
+  expect(classes.allowedGrades()).toEqual(['Grade 12', 'Grade 13']);
+  expect(await classes.saveOfferingToServer({ ...fields(), grade: '' })).toBeNull();
+  expect(api.post).not.toHaveBeenCalled();
+
+  const offering = { ...fields(), grade: 'Grade 13' };
+  expect(await classes.saveOfferingToServer(offering)).toBe('created-class');
+  expect(api.get).toHaveBeenLastCalledWith('/curriculum/subjects?streamId=science&grade=13&medium=Tamil');
+  expect(api.post).toHaveBeenCalledWith('/teacher/classes', expect.objectContaining({ grade: 13 }));
+  expect(classes.saveOffering(offering)).not.toBeNull();
+});
+
 it('does not create a class under a different subject when the requested subject is unavailable', async () => {
   const api = { get: vi.fn(), post: vi.fn() };
   api.get.mockReturnValueOnce(of([{ id: 'science', code: 'BIO' }]));
@@ -125,6 +143,73 @@ it('does not create a class under a different subject when the requested subject
   expect(await classes.saveOfferingToServer(fields())).toBeNull();
   expect(classes.error()).toContain('selected subject is unavailable');
   expect(api.post).not.toHaveBeenCalled();
+});
+
+it('creates and activates a batch for a server class without a local draft', async () => {
+  const api = {
+    post: vi.fn().mockReturnValue(of({ id: 'server-batch-test' })),
+    patch: vi.fn().mockReturnValue(of({ id: 'server-batch-test', status: 'Scheduled' })),
+  };
+  const { classes, read } = setup(true, true, false, api);
+  const confirmed = response()[0];
+  read.mockReturnValue(of([{ ...confirmed, batches: [] }]));
+  const harness = await RouterTestingHarness.create(
+    '/teacher/batches?classId=server-class-test&step=create',
+  );
+  const component = harness.routeDebugElement!.componentInstance as {
+    draft: BatchFields;
+    endDate: string;
+    save(): Promise<void>;
+    activate(id: string): Promise<void>;
+  };
+
+  const form = harness.routeNativeElement!.querySelector('form')!;
+  expect(form.querySelector('input[name=endDate]')).toBeTruthy();
+  expect(form.querySelector('input[name=capacity]')!.getAttribute('max')).toBe('20');
+  component.draft = { ...batch('New batch'), duration: 60, timezone: 'Asia/Colombo' };
+  component.endDate = '2027-01-30';
+  read.mockReturnValue(of([{
+    ...confirmed,
+    batches: [{ ...confirmed.batches[0], name: 'New batch', status: 'Draft' }],
+  }]));
+  await component.save();
+
+  expect(api.post).toHaveBeenCalledWith('/teacher/classes/server-class-test/batches', expect.objectContaining({
+    batchName: 'New batch',
+    endsOn: '2027-01-30',
+    schedules: [expect.objectContaining({ dayOfWeek: 'Saturday', effectiveTo: '2027-01-30' })],
+  }));
+  expect(classes.batches()).toEqual([]);
+  harness.detectChanges();
+  expect(harness.routeNativeElement!.textContent).toContain('New batch');
+  read.mockReturnValue(of([{
+    ...confirmed,
+    batches: [{ ...confirmed.batches[0], name: 'New batch', status: 'Scheduled' }],
+  }]));
+  await component.activate('server-batch-test');
+  expect(api.patch).toHaveBeenCalledWith('/teacher/batches/server-batch-test', { status: 'Scheduled' });
+  expect(classes.confirmed()?.[0].batches[0].status).toBe('Scheduled');
+});
+
+it('keeps a linked class ID for edits and batch creation', async () => {
+  const api = {
+    get: vi.fn().mockReturnValueOnce(of([{ id: 'science', code: 'BIO' }]))
+      .mockReturnValueOnce(of([{ id: 'biology', name: 'Biology' }])),
+    patch: vi.fn().mockReturnValue(of({ id: 'server-class' })),
+    post: vi.fn().mockReturnValue(of({ id: 'server-batch' })),
+  };
+  const { classes } = setup(false, true, false, api);
+  const localId = classes.saveOffering(fields(), undefined, undefined, 'server-class');
+  const linked = classes.offerings().find((offering) => offering.localId === localId)!;
+  expect(linked.serverReference).toBe('server-class');
+  expect(await classes.saveOfferingToServer(fields('Updated'), linked.serverReference)).toBe('server-class');
+  expect(api.patch).toHaveBeenCalledWith('/teacher/classes/server-class', expect.objectContaining({ title: 'Updated' }));
+  expect(await classes.saveBatchToServer(linked.serverReference!, { ...batch(), time: '00:15', duration: 45 })).toBe('server-batch');
+  expect(api.post).toHaveBeenCalledWith('/teacher/classes/server-class/batches', expect.objectContaining({
+    startsOn: '2027-01-02',
+    endsOn: '2027-04-02',
+    schedules: [expect.objectContaining({ dayOfWeek: 'Saturday', startTime: '00:15:00', endTime: '01:00:00' })],
+  }));
 });
 describe('T09 local class/batch integrity', () => {
   it('creates independent stable class IDs without a one-class-per-subject restriction', () => {
@@ -543,9 +628,7 @@ describe('T09 class/batch navigation and confirmations', () => {
     expect(harness.routeNativeElement!.textContent).toContain(
       'Selected private draft is unavailable.',
     );
-    expect(
-      harness.routeNativeElement!.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled,
-    ).toBe(true);
+    expect(harness.routeNativeElement!.querySelector('button[type=submit]')).toBeNull();
   });
   it('confirms dependent discard, supports cancel, and removes no unrelated rows', async () => {
     const { classes } = setup();
@@ -611,12 +694,8 @@ describe('T09 class/batch navigation and confirmations', () => {
     )!;
     expect(publish.disabled).toBe(true);
     await harness.navigateByUrl('/teacher/batches?classId=' + id + '&step=details&id=' + child);
-    expect(
-      Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
-        (b) => b.textContent?.trim() === 'Activate batch',
-      )!.disabled,
-    ).toBe(true);
-    expect(harness.routeNativeElement!.textContent).toContain('Availability unavailable');
+    expect(harness.routeNativeElement!.textContent).toContain('Private batch drafts');
+    expect(harness.routeNativeElement!.textContent).not.toContain('Activate batch');
     expect(harness.routeNativeElement!.querySelector('input[name=price]')).toBeNull();
   });
   it('translates new relationship, discard, migration and unavailable labels', () => {

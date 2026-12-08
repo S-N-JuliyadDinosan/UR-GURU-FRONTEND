@@ -10,6 +10,7 @@ import { TutorSessionState } from './session-state.service';
 import {
   BatchFields,
   LocalSchedule,
+  AL_CLASS_GRADES,
   batchSchedules,
   ClassDraftBundle,
   ClassFields,
@@ -27,6 +28,10 @@ import {
 export class TeacherClasses {
   readonly account = inject(TeacherAccount);
   private readonly tutor = inject(TutorDraftService);
+  readonly allowedGrades = computed(() => {
+    const { grades } = this.tutor.preferences();
+    return grades.length ? grades : AL_CLASS_GRADES;
+  });
   private readonly state = inject(TutorSessionState);
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(ApiClient, { optional: true });
@@ -133,13 +138,13 @@ export class TeacherClasses {
   private eligible(fields: ClassFields): boolean {
     return (
       validClass(fields) &&
-      this.tutor.preferences().grades.includes(fields.grade) &&
+      this.allowedGrades().includes(fields.grade) &&
       this.tutor.preferences().stream === fields.stream &&
       this.tutor.subjects().includes(fields.subject) &&
       this.tutor.teachingMedia().includes(fields.medium)
     );
   }
-  saveOffering(fields: ClassFields, id?: string, revision?: number): string | null {
+  saveOffering(fields: ClassFields, id?: string, revision?: number, serverReference?: string): string | null {
     if (!this.eligible(fields)) {
       this.error.set('Complete valid class details using your registered teaching preferences.');
       return null;
@@ -160,6 +165,7 @@ export class TeacherClasses {
         medium: fields.medium,
         capacity: Number(fields.capacity),
         localId: nextId,
+        serverReference: serverReference ?? old?.serverReference,
         ownerKey: this.ownerKey(),
         revision: (old?.revision ?? 0) + 1,
         provenance: 'local-draft' as const,
@@ -181,7 +187,7 @@ export class TeacherClasses {
       return true;
     });
   }
-  saveBatch(parentId: string, fields: BatchFields, id?: string, revision?: number): string | null {
+  saveBatch(parentId: string, fields: BatchFields, id?: string, revision?: number, serverReference?: string): string | null {
     if (
       !validBatchFields(fields) ||
       !sameDayDuration(fields.time, fields.duration) ||
@@ -204,6 +210,7 @@ export class TeacherClasses {
       }
       const next = {
         localId: nextId,
+        serverReference: serverReference ?? old?.serverReference,
         parentId,
         ownerKey: this.ownerKey(),
         revision: (old?.revision ?? 0) + 1,
@@ -421,15 +428,16 @@ export class TeacherClasses {
     }
   }
 
-  async saveOfferingToServer(fields: ClassFields): Promise<string | null> {
+  async saveOfferingToServer(fields: ClassFields, reference?: string): Promise<string | null> {
     if (!this.api || !this.account.identity() || this.account.preview()) return null;
+    const owner = this.account.currentSession();
     this.error.set('');
     if (!this.eligible(fields)) {
       this.error.set('Complete valid class details using your registered teaching preferences.');
       return null;
     }
     try {
-      const gradeNum = Number(String(fields.grade).replace(/\D/g, '')) || 12;
+      const gradeNum = Number(fields.grade.replace('Grade ', ''));
       const streams = await firstValueFrom(
         this.api.get<{ id: string; code: string }[]>('/curriculum/streams'),
       );
@@ -441,23 +449,30 @@ export class TeacherClasses {
       }
       const query = new URLSearchParams({ streamId: stream.id, grade: String(gradeNum), medium: fields.medium });
       const subjects = await firstValueFrom(this.api.get<{ id: string; name: string }[]>(`/curriculum/subjects?${query}`));
-      const subject = subjects.find(({ name }) => name.toLowerCase() === fields.subject.toLowerCase());
+      if (owner !== this.account.currentSession()) return null;
+      const selectedSubject = fields.subject.trim().toLowerCase();
+      const subject = subjects.find(({ name }) => name.trim().toLowerCase() === selectedSubject);
       if (!subject) {
-        this.error.set('The selected subject is unavailable for this grade and medium.');
+        this.error.set(
+          'The selected subject is unavailable in the curriculum catalog. Choose another registered subject if available, or ask an administrator to check that this subject is active and has a current syllabus.',
+        );
         return null;
       }
-      const created = await firstValueFrom(
-        this.api.post<{ id: string }>('/teacher/classes', {
-          title: fields.title.trim(),
-          description: fields.description.trim(),
-          grade: gradeNum,
-          medium: fields.medium,
-          subjectIds: [subject.id],
-        }),
-      );
+      const payload = {
+        title: fields.title.trim(),
+        description: fields.description.trim(),
+        grade: gradeNum,
+        medium: fields.medium,
+        subjectIds: [subject.id],
+      };
+      const saved = await firstValueFrom(reference
+        ? this.api.patch<{ id: string }>(`/teacher/classes/${encodeURIComponent(reference)}`, payload)
+        : this.api.post<{ id: string }>('/teacher/classes', payload));
+      if (owner !== this.account.currentSession()) return null;
       this.refresh();
-      return created.id;
+      return saved.id;
     } catch (err: unknown) {
+      if (owner !== this.account.currentSession()) return null;
       const msg = (err as { error?: { detail?: string; error?: string } })?.error?.detail ||
         (err as { error?: { error?: string } })?.error?.error ||
         'Could not save class offering to server.';
@@ -466,20 +481,36 @@ export class TeacherClasses {
     }
   }
 
-  async saveBatchToServer(classId: string, fields: BatchFields): Promise<string | null> {
+  async saveBatchToServer(classId: string, fields: BatchFields, endDate?: string): Promise<string | null> {
     if (!this.api || !this.account.identity() || this.account.preview()) return null;
+    const owner = this.account.currentSession();
     this.error.set('');
+    const duration = fields.duration ?? 60;
+    const timezone = fields.timezone ?? 'Asia/Colombo';
+    if (!validBatchFields(fields) || !Number.isInteger(duration) ||
+        !sameDayDuration(fields.time, duration) || !scheduleInstant(fields.date, fields.time, timezone)) {
+      this.error.set('Enter a valid batch schedule and a whole number of minutes.');
+      return null;
+    }
+    const [hours, minutes] = fields.time.split(':').map(Number);
+    const endMinutes = hours * 60 + minutes + duration;
+    if (endMinutes === 1440) {
+      this.error.set('The batch schedule must end before midnight.');
+      return null;
+    }
     try {
-      const start = new Date(`${fields.date}T00:00:00`);
-      const end = new Date(start.getTime() + 90 * 24 * 60 * 60 * 1000);
-      const endsOn = end.toISOString().slice(0, 10);
-      const dayOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][start.getDay()];
-      const [hh, mm] = (fields.time || '09:00').split(':').map(Number);
-      const startMin = (hh || 9) * 60 + (mm || 0);
-      const endMin = Math.min(23 * 60 + 59, startMin + Math.max(30, Number(fields.duration) || 60));
+      const start = new Date(`${fields.date}T00:00:00Z`);
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + 90);
+      const endsOn = endDate ?? end.toISOString().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || endsOn < fields.date || !scheduleInstant(endsOn, fields.time, timezone)) {
+        this.error.set('Enter a batch end date on or after the start date.');
+        return null;
+      }
+      const dayOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][start.getUTCDay()];
       const pad = (n: number) => String(n).padStart(2, '0');
-      const startTime = `${pad(Math.floor(startMin / 60))}:${pad(startMin % 60)}:00`;
-      const endTime = `${pad(Math.floor(endMin / 60))}:${pad(endMin % 60)}:00`;
+      const startTime = `${fields.time}:00`;
+      const endTime = `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}:00`;
       const created = await firstValueFrom(
         this.api.post<{ id: string }>(`/teacher/classes/${encodeURIComponent(classId)}/batches`, {
           batchName: fields.name.trim(),
@@ -491,16 +522,18 @@ export class TeacherClasses {
               dayOfWeek,
               startTime,
               endTime,
-              timeZoneId: fields.timezone || 'Asia/Colombo',
+              timeZoneId: timezone,
               effectiveFrom: fields.date,
               effectiveTo: endsOn,
             },
           ],
         }),
       );
+      if (owner !== this.account.currentSession()) return null;
       this.refresh();
       return created.id;
     } catch (err: unknown) {
+      if (owner !== this.account.currentSession()) return null;
       const msg = (err as { error?: { detail?: string; error?: string } })?.error?.detail ||
         (err as { error?: { error?: string } })?.error?.error ||
         'Could not save batch to server.';
@@ -508,4 +541,23 @@ export class TeacherClasses {
       return null;
     }
   }
+  async scheduleBatch(reference: string): Promise<boolean> {
+    if (!this.api || !this.serverWritesAvailable) return false;
+    const owner = this.account.currentSession();
+    this.error.set('');
+    try {
+      await firstValueFrom(this.api.patch(`/teacher/batches/${encodeURIComponent(reference)}`, {
+        status: 'Scheduled',
+      }));
+      if (owner !== this.account.currentSession()) return false;
+      this.refresh();
+      return true;
+    } catch (err: unknown) {
+      if (owner === this.account.currentSession()) {
+        this.error.set((err as { error?: { detail?: string } })?.error?.detail || 'Could not schedule this batch.');
+      }
+      return false;
+    }
+  }
+
 }

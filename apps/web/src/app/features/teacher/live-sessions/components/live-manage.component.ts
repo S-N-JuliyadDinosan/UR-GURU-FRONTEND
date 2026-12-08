@@ -12,9 +12,12 @@ import {
   ClassBatchSummaryDto,
   LiveSessionDto,
   LiveSessionsApiService,
+  StudentLiveAttendanceSummaryDto,
+  mapPublishSources,
   TeacherClassSummaryDto,
 } from '../../live-sessions-api.service';
 import { TEACHER_LIVE_CONFIG, providerUrl } from '../../live-classroom.model';
+import { LiveMeetingRoomComponent } from '../../../shared/live-classroom/live-meeting-room.component';
 
 interface BatchStudentDto {
   studentId: string;
@@ -25,128 +28,129 @@ interface BatchStudentDto {
 @Component({
   selector: 'ur-teacher-live-manage',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, LiveMeetingRoomComponent],
   template: `
     @if (!isPreviewMode()) {
-      <section class="live-manage-panel" aria-label="Backend live session management">
-        <div class="lm-head">
-          <div>
-            <h2>Authorized Batch Sessions &amp; LiveKit</h2>
-            <p>Schedule, manage, start/join, moderate, and end live sessions backed by UR GURU API.</p>
-          </div>
-          <button type="button" class="lm-btn" (click)="loadClasses()" [disabled]="busy()">Refresh</button>
+      @if (activeRoom(); as room) {
+        <div class="lm-meeting-wrap">
+          <ur-live-meeting-room
+            [room]="room"
+            role="teacher"
+            [sessionId]="connectedSessionId() || ''"
+            [sessionTitle]="activeSession()?.title || 'Live Session'"
+            [classTitle]="activeClassTitle()"
+            [batchName]="activeBatchName()"
+            [actualStartAtUtc]="activeSession()?.actualStartAtUtc || null"
+            [cameraAllowed]="mediaPermissions().camera"
+            [microphoneAllowed]="mediaPermissions().microphone"
+            [screenAllowed]="mediaPermissions().screenShare"
+            [enrolledStudents]="batchStudents()"
+            [attendanceRows]="attendanceRows()"
+            [attendanceLoading]="attendanceLoading()"
+            [moderationBusy]="busy()"
+            [statusBanner]="errorMessage() || statusMessage()"
+            (leaveRoom)="leaveRoom()"
+            (endClass)="endActiveSession()"
+            (muteParticipant)="muteStudent(connectedSessionId() || '', $event.studentId)"
+            (removeParticipant)="removeStudent(connectedSessionId() || '', $event.studentId)"
+            (toggleScreenShare)="toggleScreenShare(connectedSessionId() || '', $event.studentId, $event.canScreenShare)"
+            (refreshAttendance)="loadAttendance(connectedSessionId() || '')"
+          />
         </div>
-
-        <div class="lm-selectors">
-          <label>
-            <span>Class</span>
-            <select [(ngModel)]="selectedClassId" name="selectedClassId" (change)="onClassChange()">
-              <option value="">Select class</option>
-              @for (c of classes(); track c.id) {
-                <option [value]="c.id">{{ c.title }} ({{ c.status }})</option>
-              }
-            </select>
-          </label>
-          <label>
-            <span>Batch</span>
-            <select [(ngModel)]="selectedBatchId" name="selectedBatchId" (change)="onBatchChange()" [disabled]="!selectedClassId">
-              <option value="">Select batch</option>
-              @for (b of batches(); track b.id) {
-                <option [value]="b.id">{{ b.batchName }} ({{ b.status }})</option>
-              }
-            </select>
-          </label>
-        </div>
-
-        @if (errorMessage()) {
-          <div class="lm-alert error" role="alert">{{ errorMessage() }}</div>
-        }
-        @if (statusMessage()) {
-          <div class="lm-alert ok" role="status">{{ statusMessage() }}</div>
-        }
-
-        @if (selectedBatchId) {
-          <form class="lm-schedule-form" (ngSubmit)="scheduleSession()">
-            <h3>Schedule New Session</h3>
-            <div class="lm-form-grid">
-              <input type="text" [(ngModel)]="newTitle" name="newTitle" placeholder="Session title" required />
-              <input type="text" [(ngModel)]="newDescription" name="newDescription" placeholder="Description (optional)" />
-              <input type="datetime-local" [(ngModel)]="newStartLocal" name="newStartLocal" required />
-              <input type="datetime-local" [(ngModel)]="newEndLocal" name="newEndLocal" required />
-            </div>
-            <button type="submit" class="lm-btn primary" [disabled]="busy()">Schedule Session</button>
-          </form>
-
-          <div class="lm-sessions-list">
-            @for (s of sessions(); track s.id) {
-              <article class="lm-session-card">
-                <div class="lm-session-info">
-                  <div class="lm-title-row">
-                    <strong>{{ s.title }}</strong>
-                    <span class="lm-badge">{{ s.status }}</span>
-                    <span class="lm-badge" [class.joinable]="s.canJoinNow">
-                      {{ s.canJoinNow ? 'CanJoinNow: Yes' : 'CanJoinNow: No' }}
-                    </span>
-                  </div>
-                  <small>{{ s.scheduledStartAtUtc | date: 'medium' }} – {{ s.scheduledEndAtUtc | date: 'shortTime' }}</small>
-                  @if (s.cancellationReason) {
-                    <small class="lm-muted">Reason: {{ s.cancellationReason }}</small>
-                  }
-                </div>
-                <div class="lm-actions">
-                  <button
-                    type="button"
-                    class="lm-btn primary"
-                    [disabled]="busy() || !s.canJoinNow || connectedSessionId() === s.id"
-                    (click)="joinSession(s)"
-                  >
-                    {{ connectedSessionId() === s.id ? 'Connected' : s.status === 'Scheduled' ? 'Start & Join' : 'Join LiveKit' }}
-                  </button>
-                  @if (s.status === 'Scheduled') {
-                    <button type="button" class="lm-btn" [disabled]="busy()" (click)="rescheduleQuick(s)">+15 min</button>
-                    <button type="button" class="lm-btn danger" [disabled]="busy()" (click)="cancelSession(s)">Cancel</button>
-                  }
-                  @if (s.status === 'Active') {
-                    <button type="button" class="lm-btn danger" [disabled]="busy()" (click)="endSession(s)">End Session</button>
-                  }
-                  <a class="lm-btn" routerLink="/teacher/attendance" [queryParams]="{ session: s.id, classId: selectedClassId, batchId: selectedBatchId }">
-                    Attendance
-                  </a>
-                </div>
-              </article>
-            } @empty {
-              <p class="lm-muted">No sessions scheduled for this batch yet.</p>
-            }
-          </div>
-        }
-
-        @if (connectedSessionId(); as activeId) {
-          <div class="lm-room-bar">
+      } @else {
+        <section class="live-manage-panel" aria-label="Backend live session management">
+          <div class="lm-head">
             <div>
-              <strong>LiveKit Connected</strong>
-              <span>Room: {{ connectedRoomName() }} · Identity: {{ connectedIdentity() }}</span>
+              <h2>Authorized Batch Sessions &amp; LiveKit</h2>
+              <p>Schedule, manage, start/join, moderate, and end live sessions backed by UR GURU API.</p>
             </div>
-            <button type="button" class="lm-btn danger" (click)="leaveRoom()">Leave Room</button>
+            <button type="button" class="lm-btn" (click)="loadClasses()" [disabled]="busy()">Refresh</button>
           </div>
 
-          <div class="lm-moderation">
-            <h3>Participant Moderation (Session {{ activeId }})</h3>
-            @for (st of batchStudents(); track st.studentId) {
-              <div class="lm-student-row">
-                <span>{{ st.displayName }} ({{ st.status }})</span>
-                <div class="lm-actions">
-                  <button type="button" class="lm-btn" [disabled]="busy()" (click)="toggleScreenShare(activeId, st.studentId, true)">Allow Share</button>
-                  <button type="button" class="lm-btn" [disabled]="busy()" (click)="toggleScreenShare(activeId, st.studentId, false)">Revoke Share</button>
-                  <button type="button" class="lm-btn" [disabled]="busy()" (click)="muteStudent(activeId, st.studentId)">Mute Mic</button>
-                  <button type="button" class="lm-btn danger" [disabled]="busy()" (click)="removeStudent(activeId, st.studentId)">Remove</button>
-                </div>
-              </div>
-            } @empty {
-              <p class="lm-muted">No enrolled students loaded for moderation.</p>
-            }
+          <div class="lm-selectors">
+            <label>
+              <span>Class</span>
+              <select [(ngModel)]="selectedClassId" name="selectedClassId" (change)="onClassChange()">
+                <option value="">Select class</option>
+                @for (c of classes(); track c.id) {
+                  <option [value]="c.id">{{ c.title }} ({{ c.status }})</option>
+                }
+              </select>
+            </label>
+            <label>
+              <span>Batch</span>
+              <select [(ngModel)]="selectedBatchId" name="selectedBatchId" (change)="onBatchChange()" [disabled]="!selectedClassId">
+                <option value="">Select batch</option>
+                @for (b of batches(); track b.id) {
+                  <option [value]="b.id">{{ b.batchName }} ({{ b.status }})</option>
+                }
+              </select>
+            </label>
           </div>
-        }
-      </section>
+
+          @if (errorMessage()) {
+            <div class="lm-alert error" role="alert">{{ errorMessage() }}</div>
+          }
+          @if (statusMessage()) {
+            <div class="lm-alert ok" role="status">{{ statusMessage() }}</div>
+          }
+
+          @if (selectedBatchId) {
+            <form class="lm-schedule-form" (ngSubmit)="scheduleSession()">
+              <h3>Schedule New Session</h3>
+              <div class="lm-form-grid">
+                <input type="text" [(ngModel)]="newTitle" name="newTitle" placeholder="Session title" required />
+                <input type="text" [(ngModel)]="newDescription" name="newDescription" placeholder="Description (optional)" />
+                <input type="datetime-local" [(ngModel)]="newStartLocal" name="newStartLocal" required />
+                <input type="datetime-local" [(ngModel)]="newEndLocal" name="newEndLocal" required />
+              </div>
+              <button type="submit" class="lm-btn primary" [disabled]="busy()">Schedule Session</button>
+            </form>
+
+            <div class="lm-sessions-list">
+              @for (s of sessions(); track s.id) {
+                <article class="lm-session-card">
+                  <div class="lm-session-info">
+                    <div class="lm-title-row">
+                      <strong>{{ s.title }}</strong>
+                      <span class="lm-badge">{{ s.status }}</span>
+                      <span class="lm-badge" [class.joinable]="s.canJoinNow">
+                        {{ s.canJoinNow ? 'CanJoinNow: Yes' : 'CanJoinNow: No' }}
+                      </span>
+                    </div>
+                    <small>{{ s.scheduledStartAtUtc | date: 'medium' }} – {{ s.scheduledEndAtUtc | date: 'shortTime' }}</small>
+                    @if (s.cancellationReason) {
+                      <small class="lm-muted">Reason: {{ s.cancellationReason }}</small>
+                    }
+                  </div>
+                  <div class="lm-actions">
+                    <button
+                      type="button"
+                      class="lm-btn primary"
+                      [disabled]="busy() || !s.canJoinNow || connectedSessionId() === s.id"
+                      (click)="joinSession(s)"
+                    >
+                      {{ connectedSessionId() === s.id ? 'Connected' : s.status === 'Scheduled' ? 'Start & Join' : 'Join LiveKit' }}
+                    </button>
+                    @if (s.status === 'Scheduled') {
+                      <button type="button" class="lm-btn" [disabled]="busy()" (click)="rescheduleQuick(s)">+15 min</button>
+                      <button type="button" class="lm-btn danger" [disabled]="busy()" (click)="cancelSession(s)">Cancel</button>
+                    }
+                    @if (s.status === 'Active') {
+                      <button type="button" class="lm-btn danger" [disabled]="busy()" (click)="endSession(s)">End Session</button>
+                    }
+                    <a class="lm-btn" routerLink="/teacher/attendance" [queryParams]="{ session: s.id, classId: selectedClassId, batchId: selectedBatchId }">
+                      Attendance
+                    </a>
+                  </div>
+                </article>
+              } @empty {
+                <p class="lm-muted">No sessions scheduled for this batch yet.</p>
+              }
+            </div>
+          }
+        </section>
+      }
     }
   `,
   styles: [`
@@ -205,7 +209,19 @@ export class TeacherLiveManageComponent implements OnInit, OnDestroy {
   newStartLocal = '';
   newEndLocal = '';
 
-  private activeRoom: Room | null = null;
+  readonly activeRoom = signal<Room | null>(null);
+  readonly activeSession = signal<LiveSessionDto | null>(null);
+  readonly attendanceRows = signal<StudentLiveAttendanceSummaryDto[]>([]);
+  readonly attendanceLoading = signal(false);
+  readonly mediaPermissions = signal(mapPublishSources([]));
+
+  activeClassTitle(): string {
+    return this.classes().find((c) => c.id === this.selectedClassId)?.title ?? 'Class';
+  }
+
+  activeBatchName(): string {
+    return this.batches().find((b) => b.id === this.selectedBatchId)?.batchName ?? 'Batch';
+  }
 
   constructor() {
     inject(SessionLifecycle)
@@ -354,15 +370,18 @@ export class TeacherLiveManageComponent implements OnInit, OnDestroy {
               this.connectedSessionId.set(null);
               this.connectedRoomName.set('');
               this.connectedIdentity.set('');
-              this.activeRoom = null;
+              this.activeRoom.set(null);
             });
           });
-          this.activeRoom = room;
+          this.activeRoom.set(room);
+          this.activeSession.set(s);
+          this.mediaPermissions.set(mapPublishSources(grant.canPublishSources));
           this.connectedSessionId.set(grant.sessionId);
           this.connectedRoomName.set(grant.roomName);
           this.connectedIdentity.set(grant.participantIdentity);
           this.statusMessage.set(`Connected to LiveKit room ${grant.roomName}.`);
           this.onBatchChange();
+          this.loadAttendance(grant.sessionId);
         } catch {
           this.errorMessage.set('Failed to connect to LiveKit room.');
         } finally {
@@ -414,10 +433,33 @@ export class TeacherLiveManageComponent implements OnInit, OnDestroy {
     });
   }
 
-  async leaveRoom(): Promise<void> {
-    if (this.activeRoom) {
-      this.activeRoom = null;
+  endActiveSession(): void {
+    const s = this.activeSession();
+    if (s) {
+      this.endSession(s);
     }
+  }
+
+  loadAttendance(sessionId: string): void {
+    if (!sessionId) return;
+    this.attendanceLoading.set(true);
+    this.liveApi.getSessionAttendance(sessionId).subscribe({
+      next: (res) => {
+        this.attendanceRows.set(res.items ?? []);
+        this.attendanceLoading.set(false);
+      },
+      error: () => {
+        this.attendanceLoading.set(false);
+      },
+    });
+  }
+
+  async leaveRoom(): Promise<void> {
+    if (this.activeRoom()) {
+      this.activeRoom.set(null);
+    }
+    this.activeSession.set(null);
+    this.attendanceRows.set([]);
     await this.livekit.disconnect();
     this.connectedSessionId.set(null);
     this.connectedRoomName.set('');
