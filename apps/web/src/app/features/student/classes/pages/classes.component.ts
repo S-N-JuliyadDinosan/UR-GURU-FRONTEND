@@ -184,7 +184,7 @@ const STATUS_KEYS: Record<EnrollmentStatus, { headingKey: string; descKey: strin
               </header>
 
               <div class="class-grid">
-                @for (item of group.items; track item.classId) {
+                @for (item of group.items; track item.batchId) {
                   <article class="card class-card" [attr.data-class-id]="item.classId">
                     <div class="classitem">
                       <div class="subjecticon" aria-hidden="true">
@@ -214,6 +214,7 @@ const STATUS_KEYS: Record<EnrollmentStatus, { headingKey: string; descKey: strin
                       <a
                         class="btn medium"
                         [routerLink]="['/student/classes', item.classId]"
+                        [queryParams]="{ batchId: item.batchId }"
                         [attr.aria-label]="('classes.viewClassDetail' | transloco) + ' ' + item.title"
                       >
                         {{ 'classes.viewClassDetail' | transloco }}

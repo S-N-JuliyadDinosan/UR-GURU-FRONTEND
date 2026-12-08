@@ -1,10 +1,10 @@
 import { PROTOTYPE_HTML_SCREENS } from '../prototype-screens.data';
 
-const sampleTeachers = {
-  nirmala: { initials: 'NS', name: 'Ms. Nirmala S.', subject: 'Mathematics', district: 'Jaffna', medium: 'Tamil / English' },
-  tharindu: { initials: 'TK', name: 'Mr. Tharindu K.', subject: 'Mathematics', district: 'Colombo', medium: 'Sinhala / English' },
-  sanduni: { initials: 'SR', name: 'Ms. Sanduni R.', subject: 'Science', district: 'Kandy', medium: 'Sinhala / English' },
-  isuru: { initials: 'IM', name: 'Mr. Isuru M.', subject: 'Physics', district: 'Galle', medium: 'Sinhala / English' },
+export const sampleTeachers = {
+  nirmala: { initials: 'NS', name: 'Ms. Nirmala S.', subject: 'Mathematics', district: 'Jaffna', medium: 'Tamil / English', fee: 1500 },
+  tharindu: { initials: 'TK', name: 'Mr. Tharindu K.', subject: 'Mathematics', district: 'Colombo', medium: 'Sinhala / English', fee: 1800 },
+  sanduni: { initials: 'SR', name: 'Ms. Sanduni R.', subject: 'Science', district: 'Kandy', medium: 'Sinhala / English', fee: 1650 },
+  isuru: { initials: 'IM', name: 'Mr. Isuru M.', subject: 'Physics', district: 'Galle', medium: 'Sinhala / English', fee: 2000 },
 };
 
 export function sampleTeacherMarkup(screen: 'DS-05' | 'TR-01', key: string | null): string {

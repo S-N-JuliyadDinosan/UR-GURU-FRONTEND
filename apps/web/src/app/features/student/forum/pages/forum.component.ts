@@ -3,12 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
-
-interface SubjectOption {
-  id: string;
-  code: string;
-  name: string;
-}
+import { BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT } from '../../shared/curriculum-fallback.data';
 
 interface ForumPost {
   id: string;
@@ -64,8 +59,8 @@ interface PagedResult<T> {
           <span>Filter by subject</span>
           <select [(ngModel)]="selectedSubjectId" name="selectedSubjectId" (change)="loadPosts()">
             <option value="">All subjects</option>
-            @for (sub of subjects(); track sub.id) {
-              <option [value]="sub.id">{{ sub.name }} ({{ sub.code }})</option>
+            @for (sub of subjects; track sub.id) {
+              <option [value]="sub.id">{{ sub.name }}</option>
             }
           </select>
         </label>
@@ -85,9 +80,9 @@ interface PagedResult<T> {
         <h2>Start a discussion</h2>
         <form class="composer-form" (ngSubmit)="createPost()">
           <div class="composer-row">
-            <select [(ngModel)]="newPostSubjectId" name="newPostSubjectId" required>
+            <select [(ngModel)]="newPostSubjectId" name="newPostSubjectId" aria-label="Select subject" required>
               <option value="" disabled>Select subject</option>
-              @for (sub of subjects(); track sub.id) {
+              @for (sub of subjects; track sub.id) {
                 <option [value]="sub.id">{{ sub.name }}</option>
               }
             </select>
@@ -255,7 +250,7 @@ export class ForumPageComponent implements OnInit {
   private readonly api = inject(ApiClient);
   private readonly session = inject(SessionService);
 
-  readonly subjects = signal<SubjectOption[]>([]);
+  readonly subjects = [BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT] as const;
   readonly posts = signal<ForumPost[]>([]);
   readonly selectedPost = signal<ForumPost | null>(null);
   readonly comments = signal<ForumComment[]>([]);
@@ -277,23 +272,21 @@ export class ForumPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.api.get<SubjectOption[]>('/curriculum/subjects').subscribe({
-      next: (list) => {
-        this.subjects.set(list ?? []);
-        if (list?.length && !this.newPostSubjectId) {
-          this.newPostSubjectId = list[0].id;
-        }
-      },
-    });
     this.loadPosts();
   }
 
   loadPosts(): void {
     if (this.isPreviewMode()) {
+      if (this.selectedSubjectId && this.selectedSubjectId !== COMBINED_MATHEMATICS_SUBJECT.id) {
+        this.posts.set([]);
+        this.selectedPost.set(null);
+        this.comments.set([]);
+        return;
+      }
       this.posts.set([
         {
           id: 'preview-1',
-          subjectId: '',
+          subjectId: COMBINED_MATHEMATICS_SUBJECT.id,
           title: 'How do you solve quadratic inequalities quickly?',
           content: 'Looking for a fast sign-chart method for A/L Combined Maths.',
           authorDisplayName: 'Kasun Perera',

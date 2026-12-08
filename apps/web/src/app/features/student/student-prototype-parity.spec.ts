@@ -21,6 +21,7 @@ import {
 } from './notifications/student-notifications.service';
 import { PaymentsPageComponent } from './payments/pages/payments.component';
 import { ProgressPageComponent } from './progress/pages/progress.component';
+import { BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT } from './shared/curriculum-fallback.data';
 import { routes as studentRoutes } from './student.routes';
 
 const translations = TranslocoTestingModule.forRoot({
@@ -37,20 +38,23 @@ describe('Student portal prototype parity', () => {
         provideRouter([{ path: 'student', children: studentRoutes }]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: APP_SETTINGS, useValue: { apiBaseUrl: '/api/v1' } },
+        { provide: APP_SETTINGS, useValue: { apiBaseUrl: '/api/v1', production: false, previewEnabled: true } },
       ],
     });
     TestBed.inject(StudentNotificationsService).resetForTesting();
   });
 
-  it('applies A/L discovery filters to published classes and checks the fee on the matching time slot', async () => {
-    const harness = await RouterTestingHarness.create('/student/teachers?screen=DS-03');
+  it('filters published classes by the selected time slot and checks the fee at enrollment review', async () => {
+    vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockImplementation(() => {});
+    const harness = await RouterTestingHarness.create('/student/teachers?screen=DS-03&mode=live');
     const http = TestBed.inject(HttpTestingController);
     const router = TestBed.inject(Router);
+    http.expectOne('/api/v1/classes?page=1&pageSize=20').flush({ items: [], totalPages: 0 });
     await harness.fixture.whenStable();
     const page = harness.routeNativeElement!;
     const grade = page.querySelector<HTMLSelectElement>('[name="grade"]')!;
     expect(Array.from(grade.options).map(option => option.value)).toEqual(['', '12', '13']);
+    expect(page.querySelector('[name="fee"]')).toBeNull();
 
     const set = (name: string, value: string, event = 'change') => {
       const control = page.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`)!;
@@ -61,8 +65,12 @@ describe('Student portal prototype parity', () => {
     set('medium', 'Tamil');
     set('subject', 'Biology', 'input');
     set('slot', 'evening');
-    set('fee', '1700', 'input');
-    page.querySelector<HTMLInputElement>('[name="demoOnly"]')!.click();
+    const demoCheckbox = page.querySelector<HTMLInputElement>('[name="demoOnly"]')!;
+    const demoLabel = demoCheckbox.labels![0];
+    expect(demoLabel.textContent?.trim()).toBe('Approved demo available');
+    expect(getComputedStyle(demoLabel).display).toBe('flex');
+    expect(getComputedStyle(demoLabel).alignItems).toBe('center');
+    demoCheckbox.click();
     page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
     const offering = { title: 'Biology evening class', grade: 12, medium: 'Tamil', subjects: [{ name: 'Biology' }], teacher: { name: 'Approved teacher' } };
@@ -76,15 +84,114 @@ describe('Student portal prototype parity', () => {
       { id: 'evening', availableSeats: 5, schedules: [{ startTime: '17:00:00' }] },
       { id: 'full', availableSeats: 0, schedules: [{ startTime: '18:00:00' }] },
     ]);
-    http.expectOne('/api/v1/batches/evening').flush({ pricing: { isAvailable: true, currency: 'LKR', calculatedFee: 1600 } });
     await harness.fixture.whenStable();
     harness.detectChanges();
 
-    expect(router.url).toBe('/student/teachers?screen=DS-04');
+    expect(router.url).toBe('/student/teachers?screen=DS-04&mode=live');
     expect(harness.routeNativeElement!.textContent).toContain('Biology evening class');
+    expect(harness.routeNativeElement!.querySelector('[aria-label="Remove Grade 12"]')).toBeTruthy();
     expect(harness.routeNativeElement!.textContent).not.toContain('Biology without demo');
     expect(harness.routeNativeElement!.textContent).not.toContain('Physics instead');
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.result-toggle')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toContain('screen=DS-05');
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toBe('Approved teacher');
+    const click = async (label: string) => {
+      Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent?.trim() === label)!.click();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    await click('View available batches');
+    const evening = { id: 'evening', batchName: 'Evening group', availableSeats: 5, schedules: [{ dayOfWeek: 'Monday', startTime: '17:00:00', endTime: '18:00:00', timeZoneId: 'Asia/Colombo' }] };
+    http.expectOne('/api/v1/classes/biology/batches').flush([evening]);
+    harness.detectChanges();
+    harness.routeNativeElement!.querySelector<HTMLInputElement>('[name="selectedBatch"]')!.click();
+    harness.detectChanges();
+    await click('Review enrollment');
+    http.expectOne('/api/v1/classes/biology/batches').flush([evening]);
+    http.expectOne('/api/v1/batches/evening').flush({ pricing: {
+      isAvailable: true, currency: 'LKR', calculatedFee: 1600, periodStartsOn: '2026-12-07', periodEndsOn: '2026-12-28',
+    } });
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.textContent).toContain('LKR 1600');
+    expect(harness.routeNativeElement!.textContent).toContain('2026-12-07 to 2026-12-28');
+    expect(harness.routeNativeElement!.querySelector('a[href="/student/payments?screen=PY-01&batchId=evening"]')?.textContent).toContain('Continue to checkout');
+
+    await click('Back to teacher results');
+    expect(harness.routeNativeElement!.textContent).toContain('Biology evening class');
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.result-toggle')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    await click('Watch teaching preview');
+    http.expectOne('/api/v1/classes/biology/demos').flush([{ id: 'demo', title: 'Introduction to Biology' }]);
+    harness.detectChanges();
+    Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent?.trim() === 'Introduction to Biology')!.click();
+    http.expectOne('/api/v1/demos/demo/playback').flush({ url: '/api/v1/demos/demo/stream?token=test' });
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('video')?.getAttribute('src')).toBe('/api/v1/demos/demo/stream?token=test');
+    expect(router.url).toContain('screen=TR-01');
     http.verify();
+  });
+
+  it('opens the localhost sample flow from Find Teachers and completes checkout preview without an API', async () => {
+    vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockImplementation(() => {});
+    const harness = await RouterTestingHarness.create('/student/dashboard');
+    const router = TestBed.inject(Router);
+    const view = () => harness.routeNativeElement!;
+    const click = async (label: string) => {
+      Array.from(view().querySelectorAll('button')).find(button => button.textContent?.trim() === label)!.click();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    view().querySelector<HTMLAnchorElement>('.shortcuts a[href="/student/teachers"]')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(view().textContent).toContain('Ms. Nirmala S.');
+    expect(view().querySelectorAll('.result-toggle')).toHaveLength(4);
+    await harness.fixture.whenStable();
+    const quickDistrict = view().querySelector<HTMLSelectElement>('#directory-district')!;
+    expect(quickDistrict.options).toHaveLength(26);
+    quickDistrict.value = 'Galle';
+    quickDistrict.dispatchEvent(new Event('change', { bubbles: true }));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(view().querySelectorAll('.result-toggle')).toHaveLength(1);
+    expect(view().textContent).toContain('Mr. Isuru M.');
+    await click('DS-03 Filter & Sort Sheet');
+    const district = view().querySelector<HTMLSelectElement>('[name="district"]')!;
+    district.value = 'Jaffna';
+    district.dispatchEvent(new Event('change', { bubbles: true }));
+    await click('Apply filters');
+    expect(view().querySelectorAll('.result-toggle')).toHaveLength(1);
+    view().querySelector<HTMLButtonElement>('.result-toggle')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toContain('screen=DS-05');
+    expect(view().querySelector('h1')?.textContent).toBe('Ms. Nirmala S.');
+    await click('Watch teaching preview');
+    expect(router.url).toContain('screen=TR-01');
+    await click('View available batches');
+    view().querySelector<HTMLInputElement>('[name="selectedBatch"]')!.click();
+    harness.detectChanges();
+    await click('Review enrollment');
+    expect(router.url).toContain('screen=EN-02');
+    expect(view().textContent).toContain('LKR 1500 / month');
+    expect(view().querySelector('[href*="/student/payments"]')).toBeNull();
+    await click('Open checkout preview');
+    expect(router.url).toContain('screen=PY-01');
+    expect(view().textContent).toContain('This sample checkout has no payment or seat reservation.');
+    await click('Done');
+    expect(view().querySelector('[aria-label="Remove Jaffna"]')).toBeTruthy();
+    view().querySelector<HTMLButtonElement>('[aria-label="Remove Jaffna"]')!.click();
+    harness.detectChanges();
+    view().querySelector<HTMLButtonElement>('.result-toggle[aria-label$="Mr. Tharindu K."]')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    await click('View available batches');
+    expect(view().querySelectorAll('[name="selectedBatch"]')).toHaveLength(2);
+    TestBed.inject(HttpTestingController).verify();
   });
 
   it('enables all 6 dashboard quick actions and links to forum, AI, progress, and exam readiness', async () => {
@@ -93,31 +200,6 @@ describe('Student portal prototype parity', () => {
 
     expect(dashboard.shortcuts.every((s) => Boolean(s.path))).toBe(true);
     expect(harness.routeNativeElement?.textContent).toContain('Open Student Forum');
-  });
-
-  it('opens the clicked sample teacher profile and carries the selected teacher to the preview', async () => {
-    const scroll = vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockImplementation(() => {});
-    const router = TestBed.inject(Router);
-    const harness = await RouterTestingHarness.create('/student/teachers?screen=DS-04');
-
-    for (const [key, name] of [['nirmala', 'Ms. Nirmala S.'], ['tharindu', 'Mr. Tharindu K.'], ['sanduni', 'Ms. Sanduni R.'], ['isuru', 'Mr. Isuru M.']]) {
-      await harness.navigateByUrl('/student/teachers?screen=DS-04');
-      const button = harness.routeNativeElement!.querySelector<HTMLButtonElement>(`[data-design-teacher="${key}"]`);
-      expect(button).not.toBeNull();
-      button!.click();
-      await harness.fixture.whenStable();
-      harness.detectChanges();
-      expect(router.url).toBe(`/student/teachers?screen=DS-05&sampleTeacher=${key}`);
-      expect(harness.routeNativeElement!.querySelector('.tp-hero h2')?.textContent).toBe(name);
-    }
-
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('[data-design-target="TR-01"]')!.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(router.url).toBe('/student/demo-videos?sampleTeacher=isuru');
-    expect(harness.routeNativeElement!.querySelector('.tv-teacher h3')?.textContent).toBe('Mr. Isuru M.');
-    expect(harness.routeNativeElement!.textContent).toContain('No playable teaching clip');
-    expect(scroll).toHaveBeenCalledWith([0, 0]);
   });
 
   it('opens each Study Library resource and keeps library styling for revision notes reached from it', async () => {
@@ -142,7 +224,7 @@ describe('Student portal prototype parity', () => {
     expect(harness.routeNativeElement!.querySelector('a[href="/student/materials"]')).not.toBeNull();
   });
 
-  it('polishes the student dashboard layout, aligns edges with the header, keeps right-side cards unclipped, wraps long names cleanly, and navigates all action links', async () => {
+  it('keeps dashboard sections full width, wraps long names and navigates all action links', async () => {
     const session = TestBed.inject(SessionService);
     const router = TestBed.inject(Router);
     router.resetConfig([{ path: 'student', component: LayoutComponent, children: studentRoutes }]);
@@ -165,8 +247,8 @@ describe('Student portal prototype parity', () => {
     const heroHeading = hero.querySelector<HTMLElement>('h1')!;
     const heroBadges = hero.querySelectorAll<HTMLElement>('.hero-badges .grade');
     const heroImage = hero.querySelector<HTMLImageElement>('img')!;
-    const sideColumn = host.querySelector<HTMLElement>('aside.home-side')!;
-    const sidePanels = Array.from(sideColumn.querySelectorAll<HTMLElement>('.panel'));
+    const overview = home.querySelector<HTMLElement>(':scope > aside.overview-cards')!;
+    const overviewPanels = overview.querySelectorAll('.panel');
     const allPanels = Array.from(home.querySelectorAll<HTMLElement>('.panel'));
 
     // 1. Full-width flexible container (no max-width/auto-margin offset from header search box)
@@ -175,15 +257,16 @@ describe('Student portal prototype parity', () => {
     expect(homeStyle.marginLeft).toBe('0px');
     expect(homeStyle.marginRight).toBe('0px');
     expect(homeStyle.boxSizing).toBe('border-box');
+    expect(homeStyle.gridTemplateColumns).toBe('minmax(0, 1fr)');
     expect(header.querySelector('.desktop-search')).toBeTruthy();
 
-    // 2. Right-side Exam Readiness, My Tasks, AI Assistant, and Recommended Teachers cards are visible & reset margin-top: 0 (no 16px global.scss offset)
-    expect(getComputedStyle(sideColumn).display).toBe('grid');
-    expect(sidePanels.length).toBe(4);
-    expect(sideColumn.textContent).toContain('Exam readiness');
-    expect(sideColumn.textContent).toContain('My tasks');
-    expect(sideColumn.textContent).toContain('AI Learning Assistant');
-    expect(sideColumn.textContent).toContain('Recommended teachers');
+    // 2. The overview cards have their own full-width grid below the main content.
+    expect(getComputedStyle(overview).display).toBe('grid');
+    expect(overviewPanels).toHaveLength(4);
+    expect(overview.textContent).toContain('Exam readiness');
+    expect(overview.textContent).toContain('My tasks');
+    expect(overview.textContent).toContain('AI Learning Assistant');
+    expect(overview.textContent).toContain('Recommended teachers');
     for (const panel of allPanels) {
       expect(getComputedStyle(panel).marginTop).toBe('0px');
       expect(getComputedStyle(panel).borderRadius).toBe('16px');
@@ -205,19 +288,19 @@ describe('Student portal prototype parity', () => {
     const shortcutCards = Array.from(host.querySelectorAll<HTMLAnchorElement>('.shortcuts a.shortcut-card'));
     expect(shortcutCards.length).toBe(6);
     for (const card of shortcutCards) {
-      expect(getComputedStyle(card).minHeight).toBe('96px');
+      expect(getComputedStyle(card).minHeight).toBe('108px');
       expect(getComputedStyle(card).borderRadius).toBe('16px');
     }
     const xactBadge = host.querySelector<HTMLElement>('.shortcut-icon.wordmark')!;
     expect(xactBadge.textContent?.trim()).toBe('Xact');
 
-    // 5. Last section (Student Forum banner) is a direct child of .home (full-bleed across both columns on desktop, eliminating right-column dead space)
+    // 5. The Student Forum banner shares the same full-width track.
     const forumBanner = home.querySelector<HTMLElement>(':scope > .forum-banner')!;
     expect(forumBanner).toBeTruthy();
     const forumCta = forumBanner.querySelector<HTMLAnchorElement>('a.forum-cta')!;
     expect(forumCta.getAttribute('href')).toBe('/student/forum');
 
-    // 6. Verify navigation for Explore More, Quick Actions, and right-side card links
+    // 6. Verify navigation for Explore More, Quick Actions, and overview links.
     const expectedRoutes = [
       '/student/subjects',
       '/student/teachers',
@@ -256,6 +339,36 @@ describe('Student portal prototype parity', () => {
     forum.newCommentContent = 'A reply from an anonymous visitor';
     forum.addComment();
     expect(forum.comments()).toHaveLength(1);
+  });
+
+  it('lets a signed-in student select a forum subject and sends its catalogue ID', async () => {
+    TestBed.inject(SessionService).acceptRegisteredStudent({
+      email: 'student@example.com', fullName: 'Student', roles: ['Student'], grade: 12, medium: 'Tamil',
+    });
+    const harness = await RouterTestingHarness.create('/student/forum');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({ items: [] });
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const select = page.querySelector<HTMLSelectElement>('[name="newPostSubjectId"]')!;
+    expect(Array.from(select.options).map(option => [option.text, option.value])).toEqual([
+      ['Select subject', ''],
+      ['Biology', BIOLOGY_SUBJECT.id],
+      ['Combined Mathematics', COMBINED_MATHEMATICS_SUBJECT.id],
+    ]);
+    select.value = BIOLOGY_SUBJECT.id;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    for (const [name, value] of [['newPostTitle', 'Biology revision'], ['newPostContent', 'How can I revise cell structure?']]) {
+      const input = page.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const request = http.expectOne({ url: '/api/v1/community/posts', method: 'POST' });
+    expect(request.request.body.subjectId).toBe(BIOLOGY_SUBJECT.id);
+    request.flush({ id: 'new-post' });
+    http.expectOne('/api/v1/community/posts/new-post/comments?page=1&pageSize=50').flush({ items: [] });
+    http.verify();
   });
 
   it('opens My Progress and shows the selected subject insights', async () => {

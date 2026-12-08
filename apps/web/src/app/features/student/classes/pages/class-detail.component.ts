@@ -355,7 +355,8 @@ export class ClassDetailPageComponent implements OnInit {
 
     this.state.set({ status: 'loading' });
     try {
-      const data = await this.classesService.getClassDetail(classId, scenario);
+      const batchId = this.route.snapshot?.queryParamMap.get('batchId');
+      const data = await this.classesService.getClassDetail(classId, scenario, batchId);
       if (!data) {
         this.state.set({ status: 'not-found', classId });
       } else {

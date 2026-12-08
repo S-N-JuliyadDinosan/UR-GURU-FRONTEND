@@ -122,7 +122,7 @@ import { SessionService } from '@ur/core/auth/session.service';
         </div>
       </div>
 
-      <aside class="home-side" [attr.aria-label]="'learningOverview' | transloco">
+      <aside class="overview-cards" [attr.aria-label]="'learningOverview' | transloco">
         <section class="panel highlight">
           <h2>{{ 'examReadiness' | transloco }}</h2>
           <h3>{{ 'stayOnTrack' | transloco }}</h3>
@@ -177,8 +177,12 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
 
     .home {
+      --dashboard-indigo-surface: linear-gradient(135deg, #e1e7ff, #b8c9ff);
+      --dashboard-indigo-border: #8a9fe8;
+      --dashboard-indigo-text: #25378c;
       position: relative;
       isolation: isolate;
+      container: dashboard / inline-size;
       width: 100%;
       min-width: 0;
       margin: 0;
@@ -190,14 +194,14 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
 
     .home-main,
-    .home-side,
+    .overview-cards,
     .forum-banner {
       position: relative;
       z-index: 1;
     }
 
     .home-main,
-    .home-side,
+    .overview-cards,
     .home-bottom,
     .dash-section {
       display: grid;
@@ -353,14 +357,14 @@ import { SessionService } from '@ur/core/auth/session.service';
     /* Quick Actions */
     .shortcuts {
       display: grid;
-      gap: 12px;
+      gap: 16px 12px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       min-width: 0;
     }
 
     .shortcut-card {
-      min-height: 96px;
-      padding: 14px 10px;
+      min-height: 108px;
+      padding: 18px 10px;
       border: 1px solid #cbe4ff;
       border-radius: 16px;
       display: flex;
@@ -415,10 +419,10 @@ import { SessionService } from '@ur/core/auth/session.service';
       font-size: 0.65rem;
     }
 
-    .indigo,
-    .sky {
-      background: linear-gradient(135deg, #e8f5ff, #d8eeff);
-      color: #064ebd;
+    .indigo {
+      background: var(--dashboard-indigo-surface);
+      border-color: var(--dashboard-indigo-border);
+      color: var(--dashboard-indigo-text);
     }
 
     .blue {
@@ -452,9 +456,9 @@ import { SessionService } from '@ur/core/auth/session.service';
       align-items: center;
       gap: clamp(12px, 2vw, 22px);
       padding: clamp(14px, 2vw, 20px);
-      border: 1px solid #b8e0ff;
+      border: 1px solid #bacdea;
       border-radius: 16px;
-      background: linear-gradient(135deg, #fafdff, #c7eeff);
+      background: #ffffff;
       min-width: 0;
       box-sizing: border-box;
     }
@@ -479,7 +483,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: #f4fbff;
+      background: #ffffff;
       display: grid;
       place-content: center;
       text-align: center;
@@ -511,7 +515,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      background: #f8fcff;
+      background: var(--dashboard-indigo-surface);
       border-radius: 999px;
       padding: 7px 12px;
       font-size: 0.82rem;
@@ -520,7 +524,7 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
 
     .performance-panel li span {
-      color: #075bd0;
+      color: var(--dashboard-indigo-text);
       font-weight: 800;
     }
 
@@ -576,7 +580,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       line-height: 1.5;
     }
 
-    /* Cards & Right-Side Panels (reset margin:0 to prevent global.scss .panel margin-top:16px leak) */
+    /* Override the global panel margin so the dashboard grids control spacing. */
     .panel {
       margin: 0;
       background: #ffffff;
@@ -620,14 +624,10 @@ import { SessionService } from '@ur/core/auth/session.service';
       overflow-wrap: break-word;
     }
 
-    .highlight {
-      background: linear-gradient(140deg, #ffffff, #e6f4ff);
-      border-color: #c5dffb;
-    }
-
+    .highlight,
     .assistant {
-      background: linear-gradient(140deg, #f5f1ff, #eaf4ff);
-      border-color: #d2defb;
+      background: var(--dashboard-indigo-surface);
+      border-color: var(--dashboard-indigo-border);
     }
 
     .panel-action {
@@ -710,7 +710,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       color: #0e1d44;
     }
 
-    @media (min-width: 480px) {
+    @container dashboard (min-width: 450px) {
       .shortcuts {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
@@ -720,9 +720,9 @@ import { SessionService } from '@ur/core/auth/session.service';
       }
     }
 
-    @media (min-width: 640px) {
+    @container dashboard (min-width: 600px) {
       .home-bottom,
-      .home-side {
+      .overview-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
@@ -735,7 +735,7 @@ import { SessionService } from '@ur/core/auth/session.service';
       }
 
       .home-main,
-      .home-side,
+      .overview-cards,
       .home-bottom {
         gap: 20px;
       }
@@ -758,18 +758,9 @@ import { SessionService } from '@ur/core/auth/session.service';
       }
     }
 
-    @media (min-width: 1180px) {
-      .home {
-        grid-template-columns: minmax(0, 1fr) clamp(268px, 23vw, 336px);
-        align-items: start;
-      }
-
-      .home-side {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .forum-banner {
-        grid-column: 1 / -1;
+    @container dashboard (min-width: 1080px) {
+      .overview-cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
       }
     }
   `],
@@ -789,7 +780,7 @@ export class DashboardPageComponent {
     { label: 'MCQ Practice', icon: 'Xact', color: 'blue', path: '/student/xact' },
     { label: 'Browse Courses', icon: '▧', color: 'green', path: '/student/subjects' },
     { label: 'Assessments', icon: '☑', color: 'orange', path: '/student/assignments' },
-    { label: 'Ask AI', icon: '✧', color: 'sky', path: '/student/ai-assistant' },
+    { label: 'Ask AI', icon: '✧', color: 'indigo', path: '/student/ai-assistant' },
     { label: 'My Progress', icon: '▦', color: 'pink', path: '/student/progress' },
   ];
   readonly courses = [{ name: 'Combined Mathematics' }, { name: 'Physics' }];

@@ -211,7 +211,7 @@ interface SubjectItem {
       background-repeat: no-repeat;
       background-attachment: fixed, fixed, scroll;
       background-position: center, right bottom, center;
-      background-size: cover, auto 100dvh, cover;
+      background-size: cover;
       padding: 28px clamp(20px, 5vw, 80px) 56px;
       box-sizing: border-box;
     }
@@ -226,8 +226,6 @@ interface SubjectItem {
       .onboarding-page {
         --onboarding-art-wash: #f5fafdb8;
         min-height: calc(100dvh - 64px);
-        background-position: center, right bottom calc(68px + env(safe-area-inset-bottom)), center;
-        background-size: cover, auto 65dvh, cover;
       }
     }
     .back-link {
