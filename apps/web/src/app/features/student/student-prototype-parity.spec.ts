@@ -326,13 +326,15 @@ describe('Student portal prototype parity', () => {
   it('shows forum preview content without allowing anonymous posts or replies', async () => {
     const harness = await RouterTestingHarness.create();
     const forum = await harness.navigateByUrl('/student/forum?screen=SF-03', ForumPageComponent);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
 
     expect(forum.isPreviewMode()).toBe(true);
-    expect(forum.posts()).toHaveLength(1);
+    expect(forum.posts()).toHaveLength(2);
     forum.newPostTitle = 'How does projectile range vary with launch angle?';
     forum.newPostContent = 'Why do complementary angles give the same horizontal range?';
     forum.createPost();
-    expect(forum.posts()).toHaveLength(1);
+    expect(forum.posts()).toHaveLength(2);
 
     forum.selectPost(forum.posts()[0]);
     expect(forum.comments()).toHaveLength(1);
@@ -347,14 +349,28 @@ describe('Student portal prototype parity', () => {
     });
     const harness = await RouterTestingHarness.create('/student/forum');
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/v1/users/me').flush({
-      studentProfile: { streamId: 'student-stream', grade: 12, medium: 'Tamil' },
+    http.expectOne('/api/v1/community/filters').flush({
+      streams: [{ id: 'student-stream', code: 'BIO', name: 'Biological Science' }],
+      subjects: [
+        { id: BIOLOGY_SUBJECT.id, code: 'BIO', name: BIOLOGY_SUBJECT.name, streamIds: ['student-stream'] },
+        { id: COMBINED_MATHEMATICS_SUBJECT.id, code: 'CMATH', name: COMBINED_MATHEMATICS_SUBJECT.name, streamIds: ['student-stream'] },
+      ],
     });
-    http.expectOne('/api/v1/curriculum/subjects?streamId=student-stream&grade=12&medium=Tamil')
-      .flush([BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT]);
-    http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({ items: [] });
+    harness.detectChanges();
+    http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({
+      items: [],
+      page: 1,
+      pageSize: 20,
+      totalCount: 0,
+      totalPages: 0,
+    });
     await harness.fixture.whenStable();
+    harness.detectChanges();
     const page = harness.routeNativeElement!;
+    page.querySelector<HTMLButtonElement>('.empty-card button.btn-primary')!.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     const select = page.querySelector<HTMLSelectElement>('[name="newPostSubjectId"]')!;
     expect(Array.from(select.options).map(option => [option.text, option.value])).toEqual([
       ['Select subject', ''],
@@ -368,10 +384,20 @@ describe('Student portal prototype parity', () => {
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    page.querySelector('form.composer-form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     const request = http.expectOne({ url: '/api/v1/community/posts', method: 'POST' });
     expect(request.request.body.subjectId).toBe(BIOLOGY_SUBJECT.id);
-    request.flush({ id: 'new-post' });
+    request.flush({ id: 'new-post', subjectId: BIOLOGY_SUBJECT.id, title: 'Biology revision', content: 'How can I revise cell structure?' });
+    http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({
+      items: [],
+      page: 1,
+      pageSize: 20,
+      totalCount: 0,
+      totalPages: 0,
+    });
     http.expectOne('/api/v1/community/posts/new-post/comments?page=1&pageSize=50').flush({ items: [] });
     http.verify();
   });

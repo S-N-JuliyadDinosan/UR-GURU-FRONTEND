@@ -11,16 +11,6 @@ import { ProtoScreenRendererComponent } from '../../shared/proto-screen-renderer
   standalone: true,
   imports: [CommonModule, FormsModule, ProtoScreenRendererComponent],
   template: `
-    <!-- Top Mode Switcher Bar matching Prototype Screen IDs -->
-    <div class="proto-screen-selector">
-      <div class="screen-tabs">
-        <button [class.active]="activeSubScreen === 'AC-01'" (click)="setSubScreen('AC-01')">AC-01 Settings</button>
-        <button [class.active]="activeSubScreen === 'AC-02'" (click)="setSubScreen('AC-02')">AC-02 Language & Accessibility</button>
-        <button [class.active]="activeSubScreen === 'AC-03'" (click)="setSubScreen('AC-03')">AC-03 Security & Privacy</button>
-        <button [class.active]="activeSubScreen === 'AC-04'" (click)="setSubScreen('AC-04')">AC-04 Account Closure</button>
-      </div>
-    </div>
-
     @if (activeSubScreen === 'AC-03') {
       <section class="security-actions-card" aria-label="Security actions">
         <div class="sec-head">
@@ -196,8 +186,11 @@ export class AccountSettingsComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.queryParams.subscribe(params => {
-      if (params['screen']) {
-        this.activeSubScreen = params['screen'] as any;
+      const sc = params['screen'];
+      if (sc === 'AC-01' || sc === 'AC-02' || sc === 'AC-03' || sc === 'AC-04') {
+        this.activeSubScreen = sc;
+      } else {
+        this.activeSubScreen = 'AC-01';
       }
     });
   }

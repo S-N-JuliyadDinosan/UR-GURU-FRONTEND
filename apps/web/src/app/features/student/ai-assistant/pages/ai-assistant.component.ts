@@ -30,45 +30,7 @@ interface ChatTurn {
   template: `
     <div class="ai-page">
       <div class="top-row">
-        <div class="a-kicker">AI LEARNING ASSISTANT · {{ screen() }}</div>
-        <div class="screen-tabs" role="tablist" aria-label="AI Learning Assistant views">
-          <button
-            type="button"
-            role="tab"
-            [class.active]="screen() === 'AI-03'"
-            [attr.aria-selected]="screen() === 'AI-03'"
-            (click)="screen.set('AI-03')"
-          >
-            AI-03 Ask AI
-          </button>
-          <button
-            type="button"
-            role="tab"
-            [class.active]="screen() === 'AI-01'"
-            [attr.aria-selected]="screen() === 'AI-01'"
-            (click)="screen.set('AI-01')"
-          >
-            AI-01 Class Transcripts
-          </button>
-          <button
-            type="button"
-            role="tab"
-            [class.active]="screen() === 'AI-02'"
-            [attr.aria-selected]="screen() === 'AI-02'"
-            (click)="screen.set('AI-02')"
-          >
-            AI-02 Study Notes
-          </button>
-          <button
-            type="button"
-            role="tab"
-            [class.active]="screen() === 'AI-04'"
-            [attr.aria-selected]="screen() === 'AI-04'"
-            (click)="screen.set('AI-04')"
-          >
-            AI-04 Report Issue
-          </button>
-        </div>
+        <div class="a-kicker">AI LEARNING ASSISTANT</div>
       </div>
 
       @switch (screen()) {
@@ -81,7 +43,7 @@ interface ChatTurn {
             <span class="hero-badge" aria-hidden="true">AI · AUDIO</span>
           </section>
 
-          <button type="button" class="revision-banner" (click)="screen.set('AI-02')">
+          <button type="button" class="revision-banner" (click)="openSection('AI-02')">
             <span class="rev-icon" aria-hidden="true">✦</span>
             <div class="rev-copy">
               <strong>Tamil AI revision</strong>
@@ -107,7 +69,7 @@ interface ChatTurn {
           <div class="lesson-stack">
             @for (lesson of filteredLessons(); track lesson.name) {
               @if (lesson.status === 'Ready') {
-                <button type="button" class="lesson-card clickable" (click)="screen.set('AI-02')">
+                <button type="button" class="lesson-card clickable" (click)="openSection('AI-02')">
                   <div class="lesson-copy">
                     <strong>{{ lesson.name }}</strong>
                     <small>Grade {{ grade() }} · Combined Mathematics</small>
@@ -801,6 +763,8 @@ export class AiAssistantPageComponent implements OnInit {
       this.fromStudyLibrary.set(params.get('from') === 'study-library');
       if (sc === 'AI-01' || sc === 'AI-02' || sc === 'AI-03' || sc === 'AI-04') {
         this.screen.set(sc);
+      } else {
+        this.screen.set('AI-03');
       }
       if (sc === 'AI-02' && this.fromStudyLibrary()) {
         this.viewportScroller.scrollToPosition([0, 0]);
@@ -844,6 +808,14 @@ export class AiAssistantPageComponent implements OnInit {
             : 'Could not get an AI response. Please try again.'));
         },
       });
+  }
+
+  openSection(target: AiScreen): void {
+    this.screen.set(target);
+    void this.router.navigate(['/student/ai-assistant'], {
+      queryParams: { screen: target },
+      queryParamsHandling: 'merge',
+    });
   }
 
   newChat(): void {
