@@ -21,6 +21,7 @@ import {
 } from './notifications/student-notifications.service';
 import { PaymentsPageComponent } from './payments/pages/payments.component';
 import { ProgressPageComponent } from './progress/pages/progress.component';
+import { BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT } from './shared/curriculum-fallback.data';
 import { routes as studentRoutes } from './student.routes';
 
 const translations = TranslocoTestingModule.forRoot({
@@ -43,7 +44,7 @@ describe('Student portal prototype parity', () => {
     TestBed.inject(StudentNotificationsService).resetForTesting();
   });
 
-  it('applies A/L discovery filters to published classes and checks the fee on the matching time slot', async () => {
+  it('filters published classes by the selected time slot and checks the fee at enrollment review', async () => {
     vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockImplementation(() => {});
     const harness = await RouterTestingHarness.create('/student/teachers?screen=DS-03&mode=live');
     const http = TestBed.inject(HttpTestingController);
@@ -53,6 +54,7 @@ describe('Student portal prototype parity', () => {
     const page = harness.routeNativeElement!;
     const grade = page.querySelector<HTMLSelectElement>('[name="grade"]')!;
     expect(Array.from(grade.options).map(option => option.value)).toEqual(['', '12', '13']);
+    expect(page.querySelector('[name="fee"]')).toBeNull();
 
     const set = (name: string, value: string, event = 'change') => {
       const control = page.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`)!;
@@ -63,8 +65,12 @@ describe('Student portal prototype parity', () => {
     set('medium', 'Tamil');
     set('subject', 'Biology', 'input');
     set('slot', 'evening');
-    set('fee', '1700', 'input');
-    page.querySelector<HTMLInputElement>('[name="demoOnly"]')!.click();
+    const demoCheckbox = page.querySelector<HTMLInputElement>('[name="demoOnly"]')!;
+    const demoLabel = demoCheckbox.labels![0];
+    expect(demoLabel.textContent?.trim()).toBe('Approved demo available');
+    expect(getComputedStyle(demoLabel).display).toBe('flex');
+    expect(getComputedStyle(demoLabel).alignItems).toBe('center');
+    demoCheckbox.click();
     page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
     const offering = { title: 'Biology evening class', grade: 12, medium: 'Tamil', subjects: [{ name: 'Biology' }], teacher: { name: 'Approved teacher' } };
@@ -78,7 +84,6 @@ describe('Student portal prototype parity', () => {
       { id: 'evening', availableSeats: 5, schedules: [{ startTime: '17:00:00' }] },
       { id: 'full', availableSeats: 0, schedules: [{ startTime: '18:00:00' }] },
     ]);
-    http.expectOne('/api/v1/batches/evening').flush({ pricing: { isAvailable: true, currency: 'LKR', calculatedFee: 1600 } });
     await harness.fixture.whenStable();
     harness.detectChanges();
 
@@ -101,7 +106,6 @@ describe('Student portal prototype parity', () => {
     await click('View available batches');
     const evening = { id: 'evening', batchName: 'Evening group', availableSeats: 5, schedules: [{ dayOfWeek: 'Monday', startTime: '17:00:00', endTime: '18:00:00', timeZoneId: 'Asia/Colombo' }] };
     http.expectOne('/api/v1/classes/biology/batches').flush([evening]);
-    http.expectOne('/api/v1/batches/evening').flush({ pricing: { isAvailable: true, currency: 'LKR', calculatedFee: 1600 } });
     harness.detectChanges();
     harness.routeNativeElement!.querySelector<HTMLInputElement>('[name="selectedBatch"]')!.click();
     harness.detectChanges();
@@ -146,7 +150,16 @@ describe('Student portal prototype parity', () => {
     harness.detectChanges();
     expect(view().textContent).toContain('Ms. Nirmala S.');
     expect(view().querySelectorAll('.result-toggle')).toHaveLength(4);
-    await click('Filter & sort');
+    await harness.fixture.whenStable();
+    const quickDistrict = view().querySelector<HTMLSelectElement>('#directory-district')!;
+    expect(quickDistrict.options).toHaveLength(26);
+    quickDistrict.value = 'Galle';
+    quickDistrict.dispatchEvent(new Event('change', { bubbles: true }));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(view().querySelectorAll('.result-toggle')).toHaveLength(1);
+    expect(view().textContent).toContain('Mr. Isuru M.');
+    await click('DS-03 Filter & Sort Sheet');
     const district = view().querySelector<HTMLSelectElement>('[name="district"]')!;
     district.value = 'Jaffna';
     district.dispatchEvent(new Event('change', { bubbles: true }));
@@ -173,7 +186,7 @@ describe('Student portal prototype parity', () => {
     expect(view().querySelector('[aria-label="Remove Jaffna"]')).toBeTruthy();
     view().querySelector<HTMLButtonElement>('[aria-label="Remove Jaffna"]')!.click();
     harness.detectChanges();
-    Array.from(view().querySelectorAll<HTMLButtonElement>('.result-toggle')).find(button => button.textContent?.includes('Mr. Tharindu K.'))!.click();
+    view().querySelector<HTMLButtonElement>('.result-toggle[aria-label$="Mr. Tharindu K."]')!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
     await click('View available batches');
@@ -275,7 +288,7 @@ describe('Student portal prototype parity', () => {
     const shortcutCards = Array.from(host.querySelectorAll<HTMLAnchorElement>('.shortcuts a.shortcut-card'));
     expect(shortcutCards.length).toBe(6);
     for (const card of shortcutCards) {
-      expect(getComputedStyle(card).minHeight).toBe('96px');
+      expect(getComputedStyle(card).minHeight).toBe('108px');
       expect(getComputedStyle(card).borderRadius).toBe('16px');
     }
     const xactBadge = host.querySelector<HTMLElement>('.shortcut-icon.wordmark')!;
@@ -326,6 +339,36 @@ describe('Student portal prototype parity', () => {
     forum.newCommentContent = 'A reply from an anonymous visitor';
     forum.addComment();
     expect(forum.comments()).toHaveLength(1);
+  });
+
+  it('lets a signed-in student select a forum subject and sends its catalogue ID', async () => {
+    TestBed.inject(SessionService).acceptRegisteredStudent({
+      email: 'student@example.com', fullName: 'Student', roles: ['Student'], grade: 12, medium: 'Tamil',
+    });
+    const harness = await RouterTestingHarness.create('/student/forum');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({ items: [] });
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const select = page.querySelector<HTMLSelectElement>('[name="newPostSubjectId"]')!;
+    expect(Array.from(select.options).map(option => [option.text, option.value])).toEqual([
+      ['Select subject', ''],
+      ['Biology', BIOLOGY_SUBJECT.id],
+      ['Combined Mathematics', COMBINED_MATHEMATICS_SUBJECT.id],
+    ]);
+    select.value = BIOLOGY_SUBJECT.id;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    for (const [name, value] of [['newPostTitle', 'Biology revision'], ['newPostContent', 'How can I revise cell structure?']]) {
+      const input = page.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const request = http.expectOne({ url: '/api/v1/community/posts', method: 'POST' });
+    expect(request.request.body.subjectId).toBe(BIOLOGY_SUBJECT.id);
+    request.flush({ id: 'new-post' });
+    http.expectOne('/api/v1/community/posts/new-post/comments?page=1&pageSize=50').flush({ items: [] });
+    http.verify();
   });
 
   it('opens My Progress and shows the selected subject insights', async () => {

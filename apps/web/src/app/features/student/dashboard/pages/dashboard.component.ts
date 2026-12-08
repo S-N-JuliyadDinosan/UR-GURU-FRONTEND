@@ -357,14 +357,14 @@ import { SessionService } from '@ur/core/auth/session.service';
     /* Quick Actions */
     .shortcuts {
       display: grid;
-      gap: 12px;
+      gap: 16px 12px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       min-width: 0;
     }
 
     .shortcut-card {
-      min-height: 96px;
-      padding: 14px 10px;
+      min-height: 108px;
+      padding: 18px 10px;
       border: 1px solid #cbe4ff;
       border-radius: 16px;
       display: flex;
@@ -755,12 +755,6 @@ import { SessionService } from '@ur/core/auth/session.service';
 
       .syllabus {
         display: inline-flex;
-      }
-    }
-
-    @container dashboard (min-width: 920px) {
-      .shortcuts {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
       }
     }
 

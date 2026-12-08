@@ -14,6 +14,13 @@ export const COMMERCE_STREAM_ID = 'stream-commerce';
 export const ARTS_STREAM_ID = 'stream-arts';
 export const TECH_STREAM_ID = 'stream-technology';
 
+export const BIOLOGY_SUBJECT: CurriculumSubjectOption = {
+  id: '66666666-6666-6666-6666-666666666661', name: 'Biology',
+};
+export const COMBINED_MATHEMATICS_SUBJECT: CurriculumSubjectOption = {
+  id: '66666666-6666-6666-6666-666666666664', name: 'Combined Mathematics',
+};
+
 export const FALLBACK_CURRICULUM_STREAMS: readonly CurriculumStreamOption[] = [
   { id: BIO_STREAM_ID, name: 'Biological Science' },
   { id: MATHS_STREAM_ID, name: 'Physical Science' },
@@ -24,13 +31,13 @@ export const FALLBACK_CURRICULUM_STREAMS: readonly CurriculumStreamOption[] = [
 
 export const FALLBACK_STREAM_SUBJECTS: Readonly<Record<string, readonly CurriculumSubjectOption[]>> = {
   [BIO_STREAM_ID]: [
-    { id: '66666666-6666-6666-6666-666666666661', name: 'Biology' },
+    BIOLOGY_SUBJECT,
     { id: '66666666-6666-6666-6666-666666666662', name: 'Chemistry' },
     { id: '66666666-6666-6666-6666-666666666663', name: 'Physics' },
     { id: 'sub-agri', name: 'Agricultural Science' },
   ],
   [MATHS_STREAM_ID]: [
-    { id: '66666666-6666-6666-6666-666666666664', name: 'Combined Mathematics' },
+    COMBINED_MATHEMATICS_SUBJECT,
     { id: '66666666-6666-6666-6666-666666666663', name: 'Physics' },
     { id: '66666666-6666-6666-6666-666666666662', name: 'Chemistry' },
     { id: 'sub-ict', name: 'ICT' },

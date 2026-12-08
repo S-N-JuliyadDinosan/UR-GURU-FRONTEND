@@ -2,11 +2,11 @@ import { Component, DestroyRef, Injector, OnInit, afterNextRender, computed, inj
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DOCUMENT, ViewportScroller } from '@angular/common';
+import { DecimalPipe, DOCUMENT, ViewportScroller } from '@angular/common';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
-import { Subscription, from, map, mergeMap, of, switchMap, toArray } from 'rxjs';
+import { Subscription, from, map, mergeMap, of, switchMap, timeout, toArray } from 'rxjs';
 import { sampleTeachers } from '../sample-teacher-profile';
 
 interface PublicClass {
@@ -19,6 +19,7 @@ interface PublicClass {
   subjects: { name: string }[];
   hasDemoVideo: boolean;
   district?: string;
+  sampleFee?: number;
 }
 
 interface PublicBatch {
@@ -51,19 +52,18 @@ interface DiscoveryFilters {
   medium: string;
   grade: string;
   slot: string;
-  maxFee: number | null;
   demoOnly: boolean;
   sort: 'recent' | 'title';
   district: string;
 }
 
 const defaultFilters: DiscoveryFilters = {
-  search: '', subject: '', medium: '', grade: '', slot: '', maxFee: null, demoOnly: false, sort: 'recent', district: '',
+  search: '', subject: '', medium: '', grade: '', slot: '', demoOnly: false, sort: 'recent', district: '',
 };
 
 const sampleClasses: PublicClass[] = Object.entries(sampleTeachers).map(([id, teacher]) => ({
   id, title: teacher.subject, description: 'Sample teacher profile from the student prototype.',
-  grade: 12, medium: teacher.medium, district: teacher.district, subjects: [{ name: teacher.subject }],
+  grade: 12, medium: teacher.medium, district: teacher.district, sampleFee: teacher.fee, subjects: [{ name: teacher.subject }],
   teacher: { name: teacher.name, headline: '', bio: '' }, hasDemoVideo: id === 'nirmala',
 }));
 
@@ -79,29 +79,43 @@ const sampleBatches: PublicBatch[] = [
 
 @Component({
   selector: 'ur-teacher-discovery',
-  imports: [FormsModule, RouterLink],
+  imports: [DecimalPipe, FormsModule, RouterLink],
   template: `
       <section class="discovery" [attr.data-screen-id]="view()">
-        @if (prototype()) { <p class="prototype-label">Prototype preview · Sample teachers and batches</p> }
+        @if (view() === 'DS-04' || view() === 'DS-03' || view() === 'DS-05') {
+          <nav class="discovery-nav" aria-label="Teacher discovery">
+            <button type="button" [attr.aria-current]="view() === 'DS-04' ? 'page' : null" (click)="go('DS-04')">DS-04 Teacher Results</button>
+            <button type="button" [attr.aria-current]="view() === 'DS-03' ? 'page' : null" (click)="go('DS-03')">DS-03 Filter &amp; Sort Sheet</button>
+            <button type="button" [attr.aria-current]="view() === 'DS-05' ? 'page' : null" [disabled]="!profileClassId() && !results().length"
+              (click)="go('DS-05', profileClassId() ?? results()[0]?.id)">DS-05 Teacher Profile</button>
+          </nav>
+        }
+        @if (prototype() && view() !== 'DS-04') { <p class="prototype-label">Prototype preview · Sample teachers and batches</p> }
         @if (view() === 'DS-03') {
         <button class="btn secondary" type="button" (click)="go('DS-04')">Back to teacher results</button>
         <h1>Filter &amp; sort</h1>
         <p>Refine the published A/L classes you see.</p>
         } @else if (view() === 'DS-04') {
-        <h1>Find your teacher</h1>
-        <p>Explore published A/L classes from approved teachers.</p>
+          <div class="surface directory">
+            <strong>{{ prototype() ? 'Sample Teacher Directory' : 'Live Teacher Directory' }}</strong>
+            @if (prototypeAllowed) {
+              <button class="mode-switch" type="button" (click)="switchMode()">{{ prototype() ? 'Open live teacher directory' : 'Try prototype teacher flow' }}</button>
+            }
+          </div>
+          <header class="directory-intro">
+            <h1>Find your teacher</h1>
+            <p>Search by teacher, subject or district across Sri Lanka.</p>
+          </header>
         }
         @if (view() === 'DS-03') {
         <form #form="ngForm" (ngSubmit)="form.valid && apply()" class="surface filters">
           <label>Teacher or class name <input name="search" [(ngModel)]="draft.search" maxlength="100"></label>
-          @if (prototype()) {
             <label>Teacher’s district · Sri Lanka
               <select name="district" [(ngModel)]="draft.district">
-                <option value="">All districts</option>
-                @for (district of sampleDistricts; track district) { <option>{{ district }}</option> }
+                <option value="">All 25 districts</option>
+                @for (district of districts; track district) { <option>{{ district }}</option> }
               </select>
             </label>
-          }
           <label>Subject <input name="subject" [(ngModel)]="draft.subject" placeholder="e.g. Combined Mathematics" maxlength="100"></label>
           <label>Teaching medium
             <select name="medium" [(ngModel)]="draft.medium">
@@ -119,30 +133,37 @@ const sampleBatches: PublicBatch[] = [
               <option value="afternoon">Noon to 5 PM</option><option value="evening">5 PM or later</option>
             </select>
           </label>
-          <label>Maximum published batch fee (LKR)
-            <input name="fee" type="number" min="0" step="0.01" [(ngModel)]="draft.maxFee" placeholder="Any price">
-          </label>
           <label>Sort results on this page
             <select name="sort" [(ngModel)]="draft.sort">
               <option value="recent">Newest published first</option><option value="title">Class title A–Z</option>
             </select>
           </label>
-          <label class="checkbox"><input type="checkbox" name="demoOnly" [(ngModel)]="draft.demoOnly"> Approved demo available</label>
+          <label class="demo-filter">
+            <input type="checkbox" name="demoOnly" [(ngModel)]="draft.demoOnly">
+            <span>Approved demo available</span>
+          </label>
           <div class="actions">
             <button class="btn secondary" type="button" (click)="reset()">Reset filters</button>
             <button class="btn" type="submit" [disabled]="form.invalid">Apply filters</button>
           </div>
         </form>
         } @else if (view() === 'DS-04') {
-        <form class="surface actions search" (ngSubmit)="search()">
-          <label>{{ prototype() ? 'Teacher, subject or district' : 'Teacher or class name' }} <input name="search" [(ngModel)]="draft.search" maxlength="100"></label>
-          <button class="btn" type="submit">Search</button>
-          <button class="btn secondary" type="button" (click)="go('DS-03')">Filter &amp; sort</button>
+        <form class="directory-search" (ngSubmit)="search()">
+            <label for="directory-district">Teacher’s district · Sri Lanka</label>
+            <div class="directory-field district-field">
+              <span class="district-icon" aria-hidden="true">⌖</span>
+              <select id="directory-district" name="district" [ngModel]="draft.district" (ngModelChange)="selectDistrict($event)" aria-describedby="district-help">
+                <option value="">All 25 districts</option>
+                @for (district of districts; track district) { <option>{{ district }}</option> }
+              </select>
+            </div>
+            <p id="district-help" class="district-help">Find teachers based on your preferred district. Classes are online.</p>
+          <div class="directory-field search-field">
+            <button type="submit" aria-label="Search teachers"><span class="search-icon" aria-hidden="true"></span></button>
+            <input name="search" [ngModel]="draft.search" (ngModelChange)="updateSearch($event)" maxlength="100"
+              aria-label="Teacher name, subject or district" placeholder="Teacher name, subject or district…">
+          </div>
         </form>
-        @if (prototypeAllowed) {
-          <button class="btn secondary mode-switch" type="button" (click)="switchMode()">{{ prototype() ? 'Open live teacher directory' : 'Try prototype teacher flow' }}</button>
-        }
-        <h2>Teacher results</h2>
         @if (activeFilters().length) {
           <div class="actions" aria-label="Applied filters">
             @for (filter of activeFilters(); track filter.key) {
@@ -155,14 +176,23 @@ const sampleBatches: PublicBatch[] = [
         } @else if (failed()) {
           <div class="surface" role="alert">Unable to load classes. <button class="btn secondary" type="button" (click)="loadPage(page())">Retry</button></div>
         } @else {
-          <p>{{ results().length }} {{ prototype() ? 'sample classes' : 'matching classes on this page' }}</p>
+          <p class="result-count" role="status">{{ results().length }} {{ prototype() ? (results().length === 1 ? 'sample teacher' : 'sample teachers') + ' across Sri Lanka' : 'matching classes on this page' }}</p>
           @for (item of results(); track item.id) {
-            <article class="surface result">
-              <button class="result-toggle" type="button" (click)="go('DS-05', item.id)">
-                <strong>{{ item.teacher.name }}</strong><span>{{ item.title }} · Grade {{ item.grade }} · {{ item.medium }}</span>
-                @if (item.district) { <span>{{ item.district }}</span> }
-                <span>View teacher &amp; preview →</span>
-              </button>
+            <article class="surface teacher-card">
+              <div class="teacher-card-heading">
+                <span class="teacher-avatar" aria-hidden="true">{{ initials(item.teacher.name) }}</span>
+                <div class="teacher-summary">
+                  <h2>{{ item.teacher.name }}</h2>
+                  <p>{{ item.title }} · Grade {{ item.grade }} · {{ item.medium }}</p>
+                  @if (item.district) { <span class="teacher-district">{{ item.district }}</span> }
+                </div>
+                @if (prototype()) { <span class="online-badge">Online class</span> }
+              </div>
+              @if (item.sampleFee !== undefined) {
+                <div class="teacher-meta"><span>LKR {{ item.sampleFee | number }} / month</span><span>Sample profile</span></div>
+              }
+              <button class="result-toggle" type="button" [attr.aria-label]="'View teacher & preview: ' + item.teacher.name"
+                (click)="go('DS-05', item.id)">View teacher &amp; preview →</button>
             </article>
           } @empty {
             <p class="surface" role="status">No matching classes on this page.</p>
@@ -267,22 +297,69 @@ const sampleBatches: PublicBatch[] = [
   `,
   styles: [`
     .discovery { max-width: 1084px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 48px; color: #0b1b45; }
+    .discovery[data-screen-id='DS-04'] { max-width: none; padding: 0 16px 48px; }
+    .discovery-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-end: 16px; padding: 8px 12px; background: #ffffffed; }
+    [data-screen-id='DS-04'] .discovery-nav { margin-inline: -16px; }
+    .discovery-nav button {
+      padding: 7px 14px;
+      border: 1px solid #cbd9eb;
+      border-radius: 999px;
+      background: #f6f9fd;
+      color: #33476b;
+      font: inherit;
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .discovery-nav button[aria-current] { background: #0d47ff; border-color: #0d47ff; color: #fff; font-weight: 700; }
+    .discovery-nav button:disabled { opacity: .6; cursor: default; }
     h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2rem); }
-    h2 { margin-block: 24px 12px; }
     p { color: #465b83; }
     .surface { padding: 20px; border: 1px solid #cfdef4; border-radius: 16px; background: #fffffff5; }
+    .directory { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 clamp(0px, 2vw, 24px) 14px; padding: 16px; }
+    .directory strong { font-weight: 650; }
+    .mode-switch { background: none; border: 0; padding: 4px; color: #064dbd; font: inherit; font-size: .85rem; cursor: pointer; }
+    .mode-switch:hover { text-decoration: underline; }
+    .directory-intro { min-height: 66px; margin-block-end: 14px; }
+    .directory-intro h1 { font-weight: 850; }
+    .directory-intro p { margin: 0; max-width: 52ch; }
+    .directory-search { display: grid; gap: 8px; }
+    .directory-field {
+      display: flex;
+      align-items: center;
+      padding-inline: 12px;
+      border: 1px solid #bfd6fb;
+      border-radius: 12px;
+      background: #fff;
+    }
+    .district-field { background: #f4f9fff5; }
+    .district-icon { color: #0d47ff; font-size: 1.25rem; }
+    .district-help { margin: 0 0 4px; font-size: .85rem; }
+    .search-field button { display: grid; place-items: center; min-width: 24px; min-height: 32px; border: 0; background: none; color: #0d47ff; cursor: pointer; }
+    .search-icon { position: relative; width: 10px; height: 10px; border: 2px solid currentColor; border-radius: 50%; }
+    .search-icon::after { content: ''; position: absolute; width: 6px; height: 2px; background: currentColor; right: -5px; bottom: -3px; transform: rotate(45deg); }
+    .result-count { margin-block: 16px 10px; font-size: .9rem; }
+    .teacher-card { margin-block-end: 14px; box-shadow: 0 6px 18px #154a8d0a; }
+    .teacher-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .teacher-avatar { display: grid; place-items: center; width: 54px; aspect-ratio: 1; border-radius: 16px; background: linear-gradient(135deg, #e3efff, #8bb5ff); color: #064dbd; font-size: 1.4rem; font-weight: 850; flex-shrink: 0; }
+    .teacher-summary { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+    .teacher-summary h2 { margin: 0 0 4px; font-size: 1.15rem; }
+    .teacher-summary p { margin: 0; font-size: .88rem; }
+    .teacher-district, .online-badge { display: inline-flex; padding: 3px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+    .teacher-district { margin-top: 6px; background: #e8f2ff; color: #064dbd; }
+    .online-badge { align-self: flex-start; background: #dcf7e8; color: #076b3b; }
+    .teacher-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 16px; margin-block-start: 12px; padding-block: 9px 0; border-top: 1px solid #dfebfb; color: #465b83; font-size: .82rem; }
+    .result-toggle { width: 100%; margin-top: 12px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: linear-gradient(100deg, #1269d7, #074dd4, #1669d6); color: #fff; font: inherit; font-weight: 750; cursor: pointer; }
+    .result-toggle:hover { background: #064dbd; }
     .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
     label { display: grid; gap: 7px; font-weight: 700; }
     input:not([type=checkbox]), select { min-width: 0; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #bdcee7; border-radius: 10px; background: #fff; font: inherit; font-weight: 400; }
+    .directory-field :is(input, select) { border: 0; background: transparent; color: inherit; }
     input[type=radio] { width: auto; min-height: 0; accent-color: #0d47ff; }
     .prototype-label { font-weight: 700; }
-    .mode-switch { margin-top: 12px; }
-    .checkbox, .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .demo-filter { display: flex; align-items: center; align-self: end; gap: 8px; min-height: 44px; cursor: pointer; }
+    .demo-filter input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: #0d47ff; }
     .result { margin-bottom: 12px; }
-    .search { align-items: end; }
-    .search label { flex: 1 1 220px; }
-    .result-toggle { display: grid; gap: 4px; width: 100%; background: none; border: 0; text-align: start; font: inherit; color: inherit; cursor: pointer; }
-    .result-toggle span { color: #465b83; }
     .batch-option { display: flex; align-items: start; gap: 10px; padding: 10px; font-weight: 400; }
     .batch-option small { display: block; color: #465b83; }
     video { display: block; width: min(100%, 640px); margin-top: 12px; }
@@ -308,13 +385,17 @@ export class TeacherDiscoveryComponent implements OnInit {
   private readonly applied = signal({ ...defaultFilters });
   readonly prototypeAllowed = !this.settings.production && this.settings.previewEnabled;
   readonly prototype = signal(false);
-  readonly sampleDistricts = [...new Set(Object.values(sampleTeachers).map(teacher => teacher.district))].sort();
+  readonly districts = [
+    'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha',
+    'Hambantota', 'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala',
+    'Mannar', 'Matale', 'Matara', 'Monaragala', 'Mullaitivu', 'Nuwara Eliya', 'Polonnaruwa',
+    'Puttalam', 'Ratnapura', 'Trincomalee', 'Vavuniya',
+  ];
   readonly activeFilters = computed(() => {
     const filters = this.applied();
     const labels: Record<keyof DiscoveryFilters, string | false> = {
       search: filters.search.trim(), subject: filters.subject.trim(), medium: filters.medium,
       grade: filters.grade && 'Grade ' + filters.grade, slot: filters.slot,
-      maxFee: filters.maxFee !== null && 'Up to LKR ' + filters.maxFee,
       demoOnly: filters.demoOnly && 'Approved demo', sort: filters.sort === 'title' && 'Class title A–Z',
       district: filters.district,
     };
@@ -330,6 +411,7 @@ export class TeacherDiscoveryComponent implements OnInit {
   readonly failed = signal(false);
   readonly view = signal<DiscoveryView>('DS-04');
   readonly selectedClass = signal<PublicClass | null>(null);
+  readonly profileClassId = signal<string | null>(null);
   readonly profileLoading = signal(false);
   readonly selectedBatchId = signal<string | null>(null);
   private readonly reviewBatchId = signal<string | null>(null);
@@ -347,11 +429,13 @@ export class TeacherDiscoveryComponent implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const mode = params.get('mode');
       const classId = params.get('classId');
+      const signedIn = Boolean(this.session.current()?.accessToken?.trim());
       const sample = this.prototypeAllowed && (mode === 'prototype' ||
-        (mode !== 'live' && (this.session.previewRole() === 'student' || (this.localDevelopmentHost && !classId))));
+        (mode !== 'live' && (this.session.previewRole() === 'student' || (this.localDevelopmentHost && !signedIn && !classId))));
       if (!initialized || sample !== this.prototype()) {
         initialized = true;
         this.prototype.set(sample);
+        this.profileClassId.set(null);
         this.reset();
         this.applied.set({ ...defaultFilters });
         this.resultsScroll = [0, 0];
@@ -402,6 +486,10 @@ export class TeacherDiscoveryComponent implements OnInit {
     this.draft = { ...defaultFilters };
   }
 
+  initials(name: string): string {
+    return name.trim().split(/\s+/).slice(-2).map(word => word.charAt(0)).join('').toUpperCase();
+  }
+
   apply(): void {
     this.applied.set({ ...this.draft });
     this.resultsScroll = [0, 0];
@@ -411,6 +499,17 @@ export class TeacherDiscoveryComponent implements OnInit {
 
   search(): void {
     this.applied.update(filters => ({ ...filters, search: this.draft.search }));
+    this.loadPage(1);
+  }
+
+  updateSearch(value: string): void {
+    this.draft.search = value;
+    if (this.prototype()) this.search();
+  }
+
+  selectDistrict(value: string): void {
+    this.draft.district = value;
+    this.applied.update(filters => ({ ...filters, district: value, search: this.draft.search }));
     this.loadPage(1);
   }
 
@@ -448,7 +547,7 @@ export class TeacherDiscoveryComponent implements OnInit {
         (!filters.grade || String(item.grade) === filters.grade) &&
         (!filters.district || item.district === filters.district) &&
         (!filters.demoOnly || item.hasDemoVideo) &&
-        ((!filters.slot && filters.maxFee === null) || this.getSampleBatches(item.id, filters).length > 0));
+        (!filters.slot || this.getSampleBatches(item.id, filters.slot).length > 0));
       this.totalPages.set(1);
       this.setResults(items, filters);
       return;
@@ -456,19 +555,21 @@ export class TeacherDiscoveryComponent implements OnInit {
     const query = new URLSearchParams({ page: String(page), pageSize: '20' });
     if (filters.grade) query.set('grade', filters.grade);
     if (filters.medium) query.set('medium', filters.medium);
+    if (filters.district) query.set('district', filters.district);
     if (filters.search.trim()) query.set('search', filters.search.trim());
     const subject = filters.subject.trim().toLowerCase();
 
     this.request = this.api.get<{ items: PublicClass[]; totalPages: number }>(`/classes?${query}`).pipe(
+      timeout(10000),
       switchMap(response => {
         this.totalPages.set(response.totalPages);
         const items = response.items.filter(item =>
           (!subject || item.subjects.some(value => value.name.toLowerCase().includes(subject))) &&
           (!filters.demoOnly || item.hasDemoVideo));
-        if (!filters.slot && filters.maxFee === null) return of(items);
+        if (!filters.slot) return of(items);
 
         return from(items).pipe(
-          mergeMap((item, index) => this.matchingBatches(item.id, filters).pipe(map(batches => ({ item, index, matches: batches.length > 0 }))), 4),
+          mergeMap((item, index) => this.matchingBatches(item.id, filters.slot).pipe(map(batches => ({ item, index, matches: batches.length > 0 }))), 4),
           toArray(),
           map(matches => matches.filter(entry => entry.matches).sort((a, b) => a.index - b.index).map(entry => entry.item)),
         );
@@ -488,6 +589,7 @@ export class TeacherDiscoveryComponent implements OnInit {
   private activateClass(item: PublicClass, screen: DiscoveryView): void {
     if (this.selectedClass()?.id !== item.id) this.clearSelection();
     this.selectedClass.set(item);
+    this.profileClassId.set(item.id);
     if (screen === 'EN-01' || screen === 'EN-02' || screen === 'PY-01') this.loadBatches(item.id);
     if (screen === 'TR-01' && this.prototype()) {
       this.demoMessage.set('This prototype illustrates the optional teaching-preview step. There is no linked sample video.');
@@ -509,8 +611,8 @@ export class TeacherDiscoveryComponent implements OnInit {
     this.detailRequest?.unsubscribe();
     this.batchError.set(false);
     this.batchesLoading.set(true);
-    const filters = this.applied();
-    const options = this.prototype() ? of(this.getSampleBatches(classId, filters)) : this.matchingBatches(classId, filters);
+    const slot = this.applied().slot;
+    const options = this.prototype() ? of(this.getSampleBatches(classId, slot)) : this.matchingBatches(classId, slot);
     const reviewId = this.view() === 'EN-02' || this.view() === 'PY-01' ? this.reviewBatchId() : null;
     this.detailRequest = options.pipe(
       switchMap(batches => {
@@ -566,11 +668,11 @@ export class TeacherDiscoveryComponent implements OnInit {
     this.demoMessage.set('');
   }
 
-  private getSampleBatches(classId: string, filters: DiscoveryFilters): AvailableBatch[] {
+  private getSampleBatches(classId: string, slot: string): AvailableBatch[] {
     const teacher = Object.hasOwn(sampleTeachers, classId) ? sampleTeachers[classId as keyof typeof sampleTeachers] : undefined;
-    if (!teacher || (filters.maxFee !== null && teacher.fee > filters.maxFee)) return [];
+    if (!teacher) return [];
     const pricing = { isAvailable: true, currency: 'LKR', calculatedFee: teacher.fee };
-    return sampleBatches.filter(batch => this.matchesSlot(batch, filters.slot)).map(batch => ({ ...batch, pricing }));
+    return sampleBatches.filter(batch => this.matchesSlot(batch, slot)).map(batch => ({ ...batch, pricing }));
   }
 
   private matchesSlot(batch: PublicBatch, slot: string): boolean {
@@ -580,25 +682,9 @@ export class TeacherDiscoveryComponent implements OnInit {
     });
   }
 
-  private matchingBatches(classId: string, filters: DiscoveryFilters): import('rxjs').Observable<AvailableBatch[]> {
+  private matchingBatches(classId: string, slot: string): import('rxjs').Observable<AvailableBatch[]> {
     return this.api.get<PublicBatch[]>(`/classes/${encodeURIComponent(classId)}/batches`).pipe(
-      switchMap(batches => {
-        const candidates = batches.filter(batch => batch.availableSeats > 0 && this.matchesSlot(batch, filters.slot));
-        const maxFee = filters.maxFee;
-        if (maxFee === null) return of(candidates);
-
-        return from(candidates).pipe(
-          mergeMap(batch => this.api.get<BatchPrice>(`/batches/${encodeURIComponent(batch.id)}`).pipe(map(({ pricing }) => ({ batch, pricing }))), 3),
-          toArray(),
-          map(details => {
-            const eligible = new Map(details.filter(({ pricing }) => pricing.isAvailable && pricing.currency === 'LKR' && pricing.calculatedFee !== null && pricing.calculatedFee <= maxFee).map(({ batch, pricing }) => [batch.id, pricing]));
-            return candidates.flatMap(batch => {
-              const pricing = eligible.get(batch.id);
-              return pricing ? [{ ...batch, pricing }] : [];
-            });
-          }),
-        );
-      }),
+      map(batches => batches.filter(batch => batch.availableSeats > 0 && this.matchesSlot(batch, slot))),
     );
   }
 }
