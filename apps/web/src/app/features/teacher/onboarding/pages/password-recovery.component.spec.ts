@@ -142,7 +142,7 @@ describe('Teacher AUTH04 recovery', () => {
   it('extracts opaque token, removes query from address, validates passwords and toggles both fields', async () => {
     setup();
     const harness = await RouterTestingHarness.create(
-      '/teacher/reset-password?token=test-only-token',
+      '/teacher/reset-password?token=test-only-token&email=tutor%40example.com',
     );
     const component = harness.routeDebugElement!.componentInstance as PasswordRecoveryComponent;
     expect(component.invalidLink()).toBe(false);
@@ -163,8 +163,8 @@ describe('Teacher AUTH04 recovery', () => {
     toggles[0].click();
     toggles[1].click();
     harness.detectChanges();
-    expect(fields[0].type).toBe('text');
     expect(fields[1].type).toBe('text');
+    expect(fields[2].type).toBe('text');
   });
   it.each([400, 401, 409, 410, 422, 0, 503])(
     'rejects invalid/expired/used token or failure HTTP %s',
@@ -201,7 +201,7 @@ describe('Teacher AUTH04 recovery', () => {
       clear = vi.spyOn(session, 'clear'),
       login = vi.spyOn(session, 'acceptBackendSession');
     const harness = await RouterTestingHarness.create(
-      '/teacher/reset-password?token=test-only-opaque-token',
+      '/teacher/reset-password?token=test-only-opaque-token&email=tutor%40example.com',
     );
     const component = harness.routeDebugElement!.componentInstance as PasswordRecoveryComponent;
     component.password.set(password);
@@ -211,7 +211,7 @@ describe('Teacher AUTH04 recovery', () => {
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(post).toHaveBeenCalledTimes(1);
-    expect(post).toHaveBeenCalledWith('/auth/reset-password', resetRequest);
+    expect(post).toHaveBeenCalledWith('/auth/reset-password', { email: 'tutor@example.com', ...resetRequest });
     expect(TestBed.inject(Router).url).toContain('reset-password');
     pending.next({ success: true });
     pending.complete();

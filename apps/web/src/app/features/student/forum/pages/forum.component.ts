@@ -263,6 +263,7 @@ export class ForumPageComponent implements OnInit {
   readonly loadingComments = signal(false);
   readonly creatingPost = signal(false);
   readonly postingComment = signal(false);
+  readonly reportingContent = signal(false);
   readonly errorMessage = signal('');
   readonly statusMessage = signal('');
 
@@ -277,7 +278,33 @@ export class ForumPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.api.get<SubjectOption[]>('/curriculum/subjects').subscribe({
+    this.loadSubjects();
+    this.loadPosts();
+  }
+
+  private loadSubjects(): void {
+    if (this.isPreviewMode()) return;
+    this.api.get<{ studentProfile?: { streamId?: string; grade?: number; medium?: string } | null }>('/users/me').subscribe({
+      next: (me) => {
+        const sp = me?.studentProfile;
+        if (sp?.streamId && sp?.grade && sp?.medium) {
+          this.fetchEligibleSubjects(sp.streamId, sp.grade, sp.medium);
+        } else {
+          this.api.get<{ id: string }[]>('/curriculum/streams').subscribe({
+            next: (streams) => {
+              if (streams?.length) {
+                this.fetchEligibleSubjects(streams[0].id, 12, 'English');
+              }
+            },
+          });
+        }
+      },
+    });
+  }
+
+  private fetchEligibleSubjects(streamId: string, grade: number, medium: string): void {
+    const q = new URLSearchParams({ streamId, grade: String(grade), medium });
+    this.api.get<SubjectOption[]>(`/curriculum/subjects?${q.toString()}`).subscribe({
       next: (list) => {
         this.subjects.set(list ?? []);
         if (list?.length && !this.newPostSubjectId) {
@@ -285,7 +312,6 @@ export class ForumPageComponent implements OnInit {
         }
       },
     });
-    this.loadPosts();
   }
 
   loadPosts(): void {
@@ -409,7 +435,8 @@ export class ForumPageComponent implements OnInit {
   }
 
   reportContent(postId: string | null, commentId: string | null): void {
-    if (this.isPreviewMode()) return;
+    if (this.isPreviewMode() || this.reportingContent()) return;
+    this.reportingContent.set(true);
     this.api
       .post('/community/reports', {
         postId,
@@ -417,8 +444,14 @@ export class ForumPageComponent implements OnInit {
         reason: 'Reported by student from community forum',
       })
       .subscribe({
-        next: () => this.statusMessage.set('Content reported for moderator review.'),
-        error: (err) => this.errorMessage.set(err?.error?.message || 'Unable to submit report.'),
+        next: () => {
+          this.reportingContent.set(false);
+          this.statusMessage.set('Content reported for moderator review.');
+        },
+        error: (err) => {
+          this.reportingContent.set(false);
+          this.errorMessage.set(err?.error?.message || 'Unable to submit report.');
+        },
       });
   }
 }

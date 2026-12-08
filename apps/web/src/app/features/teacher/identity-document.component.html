@@ -11,14 +11,19 @@
       </button>
     }
   } @else {
-    @if (files.development) {
+    @if (files.previewActive()) {
       <p>{{ 'Development preview: use synthetic documents only.' | tutorText }}</p>
     }
     <label class="picker"
-      >{{ (files.documents()[category()] ? 'Replace document' : 'Choose document') | tutorText }}
+      >{{
+        (files.documents()[category()] || files.isUploaded(category())
+          ? 'Replace document'
+          : 'Choose document'
+        ) | tutorText
+      }}
       <input
         type="file"
-        accept=".pdf,.jpg,.jpeg,.png"
+        [accept]="files.acceptsImagesOnly(category()) ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png'"
         [disabled]="files.checking()"
         (change)="select($event)"
         [attr.aria-label]="category() | tutorText"
@@ -26,23 +31,30 @@
     </label>
     <p class="status">
       {{
-        (files.documents()[category()] ? 'Selected locally; not uploaded' : 'No file selected')
+        (files.isUploaded(category()) ? 'Uploaded' : files.documents()[category()] ? 'Selected locally; not uploaded' : 'No file selected')
           | tutorText
       }}
     </p>
     @if (files.documents()[category()]; as name) {
       <strong class="filename">{{ name }}</strong>
+    }
+    @if (files.has(category())) {
       <div class="actions">
-        <button type="button" (click)="open()">{{ 'Preview' | tutorText }}</button
-        ><button type="button" (click)="removing.set(true)">
-          {{ 'Remove document' | tutorText }}
-        </button>
+        @if (files.documents()[category()]) {
+          <button type="button" (click)="open()">{{ 'Preview' | tutorText }}</button>
+          @if (files.isUploaded(category())) {
+            <button type="button" [disabled]="files.checking()" (click)="clearPreview()">{{ 'Clear local preview' | tutorText }}</button>
+          }
+        }
+        @if (!files.isUploaded(category()) || (files.acceptsImagesOnly(category()) && files.uploadAvailable)) {
+          <button type="button" [disabled]="files.checking()" (click)="removing.set(true)">{{ (files.acceptsImagesOnly(category()) ? 'Remove image' : 'Remove document') | tutorText }}</button>
+        }
       </div>
     }
     @if (removing()) {
       <div role="group" [attr.aria-label]="'Remove selected document?' | tutorText">
         <p>{{ 'Remove selected document?' | tutorText }}</p>
-        <button type="button" (click)="remove()">{{ 'Remove document' | tutorText }}</button
+        <button type="button" [disabled]="files.checking()" (click)="remove()">{{ (files.acceptsImagesOnly(category()) ? 'Remove image' : 'Remove document') | tutorText }}</button
         ><button type="button" (click)="removing.set(false)">{{ 'Cancel' | tutorText }}</button>
       </div>
     }
@@ -50,10 +62,9 @@
   @if (files.checking()) {
     <p role="status">{{ 'Checking document...' | tutorText }}</p>
   }
-  @if (files.error(); as error) {
+  @if (files.errorFor(category()); as error) {
     <p class="error" role="alert">{{ error | tutorText }}</p>
   }
-  <button type="button" disabled>{{ 'Secure upload unavailable' | tutorText }}</button>
   <dialog
     #dialog
     [attr.aria-label]="'File preview' | tutorText"

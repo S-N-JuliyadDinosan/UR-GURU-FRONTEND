@@ -118,7 +118,7 @@ describe('Student subjects', () => {
     expect(navigate).toHaveBeenCalledWith(['/student/subjects']);
   });
 
-  it('falls back to all 5 prototype A/L streams and focus subjects when curriculum API is unavailable', async () => {
+  it('shows setup error instead of falling back to fake stream IDs when curriculum API is unavailable', async () => {
     const updateUserProfile = vi.fn();
     TestBed.configureTestingModule({
       imports: [translations],
@@ -141,43 +141,11 @@ describe('Student subjects', () => {
     const page = await harness.navigateByUrl('/student/onboarding', OnboardingPageComponent);
 
     http.expectOne('/api/v1/curriculum/streams').flush({}, { status: 503, statusText: 'Service Unavailable' });
-    http.expectOne(req => req.url === '/api/v1/curriculum/subjects').flush({}, { status: 503, statusText: 'Service Unavailable' });
     harness.detectChanges();
 
-    expect(page.setupError).toBeNull();
-    expect(page.streams.map(s => s.name)).toEqual([
-      'Biological Science',
-      'Physical Science',
-      'Commerce',
-      'Arts',
-      'Technology',
-    ]);
-    expect(page.eligibleSubjects.map(s => s.name)).toEqual([
-      'Biology',
-      'Chemistry',
-      'Physics',
-      'Agricultural Science',
-    ]);
-    expect(page.canSave).toBe(true);
-
-    page.setStream('stream-commerce');
-    harness.detectChanges();
-    expect(page.eligibleSubjects.map(s => s.name)).toEqual([
-      'Accounting',
-      'Business Studies',
-      'Economics',
-      'ICT',
-    ]);
-
-    page.toggleSubject('sub-accounting');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    page.onSave();
-    expect(updateUserProfile).toHaveBeenCalledWith({
-      grade: 12,
-      medium: 'Tamil',
-      streamId: 'stream-commerce',
-      subjectIds: ['sub-accounting'],
-    });
-    expect(navigate).toHaveBeenCalledWith(['/student/subjects']);
+    expect(page.setupError).toBeTruthy();
+    expect(page.streams).toEqual([]);
+    expect(page.canSave).toBe(false);
+    expect(updateUserProfile).not.toHaveBeenCalled();
   });
 });

@@ -308,16 +308,18 @@
             | tutorText
         }}
       </p>
-      <label
-        >{{ 'Archive reason' | tutorText
-        }}<textarea
-          [ngModel]="materials.reason()"
-          (ngModelChange)="materials.reason.set($event)"
-          [required]="c.record.archivePolicy?.reasonRequired ?? false"
-          [attr.maxlength]="c.record.archivePolicy?.max"
-          [disabled]="materials.working()"
-        ></textarea>
-      </label>
+      @if (c.record.archivePolicy?.max) {
+        <label>
+          {{ 'Archive reason' | tutorText }}
+          <textarea
+            [ngModel]="materials.reason()"
+            (ngModelChange)="materials.reason.set($event)"
+            [required]="c.record.archivePolicy?.reasonRequired ?? false"
+            [attr.maxlength]="c.record.archivePolicy?.max"
+            [disabled]="materials.working()"
+          ></textarea>
+        </label>
+      }
     }
     <div class="actions">
       <button autofocus type="button" (click)="close()" [disabled]="materials.working()">

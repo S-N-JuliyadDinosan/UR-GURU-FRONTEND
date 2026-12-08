@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionService } from '@ur/core/auth/session.service';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
+import { ApiClient } from '@ur/api/http/api-client.service';
 import { TeacherClasses } from './class-management.service';
 import {
   ClassFields,
@@ -63,7 +64,7 @@ const response = () => [
     ],
   },
 ];
-function setup(available = false, production = true, preview = false) {
+function setup(available = false, production = true, preview = false, api?: object) {
   const read = vi.fn(() => of<unknown>(response()));
   TestBed.configureTestingModule({
     imports: [LucideAngularModule],
@@ -75,6 +76,7 @@ function setup(available = false, production = true, preview = false) {
         useValue: { production, previewEnabled: true, apiBaseUrl: '/api/v1' },
       },
       { provide: TEACHER_CLASS_READ_PORT, useValue: available ? { readCurrent: read } : null },
+      ...(api ? [{ provide: ApiClient, useValue: api }] : []),
     ],
   });
   const session = TestBed.inject(SessionService);
@@ -101,6 +103,28 @@ afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
   localStorage.clear();
+});
+
+it('creates a class with the selected subject from the matching curriculum stream', async () => {
+  const api = { get: vi.fn(), post: vi.fn().mockReturnValue(of({ id: 'created-class' })) };
+  api.get.mockReturnValueOnce(of([{ id: 'maths', code: 'MATHS' }, { id: 'science', code: 'BIO' }]));
+  api.get.mockReturnValueOnce(of([{ id: 'physics', name: 'Physics' }, { id: 'biology', name: 'Biology' }]));
+  const { classes } = setup(false, true, false, api);
+
+  expect(await classes.saveOfferingToServer(fields())).toBe('created-class');
+  expect(api.get).toHaveBeenLastCalledWith('/curriculum/subjects?streamId=science&grade=12&medium=Tamil');
+  expect(api.post).toHaveBeenCalledWith('/teacher/classes', expect.objectContaining({ subjectIds: ['biology'] }));
+});
+
+it('does not create a class under a different subject when the requested subject is unavailable', async () => {
+  const api = { get: vi.fn(), post: vi.fn() };
+  api.get.mockReturnValueOnce(of([{ id: 'science', code: 'BIO' }]));
+  api.get.mockReturnValueOnce(of([{ id: 'physics', name: 'Physics' }]));
+  const { classes } = setup(false, true, false, api);
+
+  expect(await classes.saveOfferingToServer(fields())).toBeNull();
+  expect(classes.error()).toContain('selected subject is unavailable');
+  expect(api.post).not.toHaveBeenCalled();
 });
 describe('T09 local class/batch integrity', () => {
   it('creates independent stable class IDs without a one-class-per-subject restriction', () => {

@@ -54,6 +54,12 @@ import { ColomboTimePipe, colomboLocalToUtcIso } from '../../shared/colombo-time
 
         <section class="adm-card form-panel">
           <h2>Interviews &amp; Outcomes</h2>
+          @if (outcomeError()) {
+            <p class="err" role="alert">{{ outcomeError() }}</p>
+          }
+          @if (outcomeSuccess()) {
+            <p class="ok" role="status">{{ outcomeSuccess() }}</p>
+          }
           @for (iv of interviews(); track iv.id) {
             <article class="iv-card">
               <div class="iv-head">
@@ -120,6 +126,8 @@ export class HrInterviewComponent implements OnInit {
   readonly busy = signal(false);
   readonly formErr = signal('');
   readonly formOk = signal('');
+  readonly outcomeError = signal('');
+  readonly outcomeSuccess = signal('');
 
   scheduledLocal = '';
   meetLink = '';
@@ -132,13 +140,13 @@ export class HrInterviewComponent implements OnInit {
   }
 
   load(): void {
-    if (this.session.previewRole() || !this.session.hasRole(['hr'])) {
+    if (this.session.previewRole() || !this.session.hasRole(['admin', 'hr'])) {
       this.stateMode.set('forbidden');
-      this.stateHeading.set(this.session.previewRole() ? 'Unavailable in preview mode' : 'HR role required');
+      this.stateHeading.set(this.session.previewRole() ? 'Unavailable in preview mode' : 'Admin or HR role required');
       this.errorMsg.set(
         this.session.previewRole()
-          ? 'Sign in with a live HR account to schedule or record interviews.'
-          : 'Backend /api/v1/hr/teacher-applications endpoints require the HR role (HrOnly policy).',
+          ? 'Sign in with an Admin or HR account to schedule or record interviews.'
+          : 'Scheduling interviews and recording outcomes requires an Admin or HR role.',
       );
       return;
     }
@@ -150,7 +158,7 @@ export class HrInterviewComponent implements OnInit {
       },
       error: (err) => {
         this.stateMode.set(err?.status === 403 ? 'forbidden' : err?.status === 404 ? 'not-found' : 'error');
-        this.stateHeading.set(err?.status === 403 ? 'HR role required' : 'Unable to load HR interviews');
+        this.stateHeading.set(err?.status === 403 ? 'Interview access denied' : 'Unable to load HR interviews');
         this.errorMsg.set(err?.error?.detail || 'Please retry.');
       },
     });
@@ -182,18 +190,18 @@ export class HrInterviewComponent implements OnInit {
 
   recordOutcome(interviewId: string, result: 'Passed' | 'Failed' | 'MoreInformation'): void {
     this.busy.set(true);
-    this.formErr.set('');
-    this.formOk.set('');
+    this.outcomeError.set('');
+    this.outcomeSuccess.set('');
     this.api.recordHrOutcome(this.teacherId, interviewId, result, this.outcomeReason.trim()).subscribe({
       next: () => {
         this.busy.set(false);
-        this.formOk.set(`Interview outcome recorded: ${result}.`);
+        this.outcomeSuccess.set(`Interview outcome recorded: ${result}.`);
         this.outcomeReason = '';
         this.load();
       },
       error: (err) => {
         this.busy.set(false);
-        this.formErr.set(err?.error?.detail || 'Unable to record outcome.');
+        this.outcomeError.set(err?.error?.detail || err?.error?.error || 'Unable to record outcome.');
       },
     });
   }

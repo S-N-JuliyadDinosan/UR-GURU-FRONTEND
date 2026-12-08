@@ -1259,6 +1259,8 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
   ],
   'No file selected': ['கோப்பு தேர்ந்தெடுக்கப்படவில்லை', 'ගොනුවක් තෝරා නැත'],
   'Remove document': ['ஆவணத்தை அகற்று', 'ලේඛනය ඉවත් කරන්න'],
+  'Remove image': ['படத்தை அகற்று', 'රූපය ඉවත් කරන්න'],
+  'Could not remove the image. Please try again.': ['படத்தை அகற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.', 'රූපය ඉවත් කළ නොහැකි විය. නැවත උත්සාහ කරන්න.'],
   'Remove selected document?': ['தேர்ந்தெடுத்த ஆவணத்தை அகற்றவா?', 'තෝරාගත් ලේඛනය ඉවත් කරන්නද?'],
   'Checking document...': ['ஆவணம் சரிபார்க்கப்படுகிறது...', 'ලේඛනය පරීක්ෂා කරමින්...'],
   'Secure upload unavailable': ['பாதுகாப்பான பதிவேற்றம் கிடைக்கவில்லை', 'ආරක්ෂිත උඩුගත කිරීම නොමැත'],
@@ -1345,9 +1347,9 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
   'Show password confirmation': ['கடவுச்சொல் உறுதிப்படுத்தலைக் காட்டு', 'මුරපද තහවුරු කිරීම පෙන්වන්න'],
   'Hide password confirmation': ['கடவுச்சொல் உறுதிப்படுத்தலை மறை', 'මුරපද තහවුරු කිරීම සඟවන්න'],
 
-  'Verification code resent successfully.': [
-    'சரிபார்ப்புக் குறியீடு மீண்டும் அனுப்பப்பட்டது.',
-    'සත්‍යාපන කේතය නැවත යවන ලදී.',
+  'If this email is registered and still needs verification, a new code will be sent.': [
+    'இந்த மின்னஞ்சல் பதிவு செய்யப்பட்டு இன்னும் சரிபார்க்கப்படவில்லை என்றால், புதிய குறியீடு அனுப்பப்படும்.',
+    'මෙම විද්‍යුත් තැපැල් ලිපිනය ලියාපදිංචි කර තවමත් තහවුරු කර නැත්නම්, නව කේතයක් එවනු ලැබේ.',
   ],
   'Invalid verification code. Please check and try again.': [
     'தவறான சரிபார்ப்புக் குறியீடு. சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
@@ -1824,7 +1826,30 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
   'Continue →': ['தொடர்க →', 'ඉදිරියට →'],
   'Continue to Verification →': ['சரிபார்ப்பிற்குத் தொடர்க →', 'සත්‍යාපනයට ඉදිරියට →'],
   'Creating account...': ['கணக்கு உருவாக்கப்படுகிறது...', 'ගිණුම සාදමින්...'],
-  'Open demo workspace': ['மாதிரிப் பணிப்பகுதியைத் திற', 'ආදර්ශ වැඩ අවකාශය විවෘත කරන්න'],
+  'Register as tutor': ['ஆசிரியராகப் பதிவு செய்யுங்கள்', 'ගුරුවරයෙකු ලෙස ලියාපදිංචි වන්න'],
+  'Sign in to continue from this step.': [
+    'இந்தப் படியிலிருந்து தொடர உள்நுழையுங்கள்.',
+    'මෙම පියවරේ සිට ඉදිරියට යාමට පුරනය වන්න.',
+  ],
+  'Could not restore your session. Retry to continue on this step.': [
+    'உங்கள் அமர்வை மீட்டெடுக்க முடியவில்லை. இந்தப் படியிலேயே தொடர மீண்டும் முயலுங்கள்.',
+    'ඔබගේ සැසිය නැවත පිහිටුවිය නොහැකි විය. මෙම පියවරේම ඉදිරියට යාමට නැවත උත්සාහ කරන්න.',
+  ],
+  'Personal details': ['தனிப்பட்ட விவரங்கள்', 'පෞද්ගලික විස්තර'],
+  'Account details': ['கணக்கு விவரங்கள்', 'ගිණුම් විස්තර'],
+  'Current occupation': ['தற்போதைய தொழில்', 'වත්මන් රැකියාව'],
+  'Primary teaching medium': ['முதன்மைக் கற்பித்தல் மொழி', 'ප්‍රධාන ඉගැන්වීම් මාධ්‍යය'],
+  'Facial Photograph': ['முகப் புகைப்படம்', 'මුහුණේ ඡායාරූපය'],
+  'PNG or JPEG up to 5 MB.': ['5 MB வரையிலான PNG அல்லது JPEG.', '5 MB දක්වා PNG හෝ JPEG.'],
+  'Clear local preview': ['உள்ளூர் முன்னோட்டத்தை நீக்கு', 'දේශීය පෙරදසුන ඉවත් කරන්න'],
+  'Uploaded identity images are private. Local previews clear when you refresh or leave onboarding.': [
+    'பதிவேற்றிய அடையாளப் படங்கள் தனிப்பட்டவை. பக்கத்தைப் புதுப்பிக்கும்போதும் பதிவிலிருந்து வெளியேறும்போதும் உள்ளூர் முன்னோட்டங்கள் அழிக்கப்படும்.',
+    'උඩුගත කළ අනන්‍යතා ඡායාරූප පුද්ගලිකයි. පිටුව යාවත්කාලීන කළ විට හෝ ලියාපදිංචියෙන් පිට වූ විට දේශීය පෙරදසුන් ඉවත් වේ.',
+  ],
+  'The file was saved for enrolled students.': [
+    'பதிவுசெய்த மாணவர்களுக்காகக் கோப்பு சேமிக்கப்பட்டது.',
+    'ලියාපදිංචි සිසුන් සඳහා ගොනුව සුරකින ලදී.',
+  ],
   'Contact Verification': ['தொடர்பு விவரச் சரிபார்ப்பு', 'සම්බන්ධතා සත්‍යාපනය'],
   'Verify your registered contact details:': [
     'பதிவுசெய்த தொடர்பு விவரங்களைச் சரிபார்க்கவும்:',

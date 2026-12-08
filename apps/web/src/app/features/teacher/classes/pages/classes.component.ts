@@ -156,6 +156,13 @@ export class ClassesPageComponent implements OnDestroy {
     )
       return;
     this.saving = true;
+    if (this.classes.serverWritesAvailable && this.step() === 'create') {
+      const serverId = await this.classes.saveOfferingToServer(this.draft);
+      if (!serverId) {
+        this.saving = false;
+        return;
+      }
+    }
     const id = this.classes.saveOffering(
       this.draft,
       this.step() === 'edit' ? (this.params().get('id') ?? undefined) : undefined,

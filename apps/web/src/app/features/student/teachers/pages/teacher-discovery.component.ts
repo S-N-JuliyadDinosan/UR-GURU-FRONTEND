@@ -1,6 +1,7 @@
 import { Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { Subscription, from, map, mergeMap, of, switchMap, toArray } from 'rxjs';
 
@@ -39,7 +40,7 @@ const defaultFilters: DiscoveryFilters = {
 
 @Component({
   selector: 'ur-teacher-discovery',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     @if (view() === 'filters') {
       <section class="discovery">
@@ -99,6 +100,12 @@ const defaultFilters: DiscoveryFilters = {
               @if (item.teacher.bio) { <p>{{ item.teacher.bio }}</p> }
               <p>{{ item.description }}</p>
               <p>{{ item.hasDemoVideo ? 'Approved demo available' : 'No approved demo listed' }}</p>
+              <div class="actions" style="margin-top: 10px;">
+                <a class="btn" routerLink="/student/enrollment" [queryParams]="{ classId: item.id }">View batches &amp; enroll →</a>
+                @if (item.hasDemoVideo) {
+                  <a class="btn secondary" routerLink="/student/demo-videos" [queryParams]="{ classId: item.id }">Watch demo</a>
+                }
+              </div>
             </details>
           } @empty {
             <p class="surface" role="status">No matching classes on this page.</p>

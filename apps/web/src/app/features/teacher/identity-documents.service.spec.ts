@@ -24,7 +24,11 @@ function setup(verified = true, production = true) {
   const proof = signal(verified),
     ended = new Subject<void>(),
     preview = signal<string | null>(null);
-  const session = { previewRole: preview, enterPreview: vi.fn(() => preview.set('teacher')) };
+  const session = {
+    current: () => null,
+    previewRole: preview,
+    enterPreview: vi.fn(() => preview.set('teacher')),
+  };
   TestBed.configureTestingModule({
     providers: [
       { provide: APP_SETTINGS, useValue: { production, previewEnabled: true } },
@@ -68,7 +72,7 @@ describe('Private teacher evidence', () => {
     expect(await files.select('NIC Front', large)).toBe(false);
     expect(files.error()).toContain('5 MB');
     expect(await files.select('unknown', png())).toBe(false);
-    expect(await files.select('NIC Front', pdf('/JavaScript (alert)'))).toBe(false);
+    expect(await files.select('Qualification Certificate', pdf('/JavaScript (alert)'))).toBe(false);
     expect(files.error()).toContain('Active');
   });
   it('supports all local categories, validates signatures and prevents duplicate content', async () => {
@@ -319,5 +323,19 @@ describe('Private teacher evidence', () => {
       'known-legacy-id',
     ]);
     expect(draft.documents()).toEqual({});
+  });
+
+  it('tracks per-slot errors and backend-confirmed remote uploads across refresh', async () => {
+    const { files } = setup();
+    files.syncRemoteUploaded({ 'NIC Front': true, 'NIC Back': false });
+    expect(files.isUploaded('NIC Front')).toBe(true);
+    expect(files.isUploaded('NIC Back')).toBe(false);
+    expect(files.has('NIC Front')).toBe(true);
+
+    expect(
+      await files.select('NIC Back', new File(['bad'], 'bad.png', { type: 'image/png' })),
+    ).toBe(false);
+    expect(files.errorFor('NIC Back')).toContain('empty or damaged');
+    expect(files.errorFor('NIC Front')).toBe('');
   });
 });

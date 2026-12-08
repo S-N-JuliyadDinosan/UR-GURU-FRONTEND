@@ -1,4 +1,5 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, inject } from '@angular/core';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { attendanceTimestamp } from './attendance.model';
@@ -69,7 +70,10 @@ export interface MaterialUploadGrant {
   operationReference: string;
   destination: string;
   expiresAt: number;
+  platformUpload?: true;
 }
+
+export type MaterialTransferEvent = DemoTransferEvent | { kind: 'saved'; record: LearningMaterial };
 export interface MaterialAccessGrant {
   ownerId: string;
   resourceReference: string;
@@ -86,8 +90,8 @@ export interface TeacherMaterialPort {
     input: MaterialInput,
     file: { name: string; size: number; mime: 'application/pdf' },
   ): Observable<unknown>;
-  /** Storage transport must exclude platform auth headers and abort on unsubscribe. */
-  transfer(grant: MaterialUploadGrant, file: File): Observable<DemoTransferEvent>;
+  /** Use approved storage transport or the authenticated platform upload route. */
+  transfer(grant: MaterialUploadGrant, file: File, context: Pick<LearningMaterial, 'subject' | 'medium'>): Observable<MaterialTransferEvent>;
   completeUpload(operationReference: string): Observable<unknown>;
   publish(
     reference: string,
@@ -112,11 +116,13 @@ export const TEACHER_MATERIAL_PORT = new InjectionToken<TeacherMaterialPort | nu
 export const MATERIAL_CONFIG = new InjectionToken<{
   uploadOrigins: readonly string[];
   accessOrigins: readonly string[];
+  apiBaseUrl?: string;
 }>('Approved learning material origins', {
   providedIn: 'root',
   factory: () => ({
     uploadOrigins: environment.materialUploadOrigins,
     accessOrigins: environment.materialAccessOrigins,
+    apiBaseUrl: inject(APP_SETTINGS, { optional: true })?.apiBaseUrl?.replace(/\/$/, ''),
   }),
 });
 const text = (v: unknown): v is string => typeof v === 'string' && !!v.trim();

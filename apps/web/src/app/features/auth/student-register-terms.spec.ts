@@ -53,6 +53,7 @@ describe('Student registration Terms of Service flow', () => {
           { path: 'student/register', component: StudentRegisterComponent },
           { path: 'student/verify-email', component: VerifyEmailComponent },
           { path: 'student/dashboard', canActivate: [roleGuard('student')], component: DashboardPageComponent },
+          { path: 'student/login', component: StudentSignInComponent },
           { path: 'login', component: StudentSignInComponent }
         ])
       ]
@@ -60,7 +61,15 @@ describe('Student registration Terms of Service flow', () => {
   });
 
   afterEach(() => {
-    TestBed.inject(HttpTestingController).verify();
+    const http = TestBed.inject(HttpTestingController);
+    for (const url of [
+      'http://localhost:5080/api/v1/students/me/enrollments?page=1&pageSize=6',
+      'http://localhost:5080/api/v1/xact/me/attempts?page=1&pageSize=10',
+      'http://localhost:5080/api/v1/notifications/unread-count',
+    ]) {
+      http.match(url).forEach((r) => r.flush(url.includes('unread') ? { unreadCount: 0 } : { items: [] }));
+    }
+    http.verify();
     TestBed.inject(StudentRegistrationDraftService).clear();
     localStorage.clear();
     sessionStorage.clear();
@@ -196,7 +205,7 @@ describe('Student registration Terms of Service flow', () => {
     // Duplicate click while verification is in flight is ignored
     verifyComponent.onVerify();
 
-    const verifyReq = httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-student');
+    const verifyReq = httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-contact');
     expect(verifyReq.request.body).toEqual({
       email: 'kavindi.test@example.com',
       code: '123456'
@@ -229,7 +238,7 @@ describe('Student registration Terms of Service flow', () => {
     expect(JSON.stringify(sessionStorage)).not.toContain('StrongPassword1!');
   });
 
-  it('still lands on /student/dashboard after OTP verify even if /users/me returns 401 and errorInterceptor clears tokens', async () => {
+  it('redirects to /student/login without creating a tokenless session if /users/me returns 401 and errorInterceptor clears tokens', async () => {
     const harness = await RouterTestingHarness.create('/student/register');
     const regComponent = harness.routeDebugElement?.componentInstance as StudentRegisterComponent;
 
@@ -259,7 +268,7 @@ describe('Student registration Terms of Service flow', () => {
     verifyComponent.onCodeChange('654321');
     verifyComponent.onVerify();
 
-    httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-student').flush(
+    httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-contact').flush(
       { accessToken: 'jwt-token', refreshToken: 'refresh-token', expiresAtUtc: '2026-12-01T00:00:00Z' },
       { status: 200, statusText: 'OK' }
     );
@@ -269,9 +278,9 @@ describe('Student registration Terms of Service flow', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
 
-    expect(router.url).toBe('/student/dashboard');
-    expect(TestBed.inject(SessionService).hasRole(['student'])).toBe(true);
-    expect(TestBed.inject(SessionService).current()?.user?.fullName).toBe('Tharushi Fernando');
+    expect(router.url).toBe('/student/login?email=tharushi.test@example.com&verified=1');
+    expect(TestBed.inject(SessionService).hasRole(['student'])).toBe(false);
+    expect(TestBed.inject(SessionService).current()).toBeNull();
   });
 
   it('rejects wrong codes on the verification page, supports resend, and completes sign-in after verification page and dashboard reloads', async () => {
@@ -284,7 +293,7 @@ describe('Student registration Terms of Service flow', () => {
     // 1. Wrong code shows clear error and stays on /student/verify-email
     verifyComponent.onCodeChange('000000');
     verifyComponent.onVerify();
-    httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-student').flush(null, {
+    httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-contact').flush(null, {
       status: 401,
       statusText: 'Unauthorized'
     });
@@ -311,7 +320,7 @@ describe('Student registration Terms of Service flow', () => {
     verifyComponent.onCodeChange('112233');
     verifyComponent.onVerify();
 
-    httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-student').flush(
+    httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-contact').flush(
       { accessToken: 'reloaded-jwt', refreshToken: 'reloaded-refresh', expiresAtUtc: '2026-12-01T00:00:00Z' },
       { status: 200, statusText: 'OK' }
     );
@@ -371,6 +380,7 @@ describe('Student registration Terms of Service flow', () => {
         },
         provideRouter([
           { path: 'student/dashboard', canActivate: [roleGuard('student')], component: DashboardPageComponent },
+          { path: 'student/login', component: StudentSignInComponent },
           { path: 'login', component: StudentSignInComponent }
         ])
       ]
@@ -458,7 +468,7 @@ describe('Student registration Terms of Service flow', () => {
     verifyComponent.onCodeChange('778899');
     verifyComponent.onVerify();
 
-    httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-student').flush(
+    httpMock.expectOne('http://localhost:5080/api/v1/auth/verify-contact').flush(
       { accessToken: 'arjun-jwt', refreshToken: 'arjun-refresh', expiresAtUtc: '2026-12-01T00:00:00Z' },
       { status: 200, statusText: 'OK' }
     );

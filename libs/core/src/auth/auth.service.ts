@@ -123,13 +123,7 @@ export class AuthService {
       const email = payload.email.trim();
       const code = payload.code.trim();
 
-      return this.http.post<TokenResponse | null>(`${this.baseUrl}/auth/verify-student`, { email, code }).pipe(
-        catchError((err: unknown) => {
-          if (err instanceof HttpErrorResponse && (err.status === 404 || err.status === 405)) {
-            return this.http.post<TokenResponse | null>(`${this.baseUrl}/auth/verify-contact`, { email, code });
-          }
-          return throwError(() => err);
-        }),
+      return this.http.post<TokenResponse | null>(`${this.baseUrl}/auth/verify-contact`, { email, code }).pipe(
         switchMap((tokenRes) => {
           const pending = this.consumePendingRegistration(email);
           const fallbackUser: UserMe = pending
@@ -159,11 +153,7 @@ export class AuthService {
             });
             return this.getMe().pipe(
               catchError(() => {
-                if (!this.sessionService.hasRole(['student'])) {
-                  this.sessionService.acceptRegisteredStudent(fallbackUser);
-                } else {
-                  this.sessionService.updateUserProfile(fallbackUser);
-                }
+                this.sessionService.updateUserProfile(fallbackUser);
                 return of(fallbackUser);
               })
             );
@@ -175,7 +165,6 @@ export class AuthService {
             );
           }
 
-          this.establishVerifiedEmailSession(email);
           return of(fallbackUser);
         }),
         finalize(() => {
@@ -276,22 +265,9 @@ export class AuthService {
       password: payload.password
     }).pipe(
       switchMap(() => this.getMe().pipe(catchError(() => {
-        if (!this.sessionService.hasRole(['student'])) {
-          this.sessionService.acceptRegisteredStudent(fallbackUser);
-        } else {
-          this.sessionService.updateUserProfile(fallbackUser);
-        }
+        this.sessionService.updateUserProfile(fallbackUser);
         return of(fallbackUser);
-      }))),
-      catchError(() => {
-        this.sessionService.acceptRegisteredStudent(fallbackUser);
-        return of(fallbackUser);
-      }),
-      tap(() => {
-        if (!this.sessionService.hasRole(['student'])) {
-          this.sessionService.acceptRegisteredStudent(fallbackUser);
-        }
-      })
+      })))
     );
   }
 
@@ -345,7 +321,8 @@ export class AuthService {
       return of(null);
     }
     return this.http.post(`${this.baseUrl}/auth/logout`, {}).pipe(
-      tap(() => {
+      catchError(() => of(null)),
+      finalize(() => {
         this.sessionService.clear();
       })
     );

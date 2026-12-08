@@ -36,8 +36,10 @@ export class PasswordRecoveryComponent implements OnDestroy {
     this.auth.clearRecoveryFeedback();
     if (this.resetting)
       this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-        // Provisional link format: one opaque ?token=. Never persist or echo it.
+        // Provisional link format: ?token=...&email=... Never persist or echo the token.
         const tokens = params.getAll('token');
+        const queryEmail = params.get('email')?.trim() ?? '';
+        if (queryEmail) this.email.set(queryEmail);
         this.token = tokens.length === 1 && isSafeRecoveryToken(tokens[0]) ? tokens[0] : '';
         this.invalidLink.set(!this.token);
         this.password.set('');
@@ -56,7 +58,7 @@ export class PasswordRecoveryComponent implements OnDestroy {
       !this.auth.recoveryBusy() &&
       this.auth.recoveryAvailable &&
       (this.resetting
-        ? !this.invalidLink() && this.validPassword() && this.password() === this.confirmation()
+        ? !this.invalidLink() && this.validEmail() && this.validPassword() && this.password() === this.confirmation()
         : this.validEmail())
     );
   }
@@ -65,7 +67,7 @@ export class PasswordRecoveryComponent implements OnDestroy {
     this.attempted.set(true);
     if (!this.canSubmit()) return;
     const request = this.resetting
-      ? this.auth.resetPassword({ token: this.token, newPassword: this.password() })
+      ? this.auth.resetPassword({ email: this.email().trim(), token: this.token, newPassword: this.password() })
       : this.auth.requestPasswordReset({ email: this.email().trim() });
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {

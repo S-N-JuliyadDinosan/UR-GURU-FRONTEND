@@ -1,4 +1,5 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, inject } from '@angular/core';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { attendanceTimestamp } from './attendance.model';
@@ -81,9 +82,9 @@ export interface DemoVideoPort {
     input: DemoInput,
     file: { name: string; type: string; size: number; durationSeconds: number },
   ): Observable<unknown>;
-  /** Must use approved storage transport without platform Authorization headers. Unsubscription must abort transfer. */
+  /** Use approved storage transport or the authenticated platform upload route. Unsubscription must abort transfer. */
   transfer(grant: DemoUploadGrant, file: File): Observable<DemoTransferEvent>;
-  completeUpload(operationReference: string): Observable<unknown>;
+  completeUpload(operationReference: string, context: Pick<DemoRecord, 'subject' | 'medium'>): Observable<unknown>;
   submitReview(
     reference: string,
     version: string,
@@ -105,11 +106,13 @@ export const TEACHER_DEMO_PORT = new InjectionToken<DemoVideoPort | null>(
 export const DEMO_CONFIG = new InjectionToken<{
   uploadOrigins: readonly string[];
   playbackOrigins: readonly string[];
+  apiBaseUrl?: string;
 }>('Approved demo media origins', {
   providedIn: 'root',
   factory: () => ({
     uploadOrigins: environment.demoUploadOrigins,
     playbackOrigins: environment.demoPlaybackOrigins,
+    apiBaseUrl: inject(APP_SETTINGS, { optional: true })?.apiBaseUrl?.replace(/\/$/, ''),
   }),
 });
 export const DEMO_MEDIA = new InjectionToken<{

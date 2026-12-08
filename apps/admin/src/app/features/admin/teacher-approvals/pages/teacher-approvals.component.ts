@@ -207,11 +207,11 @@ export class TeacherApprovalsPageComponent implements OnInit {
   }
 
   loadHr(): void {
-    if (this.session.previewRole() || !this.session.hasRole(['hr'])) {
+    if (this.session.previewRole() || !this.session.hasRole(['admin', 'hr'])) {
       this.setUnavailable(
         this.session.previewRole()
-          ? 'Sign in with an authorized HR account to access the HR interview queue.'
-          : 'HR role required: backend /api/v1/hr/teacher-applications enforces the HrOnly policy. Admins can view interview history inside each Final Teacher Case.',
+          ? 'Sign in with an Admin or HR account to access the interview queue.'
+          : 'The interview queue requires an Admin or HR role.',
       );
       return;
     }

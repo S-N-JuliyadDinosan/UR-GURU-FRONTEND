@@ -1,7 +1,10 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
+import { APP_SETTINGS } from '@ur/core/config/app-settings';
 import { SessionService } from '@ur/core/auth/session.service';
 import { expect, it, vi } from 'vitest';
 import { SupportPageComponent } from './support.component';
@@ -31,6 +34,9 @@ it('navigates settings, validates passwords, applies preferences and reviews a d
       }),
     ],
     providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: APP_SETTINGS, useValue: { production: false, apiBaseUrl: '/api/v1', previewEnabled: true } },
       provideRouter([
         { path: 'teacher/settings', component: SupportPageComponent },
         { path: 'login', children: [] },

@@ -104,6 +104,11 @@ describe('Admin Portal', () => {
     api.getTeacherVerification('t1').subscribe();
     httpMock.expectOne((r) => r.url.endsWith('/admin/teachers/t1/verification')).flush({});
 
+    api.recordHrOutcome('t1', 'i1', 'Passed', 'Interview completed').subscribe();
+    const outcomeReq = httpMock.expectOne((r) => r.url.endsWith('/hr/teacher-applications/t1/interviews/i1/outcome') && r.method === 'POST');
+    expect(outcomeReq.request.body).toEqual({ outcome: 'Passed', reason: 'Interview completed' });
+    outcomeReq.flush({});
+
     api.decideTeacher('t1', 'Approve', 'Verified').subscribe();
     const req3 = httpMock.expectOne((r) => r.url.endsWith('/admin/teachers/t1/decision') && r.method === 'POST');
     expect(req3.request.body).toEqual({ decision: 'Approve', reason: 'Verified' });
@@ -179,7 +184,7 @@ describe('Admin Portal', () => {
       providers: [
         provideRouter([]),
         { provide: AdminApiService, useValue: apiStub },
-        { provide: SessionService, useValue: { previewRole: () => null, hasRole: () => true, current: () => ({ role: 'admin' }) } },
+        { provide: SessionService, useValue: { previewRole: () => null, hasRole: (roles: string[]) => roles.includes('admin'), current: () => ({ role: 'admin' }) } },
       ],
     });
 
@@ -192,6 +197,10 @@ describe('Admin Portal', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.stateMode()).toBe('ready');
     expect(fixture.nativeElement.textContent).toContain('Nimali Perera');
+
+    fixture.componentInstance.switchTab('hr');
+    expect(apiStub.listHrQueue).toHaveBeenCalledWith(1, 20);
+    expect(fixture.componentInstance.stateMode()).toBe('empty');
   });
 
   it('enforces approval prerequisites and live admin role in FinalTeacherCaseComponent', () => {
@@ -616,6 +625,9 @@ describe('Admin Portal', () => {
     TestBed.configureTestingModule({
       imports: [LayoutComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: APP_SETTINGS, useValue: { production: false, apiBaseUrl: '/api/v1', previewEnabled: true } },
         provideRouter([]),
         {
           provide: SessionService,
@@ -690,6 +702,9 @@ describe('Admin Portal', () => {
     TestBed.configureTestingModule({
       imports: [SettingsPageComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: APP_SETTINGS, useValue: { production: false, apiBaseUrl: '/api/v1', previewEnabled: true } },
         provideRouter([{ path: 'login', component: SettingsPageComponent }]),
         { provide: LanguagePreference, useValue: { current: () => 'en', set: langSet } },
         {

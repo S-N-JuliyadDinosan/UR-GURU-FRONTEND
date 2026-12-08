@@ -15,3 +15,29 @@ export const teacherSessionGuard: CanActivateFn = async () => {
     router.createUrlTree(['/teacher/portal'], { queryParams: { step: 'sign-in' } })
   );
 };
+
+export const pendingTeacherPaths = new Set([
+  'verification',
+  'notifications',
+  'settings',
+  'support',
+]);
+
+export function teacherWorkspaceApproved(session: SessionService): boolean {
+  const current = session.current();
+  if (!current) return session.previewRole() === 'teacher' && session.hasRole(['teacher']);
+  if (current.role !== 'teacher') return false;
+  try {
+    const payload = current.accessToken.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
+    return !!payload && JSON.parse(atob(payload)).teacher_verified === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export const teacherApprovalGuard: CanActivateFn = (route) => {
+  if (pendingTeacherPaths.has(route.routeConfig?.path ?? '')) return true;
+  const session = inject(SessionService);
+  if (teacherWorkspaceApproved(session)) return true;
+  return inject(Router).createUrlTree(['/teacher/verification']);
+};

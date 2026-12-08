@@ -207,7 +207,7 @@ export class AccountSettingsComponent implements OnInit {
   }
 
   submitChangePassword(): void {
-    if (this.isPreviewMode() || !this.currentPassword || !this.newPassword) return;
+    if (this.isPreviewMode() || this.savingPassword() || !this.currentPassword || !this.newPassword) return;
     this.savingPassword.set(true);
     this.statusMessage.set('');
     this.statusError.set(false);
@@ -221,13 +221,13 @@ export class AccountSettingsComponent implements OnInit {
       error: (err) => {
         this.savingPassword.set(false);
         this.statusError.set(true);
-        this.statusMessage.set(err?.error?.message || 'Unable to update password.');
+        this.statusMessage.set(err?.error?.error || err?.error?.detail || err?.error?.message || 'Unable to update password.');
       },
     });
   }
 
   signOutAllDevices(): void {
-    if (this.isPreviewMode()) return;
+    if (this.isPreviewMode() || this.loggingOutAll()) return;
     this.loggingOutAll.set(true);
     this.statusMessage.set('');
     this.statusError.set(false);

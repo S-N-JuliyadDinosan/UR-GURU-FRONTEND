@@ -1,8 +1,26 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiClient } from '@ur/api/http/api-client.service';
+import { SessionService } from '@ur/core/auth/session.service';
 
 type AssessmentTab = 'To do' | 'Submitted' | 'Results';
+
+interface StudentAssignmentItem {
+  assignmentId: string;
+  paperId: string;
+  paperTitle: string;
+  subjectName: string;
+  medium: string;
+  durationMinutes: number;
+  questionCount: number;
+  teacherName: string;
+  dueAtUtc?: string | null;
+  attemptId?: string | null;
+  attemptStatus: string;
+  completedAtUtc?: string | null;
+  score?: number | null;
+}
 
 @Component({
   selector: 'ur-student-assignments',
@@ -46,7 +64,62 @@ type AssessmentTab = 'To do' | 'Submitted' | 'Results';
           </button>
         </div>
 
-        @switch (activeTab()) {
+        @if (isLiveStudent()) {
+          @if (loadingLive()) {
+            <p class="card" role="status">Loading assigned papers...</p>
+          } @else if (liveError()) {
+            <div class="card" role="alert">
+              <p>{{ liveError() }}</p>
+              <button type="button" class="btn secondary" (click)="loadLiveAssignments()">Retry</button>
+            </div>
+          } @else {
+            @switch (activeTab()) {
+              @case ('To do') {
+                @for (item of todoItems(); track item.assignmentId) {
+                  <section class="card">
+                    <b>{{ item.paperTitle }}</b>
+                    <p class="hint">{{ item.subjectName }} · {{ item.medium }} · {{ item.questionCount }} MCQs · {{ item.durationMinutes }} min · {{ item.teacherName }}</p>
+                    <a class="btn" [routerLink]="item.attemptId ? ['/student/xact-attempt', item.attemptId] : ['/student/xact']">
+                      {{ item.attemptId ? 'Resume Paper' : 'Open in XACT' }}
+                    </a>
+                  </section>
+                } @empty {
+                  <section class="card soft">No pending assigned papers.</section>
+                }
+              }
+              @case ('Submitted') {
+                @for (item of submittedItems(); track item.assignmentId) {
+                  <section class="card">
+                    <b>{{ item.paperTitle }}</b>
+                    <span class="badge warn">{{ item.attemptStatus }}</span>
+                    <p class="hint" style="margin-bottom: 0;">{{ item.subjectName }} · {{ item.teacherName }}</p>
+                  </section>
+                } @empty {
+                  <section class="card soft">{{ 'assignments.noSubmissionsMsg' | transloco }}</section>
+                }
+              }
+              @case ('Results') {
+                @for (item of resultItems(); track item.assignmentId) {
+                  <section class="card">
+                    <b>{{ item.paperTitle }}</b>
+                    <p class="hint">{{ item.subjectName }} · {{ item.teacherName }}</p>
+                    @if (item.score !== null && item.score !== undefined) {
+                      <span class="badge green">{{ item.score }}%</span>
+                    }
+                    @if (item.attemptId) {
+                      <a class="btn secondary" [routerLink]="['/student/xact-results', item.attemptId]">
+                        {{ 'assignments.viewResultsBtn' | transloco }}
+                      </a>
+                    }
+                  </section>
+                } @empty {
+                  <section class="card soft">No completed assignment results yet.</section>
+                }
+              }
+            }
+          }
+        } @else {
+          @switch (activeTab()) {
           @case ('To do') {
             <section class="card">
               <b>{{ 'assignments.quizTitle' | transloco }}</b>
@@ -98,6 +171,7 @@ type AssessmentTab = 'To do' | 'Submitted' | 'Results';
         }
 
         <p class="hint">{{ 'assignments.disclaimer' | transloco }}</p>
+        }
       } @else {
         <h2 class="a-title">{{ 'assignments.submitTitle' | transloco }}</h2>
         <p class="a-sub">{{ 'assignments.submitSub' | transloco }}</p>
@@ -130,10 +204,52 @@ type AssessmentTab = 'To do' | 'Submitted' | 'Results';
     </div>
   `,
 })
-export class AssignmentsPageComponent {
+export class AssignmentsPageComponent implements OnInit {
+  private readonly api = inject(ApiClient, { optional: true });
+  private readonly session = inject(SessionService, { optional: true });
+
   readonly activeTab = signal<AssessmentTab>('To do');
   readonly showSubmitView = signal<boolean>(false);
   readonly worksheetSubmitted = signal<boolean>(false);
+  readonly loadingLive = signal(false);
+  readonly liveError = signal('');
+  readonly liveAssignments = signal<readonly StudentAssignmentItem[]>([]);
+
+  readonly todoItems = computed(() =>
+    this.liveAssignments().filter((a) => !a.completedAtUtc && a.attemptStatus?.toLowerCase() !== 'submitted'),
+  );
+  readonly submittedItems = computed(() =>
+    this.liveAssignments().filter((a) => a.attemptStatus?.toLowerCase() === 'submitted' && a.score == null),
+  );
+  readonly resultItems = computed(() =>
+    this.liveAssignments().filter((a) => a.completedAtUtc != null || a.score != null),
+  );
+
+  isLiveStudent(): boolean {
+    return Boolean(this.session?.current()?.accessToken) && !this.session?.previewRole();
+  }
+
+  ngOnInit(): void {
+    if (this.isLiveStudent()) {
+      this.loadLiveAssignments();
+    }
+  }
+
+  loadLiveAssignments(): void {
+    if (!this.api || this.loadingLive()) return;
+    this.loadingLive.set(true);
+    this.liveError.set('');
+    this.api.get<{ items: StudentAssignmentItem[] }>('/xact/me/assignments?page=1&pageSize=20').subscribe({
+      next: (res) => {
+        this.loadingLive.set(false);
+        this.liveAssignments.set(res?.items ?? []);
+      },
+      error: (err) => {
+        this.loadingLive.set(false);
+        this.liveError.set(err?.error?.detail || 'Could not load assigned papers.');
+      },
+    });
+  }
 
   submitWorksheet(): void {
     this.worksheetSubmitted.set(true);

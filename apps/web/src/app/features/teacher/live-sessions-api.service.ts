@@ -150,7 +150,7 @@ export class LiveSessionsApiService {
   }
 
   listClassBatches(classId: string): Observable<ClassBatchSummaryDto[]> {
-    return this.api.get<ClassBatchSummaryDto[]>(`/classes/${classId}/batches`);
+    return this.api.get<ClassBatchSummaryDto[]>(`/teacher/classes/${classId}/batches`);
   }
 
   listStudentEnrollments(): Observable<PagedResultDto<StudentEnrollmentDto>> {

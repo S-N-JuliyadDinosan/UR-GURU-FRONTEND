@@ -59,7 +59,7 @@ import { ColomboTimePipe } from '../../shared/colombo-time.pipe';
             <span class="kpi-sub">Active &amp; suspended oversight</span>
           </a>
         }
-        @if (isHr()) {
+        @if (isAdmin() || isHr()) {
           <a class="adm-card kpi-card" routerLink="/admin/teacher-approvals">
             <span class="kpi-label">HR Interview Queue</span>
             <strong class="kpi-val">{{ hrCount() !== null ? hrCount() : 'Unavailable' }}</strong>
@@ -181,7 +181,7 @@ export class DashboardPageComponent implements OnInit {
       support: this.isAdmin() ? this.api.listSupportCases({ status: 'Open', page: 1, pageSize: 1 }).pipe(catchError(() => of(null))) : of(null),
       users: this.isAdmin() ? this.api.listUsers({ page: 1, pageSize: 1 }).pipe(catchError(() => of(null))) : of(null),
       audits: this.isAdmin() ? this.api.listAuditLogs({ page: 1, pageSize: 8 }).pipe(catchError(() => of(null))) : of(null),
-      hr: this.isHr() ? this.api.listHrQueue(1, 50).pipe(catchError(() => of(null))) : of(null),
+      hr: this.isAdmin() || this.isHr() ? this.api.listHrQueue(1, 50).pipe(catchError(() => of(null))) : of(null),
       unread: this.api.getUnreadNotificationCount().pipe(catchError(() => of(null))),
     }).subscribe((res) => {
       this.loading.set(false);

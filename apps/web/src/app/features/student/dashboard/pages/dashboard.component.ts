@@ -1,6 +1,9 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Component, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
 
 @Component({
@@ -63,11 +66,11 @@ import { SessionService } from '@ur/core/auth/session.service';
           </div>
           <div class="performance-panel">
             <div class="accuracy" [class.sample]="preview()">
-              <div><strong>{{ preview() ? '82%' : '—' }}</strong><small>{{ 'accuracy' | transloco }}</small></div>
+              <div><strong>{{ preview() ? '82%' : (liveAccuracy() ?? '—') }}</strong><small>{{ 'accuracy' | transloco }}</small></div>
             </div>
             <ul>
-              @for (stat of stats; track stat.label) {
-                <li><span aria-hidden="true">{{ stat.icon }}</span><strong>{{ preview() ? stat.sample : '—' }}</strong>{{ stat.label }}</li>
+              @for (stat of stats(); track stat.label) {
+                <li><span aria-hidden="true">{{ stat.icon }}</span><strong>{{ preview() ? stat.sample : (stat.live ?? '—') }}</strong>{{ stat.label }}</li>
               }
             </ul>
           </div>
@@ -91,6 +94,22 @@ import { SessionService } from '@ur/core/auth/session.service';
                   <div class="course-details">
                     <strong>{{ 'grade12' | transloco }} {{ course.name }}</strong>
                     <small>{{ 'courseConfirmation' | transloco }}</small>
+                  </div>
+                </article>
+              }
+            </div>
+          } @else if (liveCourses().length > 0) {
+            <div class="courses">
+              @for (course of liveCourses(); track course.id) {
+                <article>
+                  <div class="course-banner">
+                    <small>GRADE {{ course.grade }} · {{ course.medium }} MEDIUM</small>
+                    <strong>{{ course.title }}</strong>
+                    <span>{{ course.teacherName }}</span>
+                  </div>
+                  <div class="course-details">
+                    <strong>{{ course.batchName }}</strong>
+                    <small><a [routerLink]="['/student/classes', course.id]">Open class →</a></small>
                   </div>
                 </article>
               }
@@ -774,16 +793,21 @@ import { SessionService } from '@ur/core/auth/session.service';
     }
   `],
 })
-export class DashboardPageComponent {
+export class DashboardPageComponent implements OnInit {
   private readonly session = inject(SessionService);
+  private readonly api = inject(ApiClient, { optional: true });
   readonly student = computed(() => this.session.current()?.user);
   readonly firstName = computed(() => this.student()?.fullName?.trim().split(/\s+/)[0] || 'learner');
   readonly preview = computed(() => this.session.previewRole() === 'student');
-  readonly stats = [
-    { label: 'Mock Exams Taken', sample: '12', icon: '☑' },
-    { label: 'Overall Streak', sample: '18 days', icon: '♨' },
-    { label: 'Needs Revision', sample: '4 topics', icon: '▤' },
-  ];
+  readonly liveAccuracy = signal<string | null>(null);
+  readonly liveAttemptsCount = signal<string | null>(null);
+  readonly liveUnreadCount = signal<string | null>(null);
+  readonly liveCourses = signal<readonly { id: string; title: string; grade: number; medium: string; teacherName: string; batchName: string }[]>([]);
+  readonly stats = computed(() => [
+    { label: 'Mock Exams Taken', sample: '12', live: this.liveAttemptsCount(), icon: '☑' },
+    { label: 'Enrolled Classes', sample: '2', live: String(this.liveCourses().length), icon: '▤' },
+    { label: 'Unread Alerts', sample: '3', live: this.liveUnreadCount(), icon: '♨' },
+  ]);
   readonly shortcuts = [
     { label: 'Find Teachers', icon: '⌕', color: 'indigo', path: '/student/teachers' },
     { label: 'MCQ Practice', icon: 'Xact', color: 'blue', path: '/student/xact' },
@@ -794,4 +818,44 @@ export class DashboardPageComponent {
   ];
   readonly courses = [{ name: 'Combined Mathematics' }, { name: 'Physics' }];
   readonly tasks = ['Complete Mathematics revision', 'Submit Science assignment', 'Take English practice test', 'Revise past papers'];
+
+  ngOnInit(): void {
+    if (this.preview() || !this.api || !this.session.current()?.accessToken) return;
+    forkJoin({
+      enrollments: this.api
+        .get<{ items: { class: { id: string; title: string; grade: number; medium: string }; batch: { batchName: string }; teacher: { name: string } }[] }>('/students/me/enrollments?page=1&pageSize=6')
+        .pipe(catchError(() => of(null))),
+      attempts: this.api
+        .get<{ items: { scorePercent?: number | null }[]; totalCount?: number }>('/xact/me/attempts?page=1&pageSize=10')
+        .pipe(catchError(() => of(null))),
+      unread: this.api
+        .get<{ unreadCount: number }>('/notifications/unread-count')
+        .pipe(catchError(() => of(null))),
+    }).subscribe(({ enrollments, attempts, unread }) => {
+      if (enrollments?.items) {
+        this.liveCourses.set(
+          enrollments.items.map((e) => ({
+            id: e.class.id,
+            title: e.class.title,
+            grade: e.class.grade,
+            medium: e.class.medium,
+            teacherName: e.teacher?.name ?? 'Tutor',
+            batchName: e.batch?.batchName ?? 'Batch',
+          })),
+        );
+      }
+      if (attempts) {
+        const count = attempts.totalCount ?? attempts.items?.length ?? 0;
+        this.liveAttemptsCount.set(String(count));
+        const scored = (attempts.items ?? []).filter((a) => typeof a.scorePercent === 'number');
+        if (scored.length > 0) {
+          const avg = Math.round(scored.reduce((acc, a) => acc + (a.scorePercent ?? 0), 0) / scored.length);
+          this.liveAccuracy.set(`${avg}%`);
+        }
+      }
+      if (unread && typeof unread.unreadCount === 'number') {
+        this.liveUnreadCount.set(String(unread.unreadCount));
+      }
+    });
+  }
 }
