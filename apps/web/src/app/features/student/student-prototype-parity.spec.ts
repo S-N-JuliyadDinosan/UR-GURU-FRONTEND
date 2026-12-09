@@ -405,11 +405,9 @@ describe('Student portal prototype parity', () => {
     expect(page.activeSubject().name).toBe('Physics');
   });
 
-  it('opens AI study notes and sends questions with conversation context', async () => {
+  it('opens AI Learning Assistant and sends questions with conversation context', async () => {
     const harness = await RouterTestingHarness.create();
-    const page = await harness.navigateByUrl('/student/ai-assistant?screen=AI-02', AiAssistantPageComponent);
-    expect(page.screen()).toBe('AI-02');
-    await harness.navigateByUrl('/student/ai-assistant?screen=AI-03', AiAssistantPageComponent);
+    const page = await harness.navigateByUrl('/student/ai-assistant', AiAssistantPageComponent);
     page.questionDraft = 'How do I solve a quadratic equation?';
     page.sendQuestion();
     expect(page.sending()).toBe(true);

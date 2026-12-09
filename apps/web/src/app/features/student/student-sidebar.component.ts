@@ -115,38 +115,6 @@ export const STUDENT_SIDEBAR_GROUPS: StudentSidebarGroup[] = [
         path: '/student/ai-assistant',
         matchPrefixes: ['/student/ai-assistant'],
         icon: Sparkles,
-        submenuId: 'ai-assistant-submenu',
-        defaultScreen: 'AI-03',
-        children: [
-          {
-            label: 'Ask AI',
-            labelKey: 'studentNav.askAi',
-            path: '/student/ai-assistant',
-            queryParams: { screen: 'AI-03' },
-            screen: 'AI-03',
-          },
-          {
-            label: 'Class Transcripts',
-            labelKey: 'studentNav.classTranscripts',
-            path: '/student/ai-assistant',
-            queryParams: { screen: 'AI-01' },
-            screen: 'AI-01',
-          },
-          {
-            label: 'Study Notes',
-            labelKey: 'studentNav.studyNotes',
-            path: '/student/ai-assistant',
-            queryParams: { screen: 'AI-02' },
-            screen: 'AI-02',
-          },
-          {
-            label: 'Report Issue',
-            labelKey: 'studentNav.reportIssue',
-            path: '/student/ai-assistant',
-            queryParams: { screen: 'AI-04' },
-            screen: 'AI-04',
-          },
-        ],
       },
       {
         label: 'Exam Readiness',

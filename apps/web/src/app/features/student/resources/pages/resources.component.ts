@@ -320,10 +320,10 @@ const MEDIUM_OPTIONS = ['Tamil', 'Sinhala', 'English'] as const;
   styles: [`
     :host {
       display: block;
-      min-height: 100%;
-      background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 280px, #f8fafc 100%);
-      padding: 28px 32px 48px;
+      box-sizing: border-box;
+      padding: 20px 32px 48px;
       color: #0f172a;
+      background: transparent;
     }
 
     .resources-shell {

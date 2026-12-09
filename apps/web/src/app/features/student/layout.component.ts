@@ -313,8 +313,10 @@ export class LayoutComponent implements OnInit {
   ), { initialValue: this.hasPageBack(this.router.url) });
 
   private hasPageBack(url: string): boolean {
-    const [section, page] = this.router.parseUrl(url).root.children['primary']?.segments ?? [];
-    return section?.path === 'student' && !!page && page.path !== 'dashboard';
+    const [section, page, child] = this.router.parseUrl(url).root.children['primary']?.segments ?? [];
+    if (section?.path !== 'student' || !page || page.path === 'dashboard') return false;
+    if (page.path === 'classes' && !!child) return false;
+    return true;
   }
 
   @ViewChild('bellTrigger') private readonly bellTrigger?: ElementRef<HTMLButtonElement>;
