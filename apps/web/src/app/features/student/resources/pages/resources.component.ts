@@ -16,7 +16,6 @@ import {
   switchMap,
 } from 'rxjs';
 import { APP_SETTINGS } from '@ur/core/config/app-settings';
-import { LucideAngularModule, Maximize, Minimize, X } from 'lucide-angular';
 import { LearningPdfComponent } from '../../../teacher/learning-pdf.component';
 
 export type CatalogCategory = 'ResourceBook' | 'SubjectNote' | 'ShortNote';
@@ -73,7 +72,7 @@ const MEDIUM_OPTIONS = ['Tamil', 'Sinhala', 'English'] as const;
 @Component({
   selector: 'ur-student-resources',
   standalone: true,
-  imports: [FormsModule, RouterLink, LearningPdfComponent, LucideAngularModule],
+  imports: [FormsModule, RouterLink, LearningPdfComponent],
   template: `
     <div class="resources-shell">
       <header class="resources-hero">
@@ -301,10 +300,20 @@ const MEDIUM_OPTIONS = ['Tamil', 'Sinhala', 'English'] as const;
             [attr.title]="pdfSizeAction()"
             (click)="pdfMaximized.set(!pdfMaximized())"
           >
-            <lucide-icon [img]="pdfMaximized() ? restoreIcon : maximizeIcon" [size]="20" aria-hidden="true" />
+            @if (pdfMaximized()) {
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3v3a2 2 0 0 1-2 2H3" /><path d="M21 8h-3a2 2 0 0 1-2-2V3" /><path d="M3 16h3a2 2 0 0 1 2 2v3" /><path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+              </svg>
+            } @else {
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+            }
           </button>
           <button type="button" class="outline-btn pdf-close" aria-label="Close PDF" title="Close PDF" (click)="pdfDialog.close()">
-            <lucide-icon [img]="closeIcon" [size]="20" aria-hidden="true" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+            </svg>
           </button>
         </div>
       </header>
@@ -850,9 +859,6 @@ export class ResourcesPageComponent {
   readonly pdfTitle = signal('');
   readonly pdfMaximized = signal(false);
   readonly pdfSizeAction = computed(() => this.pdfMaximized() ? 'Restore size' : 'Maximize');
-  readonly maximizeIcon = Maximize;
-  readonly restoreIcon = Minimize;
-  readonly closeIcon = X;
   readonly pdfBytes = signal<Uint8Array | null>(null);
   readonly pdfError = signal<string | null>(null);
 
