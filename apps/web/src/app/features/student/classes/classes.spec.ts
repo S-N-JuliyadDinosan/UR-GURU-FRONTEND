@@ -38,6 +38,10 @@ const EN_DICT: Translation = {
     calendarBtn: 'Class calendar',
     backToClasses: '← Back to My classes',
     calendarForward: 'Class calendar →',
+    exploreClasses: 'Explore A/L classes',
+    noFilterMatches: 'No classes match this filter.',
+    showAll: 'Show all classes',
+    viewClass: 'View class →',
     activeEnrollments: 'Active enrollments',
     activeDesc: 'Ongoing batches with confirmed seat access.',
     upcomingEnrollments: 'Upcoming enrollments',
@@ -239,12 +243,18 @@ describe('Student Classes flow (CL-01, CL-02, CL-03)', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('My classes');
+    expect(text).not.toContain('DEV 4 · R1 · BR-05 · CL-01');
+    expect(text).not.toContain('Grade 12 · Physical Science');
     expect(text).toContain('Active enrollments');
     expect(text).toContain('Upcoming enrollments');
     expect(text).toContain('Past enrollments');
     expect(text).toContain('Combined Mathematics');
     expect(text).toContain('Chemistry');
     expect(text).toContain('Physics');
+
+    const viewClassLink = fixture.nativeElement.querySelector('a.btn-view-class') as HTMLAnchorElement | null;
+    expect(viewClassLink?.getAttribute('href')).toContain('batchId=');
 
     fixture.componentInstance.setFilter('upcoming');
     fixture.detectChanges();
@@ -254,6 +264,7 @@ describe('Student Classes flow (CL-01, CL-02, CL-03)', () => {
     await fixture.componentInstance.load('empty');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No enrolled classes yet');
+    expect(fixture.nativeElement.querySelector('a[href="/student/subjects"]')?.textContent).toContain('Explore A/L classes');
 
     await fixture.componentInstance.load('error');
     fixture.detectChanges();
@@ -264,6 +275,42 @@ describe('Student Classes flow (CL-01, CL-02, CL-03)', () => {
     fixture.componentInstance.setFilter('all');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Combined Mathematics');
+
+    // Filtered-empty state when a status filter has 0 matching enrollments
+    fixture.componentInstance.state.set({
+      status: 'success',
+      data: [
+        {
+          classId: 'cls-single',
+          batchId: 'batch-single',
+          title: 'Organic Chemistry Revision',
+          subject: 'Chemistry',
+          stream: 'BIO',
+          grade: 'Grade 13',
+          medium: 'Tamil',
+          syllabusVersion: '2019',
+          teacherName: 'Sharmila Karunakaran',
+          teacherCredential: 'B.Sc.',
+          enrollmentStatus: 'active',
+          accessStatus: 'active',
+          accessStatusLabel: 'Active',
+          accessNote: '',
+          scheduleSummary: 'Sat 4:00 PM',
+          timezone: 'Asia/Colombo',
+          batchWindow: 'Revision batch',
+          capacityLabel: '',
+          nextSession: null,
+          joinStatusText: '',
+        },
+      ],
+    });
+    fixture.componentInstance.setFilter('past');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No classes match this filter.');
+    (fixture.nativeElement.querySelector('.empty-state-card button.btn-secondary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.activeFilter()).toBe('all');
+    expect(fixture.nativeElement.textContent).toContain('Organic Chemistry Revision');
   });
 
   it('CL-02 renders enrolled class detail, disabled Join button, and unknown-class state', async () => {

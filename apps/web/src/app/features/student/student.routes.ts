@@ -7,7 +7,6 @@ export const routes: Routes = [
   { path: 'logout', redirectTo: 'dashboard' },
   { path: 'signout', redirectTo: 'dashboard' },
   { path: 'sign-out', redirectTo: 'dashboard' },
-  { path: 'onboarding', title: 'UR GURU | Academic Setup (PF-01)', loadComponent: () => import('./onboarding/pages/onboarding.component').then(m => m.OnboardingPageComponent) },
   { path: 'profile', title: 'UR GURU | Profile Details (PF-03)', loadComponent: () => import('./profile/pages/profile.component').then(m => m.ProfilePageComponent) },
   { path: 'account-settings', title: 'UR GURU | Settings (AC-01/02/03/04)', loadComponent: () => import('./profile/pages/account-settings.component').then(m => m.AccountSettingsComponent) },
   { path: 'subjects', title: 'UR GURU | Subject Catalog (DS-01/02)', loadComponent: () => import('./subjects/pages/subjects.component').then(m => m.SubjectsPageComponent) },
@@ -29,7 +28,8 @@ export const routes: Routes = [
 
   // DEV 4 Preserved Routes (Untouched)
   { path: 'live-class', title: 'UR GURU | Live class', loadComponent: () => import('./live-class/pages/live-class.component').then(m => m.LiveClassPageComponent) },
-  { path: 'materials', title: 'UR GURU | Materials', loadComponent: () => import('./materials/pages/materials.component').then(m => m.MaterialsPageComponent) },
+  { path: 'resources', title: 'UR GURU | A/L Learning Resources', loadComponent: () => import('./resources/pages/resources.component').then(m => m.ResourcesPageComponent) },
+  { path: 'materials', title: 'UR GURU | Class Study Materials', loadComponent: () => import('./materials/pages/materials.component').then(m => m.MaterialsPageComponent) },
   { path: 'xact', title: 'UR GURU | XACT Exams', loadComponent: () => import('./xact/pages/xact.component').then(m => m.XactPageComponent) },
   { path: 'xact-attempt', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },
   { path: 'xact-attempt/:attemptId', title: 'UR GURU | XACT attempt', loadComponent: () => import('./xact-attempt/pages/xact-attempt.component').then(m => m.XactAttemptPageComponent) },

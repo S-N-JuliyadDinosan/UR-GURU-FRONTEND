@@ -8,13 +8,6 @@ export const navigation: NavItem[] = [
     ]
   },
   {
-    "path": "onboarding",
-    "label": "onboarding",
-    "roles": [
-      "student"
-    ]
-  },
-  {
     "path": "profile",
     "label": "profile",
     "roles": [

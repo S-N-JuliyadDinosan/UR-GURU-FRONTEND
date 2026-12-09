@@ -148,6 +148,12 @@ export const routes: Routes = [
     loadComponent: () => import('./curriculum/pages/curriculum.component').then((m) => m.CurriculumPageComponent),
   },
   {
+    path: 'al-resources',
+    title: 'UR GURU | A/L Resource Catalog',
+    canActivate: [roleGuard('admin')],
+    loadComponent: () => import('./resources/pages/al-resources.component').then((m) => m.AlResourcesPageComponent),
+  },
+  {
     path: 'question-bank',
     title: 'UR GURU | Question bank',
     canActivate: [roleGuard('admin', 'academic-reviewer')],

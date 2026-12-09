@@ -59,6 +59,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     fallbackGroup: 'Platform Modules',
     items: [
       { path: 'curriculum', labelKey: 'admin.nav.curriculum', fallbackLabel: 'Curriculum', roles: ['admin', 'academic-reviewer'] },
+      { path: 'al-resources', labelKey: 'admin.nav.alResources', fallbackLabel: 'A/L Resource Catalog', roles: ['admin'] },
       { path: 'question-bank', labelKey: 'admin.nav.questionBank', fallbackLabel: 'Question Bank', roles: ['admin', 'academic-reviewer'] },
       { path: 'xact-review', labelKey: 'admin.nav.xactReview', fallbackLabel: 'XACT Review', roles: ['admin', 'academic-reviewer'] },
       { path: 'safety-reports', labelKey: 'admin.nav.safetyReports', fallbackLabel: 'Safety Reports', roles: ['admin', 'operations'] },

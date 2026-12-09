@@ -1,0 +1,617 @@
+<div class="forum-page">
+  <header class="forum-header">
+    <div class="header-copy">
+      <span class="kicker">
+        {{ role() === 'teacher' ? t('forum.teacherKicker', 'Teacher Community') : t('forum.studentKicker', 'Student Community') }}
+      </span>
+      <h1>{{ t('forum.title', 'Subject Discussion Forum') }}</h1>
+      <p>
+        {{
+          role() === 'teacher'
+            ? t('forum.teacherSubtitle', 'Browse subject discussions, answer student questions with verified teacher attribution, and flag policy issues.')
+            : t('forum.studentSubtitle', 'Ask questions, clarify doubts, and discuss A/L subjects with fellow students and verified UR GURU teachers.')
+        }}
+      </p>
+    </div>
+
+    <div class="header-actions">
+      @if (isPreviewMode()) {
+        <span class="preview-pill">{{ t('forum.previewPill', 'Preview mode — sign in to post or report') }}</span>
+      } @else if (subjectState() === 'ready' && subjects().length > 0) {
+        <button type="button" class="btn-primary btn-ask" (click)="openComposerForCurrentSubject()">
+          {{ showComposer() ? t('forum.newQuestionOpen', 'New Question Open') : t('forum.askQuestion', 'Ask a Question') }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (subjectState() === 'loading') {
+    <div class="state-card" role="status">
+      <h2>Loading your subjects…</h2>
+      <p>Fetching curriculum subjects for your account.</p>
+    </div>
+  } @else if (subjectState() === 'missing-setup') {
+    <div class="state-card warn" role="status">
+      <h2>Complete your academic setup</h2>
+      <p>{{ subjectStateMessage() || 'Select your A/L stream, grade, and medium to view matching subject discussions.' }}</p>
+      <a class="btn-primary" [routerLink]="setupRoute()">{{ setupActionLabel() }}</a>
+    </div>
+  } @else if (subjectState() === 'no-subjects') {
+    <div class="state-card" role="status">
+      <h2>No eligible subjects available</h2>
+      <p>{{ subjectStateMessage() || 'No active curriculum subjects matched your profile yet.' }}</p>
+      <a class="btn-secondary" [routerLink]="setupRoute()">{{ setupActionLabel() }}</a>
+    </div>
+  } @else if (subjectState() === 'error') {
+    <div class="state-card error" role="alert">
+      <h2>Unable to load subjects</h2>
+      <p>{{ subjectStateMessage() || 'Could not load your curriculum subjects.' }}</p>
+      <button type="button" class="btn-primary" (click)="retrySubjects.emit()">
+        {{ t('forum.retry', 'Retry') }}
+      </button>
+    </div>
+  } @else {
+    <div class="forum-controls">
+      <div class="filter-row">
+        @if (enableStreamFilter()) {
+          <label class="subject-filter">
+            <span>{{ t('forum.stream', 'Stream') }}</span>
+            <select
+              [ngModel]="selectedStreamId()"
+              name="selectedStreamId"
+              [attr.aria-label]="t('forum.stream', 'Stream')"
+              (ngModelChange)="onStreamFilterChange($event)"
+            >
+              <option value="">{{ t('forum.allStreams', 'All streams') }}</option>
+              @for (stream of streams(); track stream.id) {
+                <option [value]="stream.id">{{ stream.name }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <label class="subject-filter">
+          <span>{{ t('forum.subject', 'Subject') }}</span>
+          <select
+            [ngModel]="selectedSubjectId()"
+            name="selectedSubjectId"
+            [attr.aria-label]="t('forum.subject', 'Subject')"
+            (ngModelChange)="onSubjectFilterChange($event)"
+          >
+            @if (enableStreamFilter()) {
+              <option value="">{{ t('forum.allSubjects', 'All subjects') }}</option>
+            }
+            @for (sub of availableSubjects(); track sub.id) {
+              <option [value]="sub.id">{{ sub.name }}</option>
+            }
+          </select>
+        </label>
+
+        @if (enableStreamFilter()) {
+          <button
+            type="button"
+            class="btn-secondary clear-filters-btn"
+            (click)="clearFilters()"
+            [disabled]="!hasActiveFilters()"
+          >
+            {{ t('forum.clearFilters', 'Clear filters') }}
+          </button>
+        }
+      </div>
+
+      <div class="controls-right">
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="loadPosts(postsPage())"
+          [disabled]="loadingPosts() || (!enableStreamFilter() && !selectedSubjectId())"
+        >
+          {{ loadingPosts() ? t('forum.refreshing', 'Refreshing…') : t('forum.refresh', 'Refresh') }}
+        </button>
+      </div>
+    </div>
+
+    @if (actionError()) {
+      <div class="alert-error" role="alert">{{ actionError() }}</div>
+    }
+    @if (statusMessage()) {
+      <div class="alert-ok" role="status">{{ statusMessage() }}</div>
+    }
+
+    @if (showComposer() || isPreviewMode()) {
+      <section class="composer-card" aria-label="Create new post">
+        <div class="composer-head">
+          <h2>{{ t('forum.askQuestion', 'Ask a Question') }}</h2>
+          @if (showComposer() && !isPreviewMode()) {
+            <button type="button" class="link-muted" (click)="showComposer.set(false)">
+              {{ t('forum.cancel', 'Close') }}
+            </button>
+          }
+        </div>
+        <form class="composer-form" (ngSubmit)="createPost()">
+          <div class="composer-row">
+            <select
+              [(ngModel)]="newPostSubjectId"
+              name="newPostSubjectId"
+              aria-label="Select subject"
+              required
+            >
+              <option value="" disabled>Select subject</option>
+              @for (sub of subjects(); track sub.id) {
+                <option [value]="sub.id">{{ sub.name }}</option>
+              }
+            </select>
+            <input
+              type="text"
+              [(ngModel)]="newPostTitle"
+              name="newPostTitle"
+              placeholder="Question or topic title"
+              required
+              maxlength="200"
+            />
+          </div>
+          <textarea
+            [(ngModel)]="newPostContent"
+            name="newPostContent"
+            rows="3"
+            placeholder="Describe your question, equation, or concept…"
+            required
+            maxlength="4000"
+          ></textarea>
+          <div class="composer-actions">
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="creatingPost() || isPreviewMode()"
+            >
+              {{ creatingPost() ? 'Publishing…' : 'Publish Question' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    <div
+      class="forum-grid"
+      [class.has-selection]="!!selectedPost()"
+      [class.has-subject-rail]="!selectedPost() && enableStreamFilter() && availableSubjects().length > 0"
+    >
+      <!-- Question List -->
+      <section class="posts-list" [attr.aria-label]="t('forum.discussions', 'Discussions')">
+        @if (selectedPost()) {
+          <div class="list-subhead">
+            <span class="list-subhead-title">{{ t('forum.discussions', 'Discussions') }}</span>
+            <span class="list-subhead-meta">
+              {{ activeFilterSummary() || (t('forum.allStreams', 'All streams') + ' · ' + t('forum.allSubjects', 'All subjects')) }}
+            </span>
+          </div>
+        }
+
+        @if (postsError()) {
+          <div class="state-card error" role="alert">
+            <p>{{ postsError() }}</p>
+            <button type="button" class="btn-secondary" (click)="loadPosts(postsPage())">
+              {{ t('forum.retry', 'Retry') }}
+            </button>
+          </div>
+        } @else if (loadingPosts()) {
+          <div class="empty-card loading-card" role="status">
+            Loading {{ activeFilterSummary() || 'all' }} discussions…
+          </div>
+        } @else if (posts().length === 0) {
+          <div class="empty-card">
+            <h3>
+              {{
+                activeFilterSummary()
+                  ? 'No discussions match ' + activeFilterSummary()
+                  : t('forum.noDiscussions', 'No discussions yet')
+              }}
+            </h3>
+            <p>
+              {{
+                hasActiveFilters()
+                  ? 'Try clearing filters or ask the first question for this topic.'
+                  : 'Start the discussion by asking the first question for your peers and teachers.'
+              }}
+            </p>
+            <div class="empty-actions">
+              @if (enableStreamFilter() && hasActiveFilters()) {
+                <button type="button" class="btn-secondary" (click)="clearFilters()">
+                  {{ t('forum.clearFilters', 'Clear filters') }}
+                </button>
+              }
+              @if (!isPreviewMode()) {
+                <button type="button" class="btn-primary" (click)="openComposerForCurrentSubject()">
+                  {{ t('forum.askQuestion', 'Ask a Question') }}
+                </button>
+              }
+            </div>
+          </div>
+        } @else {
+          @for (post of posts(); track post.id) {
+            <article
+              class="post-card"
+              [class.selected]="selectedPost()?.id === post.id"
+              tabindex="0"
+              (click)="selectPost(post)"
+              (keydown.enter)="selectPost(post)"
+              (keydown.space)="$event.preventDefault(); selectPost(post)"
+            >
+              <div class="post-card-top">
+                @if (subjectNameForPost(post)) {
+                  <span class="subject-badge" [attr.data-tone]="subjectTone(post)">
+                    {{ subjectNameForPost(post) }}
+                  </span>
+                }
+                <span class="reply-count-pill">
+                  {{ post.activeCommentCount }}
+                  {{ post.activeCommentCount === 1 ? t('forum.replySingular', 'reply') : t('forum.replies', 'replies') }}
+                </span>
+              </div>
+
+              <h3>{{ post.title }}</h3>
+              <p class="post-excerpt">{{ post.content }}</p>
+
+              <div class="post-footer">
+                <div class="post-meta">
+                  <span class="avatar-chip" aria-hidden="true">{{ authorInitials(post.authorDisplayName) }}</span>
+                  <span class="author">{{ post.authorDisplayName }}</span>
+                  @if (post.isTeacherVerified) {
+                    <span class="verified-badge">{{ t('forum.verifiedTeacher', 'Verified Teacher') }}</span>
+                  }
+                  <span class="dot" aria-hidden="true">·</span>
+                  <span class="date">{{ post.createdAtUtc | date: 'mediumDate' }}</span>
+                </div>
+                @if (!isPreviewMode()) {
+                  <button
+                    type="button"
+                    class="link-btn report-secondary"
+                    (click)="$event.stopPropagation(); openReportModal(post.id, null, 'question')"
+                  >
+                    {{ t('forum.report', 'Report') }}
+                  </button>
+                }
+              </div>
+            </article>
+          }
+
+          @if (postsTotalPages() > 1) {
+            <nav class="pager" aria-label="Posts pagination">
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="postsPage() <= 1 || loadingPosts()"
+                (click)="loadPosts(postsPage() - 1)"
+              >
+                {{ t('forum.previous', 'Previous') }}
+              </button>
+              <span>Page {{ postsPage() }} of {{ postsTotalPages() }} ({{ postsTotalCount() }})</span>
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="postsPage() >= postsTotalPages() || loadingPosts()"
+                (click)="loadPosts(postsPage() + 1)"
+              >
+                {{ t('forum.next', 'Next') }}
+              </button>
+            </nav>
+          }
+        }
+      </section>
+
+      <!-- Landing Subject Shortcuts Rail (when no discussion is open) -->
+      @if (!selectedPost() && enableStreamFilter() && availableSubjects().length > 0) {
+        <aside class="subject-rail" [attr.aria-label]="t('forum.subjectsPanel', 'Subjects')">
+          <div class="rail-card">
+            <div class="rail-head">
+              <h2>{{ t('forum.subjectsPanel', 'Subjects') }}</h2>
+              <span class="rail-hint">{{ t('forum.allSubjectsCountHint', 'Browse by A/L subject') }}</span>
+            </div>
+            <div class="rail-list">
+              <button
+                type="button"
+                class="rail-item"
+                [class.active]="!selectedSubjectId()"
+                (click)="onSubjectFilterChange('')"
+              >
+                <span class="rail-dot" data-tone="default" aria-hidden="true"></span>
+                <span class="rail-name">{{ t('forum.allSubjects', 'All subjects') }}</span>
+                <span class="rail-chevron" aria-hidden="true">›</span>
+              </button>
+              @for (sub of availableSubjects(); track sub.id) {
+                <button
+                  type="button"
+                  class="rail-item"
+                  [class.active]="selectedSubjectId() === sub.id"
+                  (click)="onSubjectFilterChange(sub.id)"
+                >
+                  <span class="rail-dot" [attr.data-tone]="subjectTone(sub)" aria-hidden="true"></span>
+                  <span class="rail-name">{{ sub.name }}</span>
+                  <span class="rail-chevron" aria-hidden="true">›</span>
+                </button>
+              }
+            </div>
+          </div>
+        </aside>
+      }
+
+      <!-- Selected Thread Reader Panel -->
+      @if (selectedPost(); as post) {
+        <section class="thread-panel" aria-label="Selected post thread">
+          <div class="thread-nav-mobile">
+            <button type="button" class="btn-secondary back-to-list-btn" (click)="closeThread()">
+              ‹ {{ t('forum.backToDiscussions', 'Back to discussions') }}
+            </button>
+          </div>
+
+          <div class="thread-head">
+            <div class="thread-head-top">
+              @if (subjectNameForPost(post)) {
+                <span class="subject-badge" [attr.data-tone]="subjectTone(post)">
+                  {{ subjectNameForPost(post) }}
+                </span>
+              }
+              <div class="thread-actions">
+                @if (!isPreviewMode()) {
+                  <button type="button" class="link-btn report-secondary" (click)="openReportModal(post.id, null, 'question')">
+                    {{ t('forum.reportQuestion', 'Report question') }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn-close-thread"
+                  [attr.aria-label]="t('forum.closeThread', 'Close discussion')"
+                  (click)="closeThread()"
+                >
+                  <span aria-hidden="true">✕</span>
+                  <span>{{ t('forum.close', 'Close') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <h2>{{ post.title }}</h2>
+
+            <div class="post-meta thread-author-row">
+              <span class="avatar-chip" aria-hidden="true">{{ authorInitials(post.authorDisplayName) }}</span>
+              <span class="author">{{ post.authorDisplayName }}</span>
+              @if (post.isTeacherVerified) {
+                <span class="verified-badge">{{ t('forum.verifiedTeacher', 'Verified Teacher') }}</span>
+              }
+              <span class="dot" aria-hidden="true">·</span>
+              <span class="date">{{ post.createdAtUtc | date: 'medium' }}</span>
+            </div>
+
+            <p class="thread-body">{{ post.content }}</p>
+          </div>
+
+          <form class="reply-form" (ngSubmit)="addComment()">
+            <textarea
+              [(ngModel)]="newCommentContent"
+              name="newCommentContent"
+              rows="2"
+              [placeholder]="role() === 'teacher' ? 'Write a verified teacher answer…' : 'Write a helpful reply…'"
+              required
+              maxlength="4000"
+            ></textarea>
+            <div class="reply-submit-row">
+              <button type="submit" class="btn-primary" [disabled]="postingComment() || isPreviewMode()">
+                {{
+                  postingComment()
+                    ? t('forum.sending', 'Sending…')
+                    : role() === 'teacher'
+                      ? t('forum.postTeacherAnswer', 'Post Teacher Answer')
+                      : t('forum.reply', 'Reply')
+                }}
+              </button>
+            </div>
+          </form>
+
+          @if (commentsError()) {
+            <div class="alert-error" role="alert">{{ commentsError() }}</div>
+          }
+
+          <div class="comments-list">
+            <div class="comments-heading">
+              <h3>
+                {{ post.activeCommentCount }}
+                {{ post.activeCommentCount === 1 ? t('forum.replySingular', 'reply') : t('forum.replies', 'replies') }}
+              </h3>
+            </div>
+
+            @if (loadingComments()) {
+              <p class="muted" role="status">{{ t('forum.loadingReplies', 'Loading replies…') }}</p>
+            } @else if (comments().length === 0) {
+              <p class="muted">{{ t('forum.noRepliesYet', 'No replies yet. Be the first to respond.') }}</p>
+            } @else {
+              @for (comment of comments(); track comment.id) {
+                <div class="comment-card" [class.teacher-verified]="comment.isTeacherVerified">
+                  <div class="comment-meta">
+                    <span class="avatar-chip sm" aria-hidden="true">{{ authorInitials(comment.authorDisplayName) }}</span>
+                    <strong>{{ comment.authorDisplayName }}</strong>
+                    @if (comment.isTeacherVerified) {
+                      <span class="verified-badge">{{ t('forum.verifiedTeacher', 'Verified Teacher') }}</span>
+                    }
+                    <span class="dot" aria-hidden="true">·</span>
+                    <span>{{ comment.createdAtUtc | date: 'short' }}</span>
+                    <div class="comment-meta-actions">
+                      @if (!isPreviewMode()) {
+                        <button type="button" class="link-muted" (click)="startNestedReply(comment)">
+                          {{ t('forum.reply', 'Reply') }}
+                        </button>
+                        <button type="button" class="link-btn report-secondary" (click)="openReportModal(null, comment.id, 'reply')">
+                          {{ t('forum.report', 'Report') }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                  <p>{{ comment.content }}</p>
+
+                  <!-- Inline reply composer for Level 1 -->
+                  @if (activeReplyTarget()?.id === comment.id) {
+                    <form class="nested-reply-form" (ngSubmit)="submitNestedReply()">
+                      <span class="replying-to-label">
+                        {{ t('forum.replyingTo', 'Replying to') }} <strong>{{ comment.authorDisplayName }}</strong>
+                      </span>
+                      <textarea
+                        [(ngModel)]="nestedReplyContent"
+                        name="nestedReplyContent"
+                        rows="2"
+                        [placeholder]="'Reply to ' + comment.authorDisplayName + '…'"
+                        required
+                        maxlength="4000"
+                      ></textarea>
+                      <div class="nested-reply-actions">
+                        <button type="button" class="btn-secondary" (click)="cancelNestedReply()">
+                          {{ t('forum.cancel', 'Cancel') }}
+                        </button>
+                        <button type="submit" class="btn-primary" [disabled]="postingComment()">
+                          {{ postingComment() ? t('forum.sending', 'Sending…') : t('forum.postReply', 'Post Reply') }}
+                        </button>
+                      </div>
+                    </form>
+                  }
+
+                  <!-- Level 1 Replies -->
+                  @if (comment.replies?.length) {
+                    <div class="replies-branch">
+                      @for (l1 of comment.replies; track l1.id) {
+                        <div class="comment-card nested-1" [class.teacher-verified]="l1.isTeacherVerified">
+                          <div class="comment-meta">
+                            <span class="avatar-chip sm" aria-hidden="true">{{ authorInitials(l1.authorDisplayName) }}</span>
+                            <strong>{{ l1.authorDisplayName }}</strong>
+                            @if (l1.isTeacherVerified) {
+                              <span class="verified-badge">{{ t('forum.verifiedTeacher', 'Verified Teacher') }}</span>
+                            }
+                            <span class="dot" aria-hidden="true">·</span>
+                            <span>{{ l1.createdAtUtc | date: 'short' }}</span>
+                            <div class="comment-meta-actions">
+                              @if (!isPreviewMode()) {
+                                <button type="button" class="link-muted" (click)="startNestedReply(l1)">
+                                  {{ t('forum.reply', 'Reply') }}
+                                </button>
+                                <button type="button" class="link-btn report-secondary" (click)="openReportModal(null, l1.id, 'reply')">
+                                  {{ t('forum.report', 'Report') }}
+                                </button>
+                              }
+                            </div>
+                          </div>
+                          <p>{{ l1.content }}</p>
+
+                          @if (activeReplyTarget()?.id === l1.id) {
+                            <form class="nested-reply-form" (ngSubmit)="submitNestedReply()">
+                              <span class="replying-to-label">
+                                {{ t('forum.replyingTo', 'Replying to') }} <strong>{{ l1.authorDisplayName }}</strong>
+                              </span>
+                              <textarea
+                                [(ngModel)]="nestedReplyContent"
+                                name="nestedReplyContentL1"
+                                rows="2"
+                                [placeholder]="'Reply to ' + l1.authorDisplayName + '…'"
+                                required
+                                maxlength="4000"
+                              ></textarea>
+                              <div class="nested-reply-actions">
+                                <button type="button" class="btn-secondary" (click)="cancelNestedReply()">
+                                  {{ t('forum.cancel', 'Cancel') }}
+                                </button>
+                                <button type="submit" class="btn-primary" [disabled]="postingComment()">
+                                  {{ postingComment() ? t('forum.sending', 'Sending…') : t('forum.postReply', 'Post Reply') }}
+                                </button>
+                              </div>
+                            </form>
+                          }
+
+                          <!-- Level 2 Replies (MaxReplyDepth = 2; no deeper reply button) -->
+                          @if (l1.replies?.length) {
+                            <div class="replies-branch">
+                              @for (l2 of l1.replies; track l2.id) {
+                                <div class="comment-card nested-2" [class.teacher-verified]="l2.isTeacherVerified">
+                                  <div class="comment-meta">
+                                    <span class="avatar-chip sm" aria-hidden="true">{{ authorInitials(l2.authorDisplayName) }}</span>
+                                    <strong>{{ l2.authorDisplayName }}</strong>
+                                    @if (l2.isTeacherVerified) {
+                                      <span class="verified-badge">{{ t('forum.verifiedTeacher', 'Verified Teacher') }}</span>
+                                    }
+                                    <span class="dot" aria-hidden="true">·</span>
+                                    <span>{{ l2.createdAtUtc | date: 'short' }}</span>
+                                    <div class="comment-meta-actions">
+                                      @if (!isPreviewMode()) {
+                                        <button type="button" class="link-btn report-secondary" (click)="openReportModal(null, l2.id, 'reply')">
+                                          {{ t('forum.report', 'Report') }}
+                                        </button>
+                                      }
+                                    </div>
+                                  </div>
+                                  <p>{{ l2.content }}</p>
+                                </div>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (commentsTotalPages() > 1) {
+                <nav class="pager" aria-label="Comments pagination">
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    [disabled]="commentsPage() <= 1 || loadingComments()"
+                    (click)="loadComments(post.id, commentsPage() - 1)"
+                  >
+                    {{ t('forum.previous', 'Previous') }}
+                  </button>
+                  <span>Page {{ commentsPage() }} of {{ commentsTotalPages() }}</span>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    [disabled]="commentsPage() >= commentsTotalPages() || loadingComments()"
+                    (click)="loadComments(post.id, commentsPage() + 1)"
+                  >
+                    {{ t('forum.next', 'Next') }}
+                  </button>
+                </nav>
+              }
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</div>
+
+<!-- Report Content Dialog -->
+@if (reportTarget(); as target) {
+  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+    <div class="modal-card">
+      <h3 id="report-modal-title">Report {{ target.label }}</h3>
+      <p>Help UR GURU moderators review inaccurate, spam, or unsafe content.</p>
+      <label class="modal-label">
+        <span>Quick reason</span>
+        <select [(ngModel)]="reportReason" name="reportReasonPreset">
+          @for (preset of reportReasonPresets; track preset) {
+            <option [value]="preset">{{ preset }}</option>
+          }
+        </select>
+      </label>
+      <label class="modal-label">
+        <span>Details</span>
+        <textarea [(ngModel)]="reportReason" name="reportReasonInput" rows="3" maxlength="500" required></textarea>
+      </label>
+      @if (reportError()) {
+        <div class="alert-error" role="alert">{{ reportError() }}</div>
+      }
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" [disabled]="reportingContent()" (click)="closeReportModal()">
+          {{ t('forum.cancel', 'Cancel') }}
+        </button>
+        <button type="button" class="btn-danger" [disabled]="reportingContent()" (click)="submitReport()">
+          {{ reportingContent() ? 'Submitting…' : 'Submit Report' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

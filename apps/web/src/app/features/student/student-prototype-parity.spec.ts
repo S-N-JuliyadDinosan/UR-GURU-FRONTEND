@@ -202,9 +202,8 @@ describe('Student portal prototype parity', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Open Student Forum');
   });
 
-  it('opens each Study Library resource and keeps library styling for revision notes reached from it', async () => {
+  it('opens Study Library resources and omits the sample AI notes card', async () => {
     vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition').mockImplementation(() => {});
-    const router = TestBed.inject(Router);
     const harness = await RouterTestingHarness.create('/student/materials');
     const headings = ['Lesson slides · PDF', 'Practice worksheet', 'Recorded lesson'];
 
@@ -216,12 +215,7 @@ describe('Student portal prototype parity', () => {
       harness.detectChanges();
     }
 
-    harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.sl-ai-card a')!.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(router.url).toBe('/student/ai-assistant?screen=AI-02&from=study-library');
-    expect(harness.routeNativeElement!.classList.contains('study-library-notes')).toBe(true);
-    expect(harness.routeNativeElement!.querySelector('a[href="/student/materials"]')).not.toBeNull();
+    expect(harness.routeNativeElement!.textContent).not.toContain('Quadratic equations revision notes');
   });
 
   it('keeps dashboard sections full width, wraps long names and navigates all action links', async () => {
@@ -326,13 +320,15 @@ describe('Student portal prototype parity', () => {
   it('shows forum preview content without allowing anonymous posts or replies', async () => {
     const harness = await RouterTestingHarness.create();
     const forum = await harness.navigateByUrl('/student/forum?screen=SF-03', ForumPageComponent);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
 
     expect(forum.isPreviewMode()).toBe(true);
-    expect(forum.posts()).toHaveLength(1);
+    expect(forum.posts()).toHaveLength(2);
     forum.newPostTitle = 'How does projectile range vary with launch angle?';
     forum.newPostContent = 'Why do complementary angles give the same horizontal range?';
     forum.createPost();
-    expect(forum.posts()).toHaveLength(1);
+    expect(forum.posts()).toHaveLength(2);
 
     forum.selectPost(forum.posts()[0]);
     expect(forum.comments()).toHaveLength(1);
@@ -347,14 +343,28 @@ describe('Student portal prototype parity', () => {
     });
     const harness = await RouterTestingHarness.create('/student/forum');
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/v1/users/me').flush({
-      studentProfile: { streamId: 'student-stream', grade: 12, medium: 'Tamil' },
+    http.expectOne('/api/v1/community/filters').flush({
+      streams: [{ id: 'student-stream', code: 'BIO', name: 'Biological Science' }],
+      subjects: [
+        { id: BIOLOGY_SUBJECT.id, code: 'BIO', name: BIOLOGY_SUBJECT.name, streamIds: ['student-stream'] },
+        { id: COMBINED_MATHEMATICS_SUBJECT.id, code: 'CMATH', name: COMBINED_MATHEMATICS_SUBJECT.name, streamIds: ['student-stream'] },
+      ],
     });
-    http.expectOne('/api/v1/curriculum/subjects?streamId=student-stream&grade=12&medium=Tamil')
-      .flush([BIOLOGY_SUBJECT, COMBINED_MATHEMATICS_SUBJECT]);
-    http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({ items: [] });
+    harness.detectChanges();
+    http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({
+      items: [],
+      page: 1,
+      pageSize: 20,
+      totalCount: 0,
+      totalPages: 0,
+    });
     await harness.fixture.whenStable();
+    harness.detectChanges();
     const page = harness.routeNativeElement!;
+    page.querySelector<HTMLButtonElement>('.empty-card button.btn-primary')!.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     const select = page.querySelector<HTMLSelectElement>('[name="newPostSubjectId"]')!;
     expect(Array.from(select.options).map(option => [option.text, option.value])).toEqual([
       ['Select subject', ''],
@@ -368,10 +378,20 @@ describe('Student portal prototype parity', () => {
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    page.querySelector('form.composer-form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     const request = http.expectOne({ url: '/api/v1/community/posts', method: 'POST' });
     expect(request.request.body.subjectId).toBe(BIOLOGY_SUBJECT.id);
-    request.flush({ id: 'new-post' });
+    request.flush({ id: 'new-post', subjectId: BIOLOGY_SUBJECT.id, title: 'Biology revision', content: 'How can I revise cell structure?' });
+    http.expectOne('/api/v1/community/posts?page=1&pageSize=20').flush({
+      items: [],
+      page: 1,
+      pageSize: 20,
+      totalCount: 0,
+      totalPages: 0,
+    });
     http.expectOne('/api/v1/community/posts/new-post/comments?page=1&pageSize=50').flush({ items: [] });
     http.verify();
   });
@@ -385,11 +405,9 @@ describe('Student portal prototype parity', () => {
     expect(page.activeSubject().name).toBe('Physics');
   });
 
-  it('opens AI study notes and sends questions with conversation context', async () => {
+  it('opens AI Learning Assistant and sends questions with conversation context', async () => {
     const harness = await RouterTestingHarness.create();
-    const page = await harness.navigateByUrl('/student/ai-assistant?screen=AI-02', AiAssistantPageComponent);
-    expect(page.screen()).toBe('AI-02');
-    await harness.navigateByUrl('/student/ai-assistant?screen=AI-03', AiAssistantPageComponent);
+    const page = await harness.navigateByUrl('/student/ai-assistant', AiAssistantPageComponent);
     page.questionDraft = 'How do I solve a quadratic equation?';
     page.sendQuestion();
     expect(page.sending()).toBe(true);
@@ -429,6 +447,29 @@ describe('Student portal prototype parity', () => {
     expect(payments.step()).toBe('PY-01');
     expect(payments.isLiveStudent()).toBe(false);
     expect(payments.refundTargetPaymentId()).toBeNull();
+  });
+
+  it('shows one shared Back link above student pages and returns to the dashboard', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: 'student', component: LayoutComponent, children: studentRoutes }]);
+    const harness = await RouterTestingHarness.create('/student/ai-assistant?screen=AI-01');
+    const host = harness.fixture.nativeElement as HTMLElement;
+    const selector = 'main > .student-page-navigation > a.student-page-back';
+
+    for (const path of ['ai-assistant?screen=AI-01', 'subjects', 'forum', 'resources', 'materials', 'assignments', 'progress', 'account-settings']) {
+      await harness.navigateByUrl(`/student/${path}`);
+      const links = host.querySelectorAll<HTMLAnchorElement>(selector);
+      expect(links).toHaveLength(1);
+      const [link] = links;
+      expect(link.textContent?.trim()).toBe('‹ Back');
+      expect(link.getAttribute('href')).toBe('/student/dashboard');
+    }
+
+    host.querySelector<HTMLAnchorElement>(selector)!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toBe('/student/dashboard');
+    expect(host.querySelector(selector)).toBeNull();
   });
 
   it('omits the language dropdown from the shared student header while preserving search, bell, profile menu, and notifications content', async () => {

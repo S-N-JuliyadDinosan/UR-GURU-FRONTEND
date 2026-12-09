@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ViewportScroller } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
@@ -24,12 +24,10 @@ interface LiveMaterialItem {
 @Component({
   selector: 'ur-student-materials',
   host: { '[class.study-library-view]': "view() === 'LM-01'" },
-  imports: [RouterLink, TranslocoPipe],
+  imports: [TranslocoPipe],
   styleUrl: '../materials.styles.scss',
   template: `
     <div class="materials-page">
-      <div class="a-kicker">{{ 'materials.kicker' | transloco }} · {{ view() }}</div>
-
       @switch (view()) {
         @case ('LM-01') {
           <div class="study-library-page">
@@ -165,34 +163,6 @@ interface LiveMaterialItem {
                       </span>
                     </button>
                   }
-                </div>
-              </section>
-            }
-
-            @if (filter() === 'All' || filter() === 'Notes') {
-              <section class="sl-ai-section">
-                <h3 class="sl-section-heading">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z" />
-                  </svg>
-                  {{ 'materials.aiHeading' | transloco }}
-                </h3>
-                <div class="sl-ai-card">
-                  <div class="sl-ai-top">
-                    <span class="sl-ai-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24">
-                        <path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z" />
-                      </svg>
-                    </span>
-                    <div class="sl-ai-copy">
-                      <strong>{{ 'materials.aiTitle' | transloco }}</strong>
-                      <small>{{ 'materials.aiMeta' | transloco }}</small>
-                    </div>
-                    <span class="sl-ai-badge">{{ 'materials.aiBadge' | transloco }}</span>
-                  </div>
-                  <a class="btn" routerLink="/student/ai-assistant" [queryParams]="{ screen: 'AI-02', from: 'study-library' }">
-                    {{ 'materials.openAiBtn' | transloco }}
-                  </a>
                 </div>
               </section>
             }

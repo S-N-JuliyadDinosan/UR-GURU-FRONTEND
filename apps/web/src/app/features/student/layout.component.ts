@@ -1,8 +1,9 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { catchError, EMPTY } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { catchError, EMPTY, filter, map } from 'rxjs';
 import { AuthService } from '@ur/core/auth/auth.service';
 import { SessionService } from '@ur/core/auth/session.service';
 import {
@@ -123,6 +124,11 @@ import { StudentSidebarComponent } from './student-sidebar.component';
         <main class="dev3-wave-background">
           @if (session.previewRole()) {
             <p class="preview-note">{{ 'previewSample' | transloco }}</p>
+          }
+          @if (showPageBack()) {
+            <div class="student-page-navigation">
+              <a class="student-page-back" routerLink="/student/dashboard">{{ 'back' | transloco }}</a>
+            </div>
           }
           <router-outlet />
         </main>
@@ -247,6 +253,23 @@ import { StudentSidebarComponent } from './student-sidebar.component';
       flex:1;
       min-width:0;
     }
+    .student-page-navigation {
+      box-sizing:border-box;
+      width:min(100%, 1480px);
+      margin-inline:auto;
+      padding:24px clamp(16px, 4vw, 36px) 0;
+    }
+    .student-page-back {
+      display:inline-flex;
+      align-items:center;
+      min-height:24px;
+      color:#1d4ed8;
+      font-size:13px;
+      font-weight:700;
+      text-decoration:none;
+    }
+    .student-page-back:hover { text-decoration:underline; }
+    .student-page-back:focus-visible { outline:2px solid #1d4ed8; outline-offset:4px; }
     .preview-note { margin:12px 16px 0; color:#526487; font-size:.8rem; }
     .logout-backdrop { position:fixed; inset:0; z-index:80; background:rgba(8,23,58,.52);
       display:grid; place-items:center; padding:16px; }
@@ -284,6 +307,17 @@ export class LayoutComponent implements OnInit {
   readonly notificationsService = inject(StudentNotificationsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  readonly showPageBack = toSignal(this.router.events.pipe(
+    filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+    map((event) => this.hasPageBack(event.urlAfterRedirects)),
+  ), { initialValue: this.hasPageBack(this.router.url) });
+
+  private hasPageBack(url: string): boolean {
+    const [section, page, child] = this.router.parseUrl(url).root.children['primary']?.segments ?? [];
+    if (section?.path !== 'student' || !page || page.path === 'dashboard') return false;
+    if (page.path === 'classes' && !!child) return false;
+    return true;
+  }
 
   @ViewChild('bellTrigger') private readonly bellTrigger?: ElementRef<HTMLButtonElement>;
 

@@ -58,7 +58,7 @@ export class ParentGuardianComponent {
   constructor(private router: Router) {}
 
   continueToAcademicSetup(): void {
-    const target = this.session.hasRole(['student']) ? '/student/onboarding' : '/student/login';
+    const target = this.session.hasRole(['student']) ? '/student/dashboard' : '/student/login';
     void this.router.navigate([target]);
   }
 }

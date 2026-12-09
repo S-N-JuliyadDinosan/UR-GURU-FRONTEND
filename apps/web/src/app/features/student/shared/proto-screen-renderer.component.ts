@@ -149,7 +149,7 @@ export class ProtoScreenRendererComponent implements OnChanges {
     'AU-04': '/student/login',
     'AU-05': '/auth/recovery',
     'AU-06': '/auth/guardian',
-    'PF-01': '/student/onboarding',
+    'PF-01': '/student/profile',
     'PF-03': '/student/profile',
     'HO-01': '/student/dashboard',
     'HO-02': '/student/subjects?screen=HO-02',

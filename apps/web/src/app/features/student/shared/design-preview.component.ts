@@ -37,7 +37,7 @@ type ViewMode = 'mobile' | 'desktop';
       </label>
       <span>{{ 'designPreviewSample' | transloco }}</span>
       @if (screenId() === 'PF-01' || screenId() === 'DS-01' || screenId() === 'DS-02') {
-        <a [routerLink]="screenId() === 'PF-01' ? '/student/onboarding' : '/student/subjects'">{{ 'openLiveSubjects' | transloco }}</a>
+        <a [routerLink]="screenId() === 'PF-01' ? '/student/profile' : '/student/subjects'">{{ 'openLiveSubjects' | transloco }}</a>
       }
     </header>
     @if (error()) {
