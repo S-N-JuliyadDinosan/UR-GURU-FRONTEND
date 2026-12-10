@@ -1,0 +1,396 @@
+@if (isLiveTeacher()) {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/dashboard"
+    [aria-label]="'Back to Dashboard' | tutorText"
+    [title]="'Back to Dashboard' | tutorText"
+  ></a>
+  <h1>{{ 'Earnings & Manual Payouts' | tutorText }}</h1>
+
+  @if (liveLoading()) {
+    <p role="status">Loading verified earnings and manual payout records...</p>
+  } @else if (liveError()) {
+    <div class="card" role="alert">
+      <p>{{ liveError() }}</p>
+      <button type="button" (click)="loadLiveEarnings()">Retry</button>
+    </div>
+  } @else if (liveSummary(); as sum) {
+    <p role="note">{{ sum.policyStatusNote }}</p>
+
+    <section class="metrics" aria-label="Live teacher earnings overview">
+      <div class="card">
+        <header><h2>Verified Tuition GMV</h2></header>
+        <strong>{{ sum.currencyCode }} {{ sum.verifiedTuitionGmv | number:'1.2-2' }}</strong>
+        <p>{{ sum.activePaidEnrollmentsCount }} active paid enrollments</p>
+      </div>
+
+      <div class="card">
+        <header><h2>Platform Commission</h2></header>
+        @if (sum.commissionPolicyConfigured && sum.configuredCommissionPercentage !== null) {
+          <strong>{{ sum.configuredCommissionPercentage | number:'1.0-2' }}%</strong>
+          <p>{{ sum.currencyCode }} {{ sum.recordedCommissionAmount ?? 0 | number:'1.2-2' }}</p>
+        } @else {
+          <strong>Pending Policy</strong>
+          <p>Awaiting OD-03 commission & tax approval</p>
+        }
+      </div>
+
+      <div class="card">
+        <header><h2>Net Teacher Earnings</h2></header>
+        @if (sum.eligibleUnheldNetEarnings !== null || sum.accruedNetEarnings !== null) {
+          <strong>{{ sum.currencyCode }} {{ (sum.eligibleUnheldNetEarnings ?? 0) + (sum.accruedNetEarnings ?? 0) | number:'1.2-2' }}</strong>
+          <p>
+            Eligible: {{ sum.currencyCode }} {{ sum.eligibleUnheldNetEarnings ?? 0 | number:'1.2-2' }}
+            @if (sum.refundHeldNetEarnings) {
+              · Held by refund: {{ sum.currencyCode }} {{ sum.refundHeldNetEarnings | number:'1.2-2' }}
+            }
+          </p>
+        } @else {
+          <strong>Pending Policy</strong>
+          <p>Calculated once commission rules are configured</p>
+        }
+      </div>
+
+      <div class="card">
+        <header><h2>Manual Payouts</h2></header>
+        <strong>{{ sum.currencyCode }} {{ sum.paidOutTotal | number:'1.2-2' }}</strong>
+        <p>Recorded instructions: {{ sum.currencyCode }} {{ sum.pendingPayoutInstructionsTotal | number:'1.2-2' }}</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <header><h2>Verified Class Earning Records</h2></header>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Class / Batch</th>
+              <th>Hours</th>
+              <th>Gross</th>
+              <th>Commission</th>
+              <th>Net</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of sum.recentEarnings; track item.earningId) {
+              <tr>
+                <td>{{ item.calculatedAtUtc | date:'mediumDate' }}</td>
+                <td>{{ item.classTitle }} ({{ item.batchName }})</td>
+                <td>{{ item.eligibleCompletedHours | number:'1.1-2' }}</td>
+                <td>{{ sum.currencyCode }} {{ item.grossAmount | number:'1.2-2' }}</td>
+                <td>{{ sum.currencyCode }} {{ item.commissionAmount | number:'1.2-2' }}</td>
+                <td>{{ sum.currencyCode }} {{ item.netAmount | number:'1.2-2' }}</td>
+                <td>{{ item.status }}{{ item.heldByRefundOrDispute ? ' (Refund Hold)' : '' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">No calculated teacher earning records yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <header><h2>Manual Payout History (MVP-07-011)</h2></header>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Created</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Bank Reference</th>
+              <th>Processed At</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (po of livePayouts(); track po.payoutId) {
+              <tr>
+                <td>{{ po.createdAtUtc | date:'mediumDate' }}</td>
+                <td>{{ po.currencyCode }} {{ po.amount | number:'1.2-2' }}</td>
+                <td>{{ po.status }}</td>
+                <td>{{ po.bankReference || '—' }}</td>
+                <td>{{ po.processedAtUtc ? (po.processedAtUtc | date:'mediumDate') : 'Pending external transfer' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">No manual payout instructions recorded yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+} @else if (previewRole() !== 'teacher') {
+  <h1>{{ 'Earnings' | tutorText }}</h1>
+  <p>{{ 'Live earnings and payout data are currently unavailable.' | tutorText }}</p>
+} @else if (page() === 'payout') {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/earnings"
+    [aria-label]="'Back to Earnings' | tutorText"
+    [title]="'Back to Earnings' | tutorText"
+  ></a>
+  <h1>{{ 'Payout Details' | tutorText }}</h1>
+  <form class="card" (submit)="savePayout($event)" autocomplete="off">
+    <p>
+      {{
+        'Payout details are stored only in this tab until you log out. No payment is processed.'
+          | tutorText
+      }}
+    </p>
+    <div class="fields">
+      <label
+        >{{ 'Bank Name' | tutorText
+        }}<input
+          name="bank"
+          [placeholder]="'Enter bank name' | tutorText"
+          [value]="payout.bank"
+          pattern=".*\S.*"
+          required
+      /></label>
+      <label
+        >{{ 'Account Holder Name' | tutorText
+        }}<input
+          name="holder"
+          [placeholder]="'Full legal name' | tutorText"
+          [value]="payout.holder"
+          pattern=".*\S.*"
+          required
+      /></label>
+      <label
+        >{{ 'Bank Account Number' | tutorText
+        }}<input
+          name="account"
+          [placeholder]="'Account number' | tutorText"
+          [value]="payout.account"
+          inputmode="numeric"
+          pattern="[0-9]+"
+          required
+      /></label>
+      <label
+        >{{ 'Branch' | tutorText
+        }}<input
+          name="branch"
+          [placeholder]="'Branch name' | tutorText"
+          [value]="payout.branch"
+          pattern=".*\S.*"
+          required
+      /></label>
+    </div>
+    <div class="links">
+      <button>{{ 'Save Payout Details' | tutorText }}</button
+      ><a routerLink="/teacher/earnings">{{ 'Cancel' | tutorText }}</a>
+    </div>
+  </form>
+} @else {
+  @if (page() === 'transactions') {
+    <a
+      class="tutor-back-icon"
+      routerLink="/teacher/earnings"
+      [aria-label]="'Back to Earnings' | tutorText"
+      [title]="'Back to Earnings' | tutorText"
+    ></a>
+  } @else {
+    <a
+      class="tutor-back-icon"
+      routerLink="/teacher/dashboard"
+      [aria-label]="'Back to Dashboard' | tutorText"
+      [title]="'Back to Dashboard' | tutorText"
+    ></a>
+  }
+  <h1>{{ (page() === 'transactions' ? 'Transaction History' : 'Earnings') | tutorText }}</h1>
+  <p>{{ 'Amounts in LKR · based on your transaction records.' | tutorText }}</p>
+  @if (page() !== 'transactions') {
+    <section class="metrics" [aria-label]="'Earnings overview' | tutorText">
+      <div class="card">
+        <header>
+          <h2>{{ 'Gross Earnings' | tutorText }}</h2>
+          <svg
+            class="metric-picture"
+            aria-hidden="true"
+            width="48"
+            height="48"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 64 64"
+          >
+            <defs>
+              <linearGradient id="earnings-money" x2=".75" y2="1">
+                <stop stop-color="#ffe08c" />
+                <stop offset="1" stop-color="#dc8319" />
+              </linearGradient>
+            </defs>
+            <path fill="#bb7933" d="M20 6h24l-7 13H27z" />
+            <path
+              fill="url(#earnings-money)"
+              d="M25 20h14c7 7 18 19 16 29-2 9-12 11-23 11S9 58 8 49c-2-11 10-24 17-29Z"
+            />
+            <path stroke="#985a24" stroke-width="4" d="M24 19h16" />
+            <path
+              d="M38 32c-8-6-17 3-6 6s6 13-5 8m5-19v23"
+              stroke="#96541c"
+              stroke-width="3.3"
+              fill="none"
+              stroke-linecap="round"
+            />
+          </svg>
+        </header>
+        <strong>{{ 'LKR' | tutorText }} {{ gross() | number | tutorText }}</strong>
+        <p>{{ '100% of earnings' | tutorText }}</p>
+      </div>
+      <div class="card">
+        <header>
+          <h2>{{ 'Platform Commission' | tutorText }}</h2>
+          <svg
+            class="metric-picture"
+            aria-hidden="true"
+            width="48"
+            height="48"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 64 64"
+          >
+            <defs>
+              <linearGradient id="earnings-chart" x2=".75" y2="1">
+                <stop stop-color="#b5d6ff" />
+                <stop offset="1" stop-color="#597ed1" />
+              </linearGradient>
+            </defs>
+            <rect x="6" y="8" width="52" height="48" rx="6" fill="url(#earnings-chart)" />
+            <path fill="#e5eefe" d="M10 12h43v39H10z" />
+            <path fill="#fa71a7" d="M14 31h9v20h-9z" />
+            <path fill="#53ccab" d="M27 23h9v28h-9z" />
+            <path fill="#5977ec" d="M40 16h9v35h-9z" />
+          </svg>
+        </header>
+        <strong>{{ commissionPercent | tutorText }}%</strong>
+        <p>
+          {{ 'LKR' | tutorText }} {{ commission() | number | tutorText }}
+          {{ 'of gross earnings' | tutorText }}
+        </p>
+      </div>
+      <div class="card">
+        <header>
+          <h2>{{ 'Tutor Share' | tutorText }}</h2>
+          <svg
+            class="metric-picture"
+            aria-hidden="true"
+            width="48"
+            height="48"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 64 64"
+          >
+            <defs>
+              <linearGradient id="earnings-bank" x2=".75" y2="1">
+                <stop stop-color="#c9c6da" />
+                <stop offset="1" stop-color="#736d92" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#earnings-bank)" d="m32 5 27 16v5H5v-5z" />
+            <circle cx="32" cy="17" r="4" fill="#716d90" />
+            <path d="M12 28h8v21h-8zm16 0h8v21h-8zm16 0h8v21h-8z" fill="url(#earnings-bank)" />
+            <path fill="#87809d" d="M8 49h48v5H8z" />
+            <rect x="4" y="54" width="56" height="5" rx="2" fill="#77718c" />
+          </svg>
+        </header>
+        <strong>{{ 100 - commissionPercent | tutorText }}%</strong>
+        <p>{{ 'LKR' | tutorText }} {{ gross() - commission() | number | tutorText }}</p>
+      </div>
+      <div class="card">
+        <header>
+          <h2>{{ 'Pending Payout' | tutorText }}</h2>
+          <svg
+            class="metric-picture"
+            aria-hidden="true"
+            width="48"
+            height="48"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 64 64"
+          >
+            <defs>
+              <linearGradient id="earnings-hourglass" x2=".75" y2="1">
+                <stop stop-color="#fff2b7" />
+                <stop offset="1" stop-color="#e4a032" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="#cce9ff"
+              stroke="#86adc7"
+              stroke-width="2"
+              d="M15 9h34c0 12-7 18-14 23 8 5 14 12 14 23H15c0-11 7-18 14-23-8-5-14-12-14-23Z"
+            />
+            <path
+              fill="url(#earnings-hourglass)"
+              d="M20 18h24c-1 6-8 10-12 15-5-5-11-9-12-15Zm12 20 13 15H19z"
+            />
+            <path d="M13 8h38M13 56h38" stroke="#588db2" stroke-width="6" stroke-linecap="round" />
+          </svg>
+        </header>
+        <strong>{{ 'LKR' | tutorText }} {{ activity.pendingPayout() | number | tutorText }}</strong>
+        <p>{{ 'Awaiting payout' | tutorText }}</p>
+      </div>
+    </section>
+  }
+  <section class="card">
+    @if (page() !== 'transactions') {
+      <header>
+        <h2>{{ 'Recent Transactions' | tutorText }}</h2>
+        <a routerLink="/teacher/earnings" [queryParams]="{ step: 'transactions' }">{{
+          'View All' | tutorText
+        }}</a>
+      </header>
+    }
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'Date' | tutorText }}</th>
+            @if (page() === 'transactions') {
+              <th>{{ 'Reference' | tutorText }}</th>
+            }
+            <th>{{ 'Subject' | tutorText }}</th>
+            <th>{{ 'Gross (LKR)' | tutorText }}</th>
+            <th>{{ 'Commission (LKR)' | tutorText }}</th>
+            <th>{{ 'Status' | tutorText }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of transactions(); track row.reference) {
+            <tr>
+              <td>{{ row.date | tutorText }}</td>
+              @if (page() === 'transactions') {
+                <td>{{ row.reference | tutorText }}</td>
+              }
+              <td>{{ row.subject | tutorText }}</td>
+              <td>{{ row.gross | number | tutorText }}</td>
+              <td>{{ (row.gross * commissionPercent) / 100 | number | tutorText }}</td>
+              <td>{{ row.status | tutorText }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">{{ 'No transactions for your registered subjects.' | tutorText }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  @if (page() !== 'transactions') {
+    <section class="card">
+      <h2>{{ 'Payout Details' | tutorText }}</h2>
+      @if (payout.account) {
+        <p role="status">
+          {{ 'Details saved locally ·' | tutorText }} {{ payout.bank | tutorText }}
+          {{ '· account ending' | tutorText }} {{ payout.account.slice(-4) | tutorText }}
+        </p>
+      }
+      <a class="payout-button" routerLink="/teacher/earnings" [queryParams]="{ step: 'payout' }">{{
+        (payout.account ? 'Edit Payout Details' : 'Set Payout Details') | tutorText
+      }}</a>
+    </section>
+  }
+}

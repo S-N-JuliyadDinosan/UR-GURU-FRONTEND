@@ -1,0 +1,226 @@
+@if (message()) {
+  <p role="status">{{ message() | tutorText }}</p>
+}
+@if (!privateDraftAccess()) {
+  <h1>{{ 'Assignments' | tutorText }}</h1>
+  <p>{{ 'Live assignment data is currently unavailable.' | tutorText }}</p>
+} @else if (page() === 'create') {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/assignments"
+    [aria-label]="'Back to Assignments' | tutorText"
+    [title]="'Back to Assignments' | tutorText"
+  ></a>
+  <h1>{{ 'Create Assignment' | tutorText }}</h1>
+  @if (!subjects().length) {
+    <p class="panel">
+      {{
+        'Select your teaching subjects during tutor registration to create assignments.' | tutorText
+      }}
+    </p>
+  }
+  <form class="panel fields" (submit)="save($event)">
+    <label
+      >{{ 'Assignment Title' | tutorText
+      }}<input name="title" [placeholder]="'Algebra Quiz' | tutorText" required
+    /></label>
+    <label
+      >{{ 'Subject' | tutorText
+      }}<select name="subject" required>
+        <option value="">{{ 'Select a subject' | tutorText }}</option>
+        @for (subject of subjects(); track subject) {
+          <option [value]="subject">{{ subject | tutorText }}</option>
+        }
+      </select></label
+    >
+    <label>{{ 'Due Date' | tutorText }}<input type="date" name="due" required /></label>
+    <label
+      >{{ 'Total Marks' | tutorText
+      }}<input type="number" name="marks" min="1" step="1" placeholder="100" required
+    /></label>
+    <label
+      >{{ 'Instructions' | tutorText
+      }}<textarea
+        name="instructions"
+        [placeholder]="'Write clear student instructions' | tutorText"
+        required
+      ></textarea>
+    </label>
+    <label
+      >{{ 'Question 1' | tutorText
+      }}<textarea
+        name="question"
+        [placeholder]="'Enter assignment question' | tutorText"
+        required
+      ></textarea>
+    </label>
+    <div class="actions">
+      <button [disabled]="!subjects().length">{{ 'Save Assignment' | tutorText }}</button><a
+        routerLink="/teacher/assignments"
+        >{{ 'Cancel' | tutorText }}</a
+      >
+    </div>
+  </form>
+} @else if (page() === 'review') {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/assignments"
+    [aria-label]="'Back to Assignments' | tutorText"
+    [title]="'Back to Assignments' | tutorText"
+  ></a>
+  <h1>{{ 'Review Submissions' | tutorText }}</h1>
+  @if (selected(); as assessment) {
+    <section class="panel review">
+      <div class="review-heading">
+        <small>{{ 'Assignment draft' | tutorText }}</small>
+        <h2>{{ assessment.title }}</h2>
+        <div class="review-meta">
+          <span>{{ assessment.subject | tutorText }}</span><span
+            >{{ 'Due' | tutorText }} {{ assessment.due | tutorText }}</span
+          ><span>{{ assessment.marks | tutorText }} {{ 'marks' | tutorText }}</span>
+        </div>
+      </div>
+      <div class="review-content">
+        <section>
+          <h3>{{ 'Instructions' | tutorText }}</h3>
+          <p>{{ assessment.instructions }}</p>
+        </section>
+        <section>
+          <h3>{{ 'Question 1' | tutorText }}</h3>
+          <p>{{ assessment.question }}</p>
+        </section>
+      </div>
+      <section class="submission-section">
+        <header>
+          <div>
+            <h2>{{ 'Student submissions' | tutorText }}</h2>
+            <p>{{ 'Local review workspace · results are saved in this tab.' | tutorText }}</p>
+          </div>
+          <button type="button" [disabled]="!submissions().length" (click)="exportResults()">
+            {{ 'Export results' | tutorText }}
+          </button>
+        </header>
+        @for (submission of submissions(); track submission.id) {
+          <article class="submission-card">
+            <header>
+              <div>
+                <h3>{{ submission.learner }}</h3>
+                <small>{{ submission.received | tutorText }}</small>
+              </div>
+              <span class="review-meta">{{
+                (submission.marks === null ? 'Awaiting review' : 'Reviewed') | tutorText
+              }}</span>
+            </header>
+            @if (submission.answer) {
+              <p class="answer-text">{{ submission.answer }}</p>
+            }
+            <ur-document-preview [assetId]="submission.assetId" />
+            <form class="grading-form" (submit)="grade($event, submission.id)">
+              <label
+                >{{ 'Marks' | tutorText
+                }}<input
+                  type="number"
+                  name="marks"
+                  min="0"
+                  [max]="assessment.marks"
+                  step="0.5"
+                  [value]="submission.marks"
+                  required
+                /><small>/ {{ assessment.marks | tutorText }}</small></label
+              >
+              <label
+                >{{ 'Feedback' | tutorText
+                }}<textarea
+                  name="feedback"
+                  required
+                  [value]="submission.feedback"
+                  [placeholder]="'Add constructive feedback' | tutorText"
+                ></textarea>
+              </label>
+              <button>{{ 'Save evaluation' | tutorText }}</button>
+            </form>
+          </article>
+        } @empty {
+          <aside class="review-empty">
+            <strong>{{ 'No submissions for this draft.' | tutorText }}</strong>
+            <p>{{ 'Add a file or written answer below to review locally.' | tutorText }}</p>
+          </aside>
+        }
+        @if (preview() === 'teacher') {
+          <details class="local-submission">
+            <summary>{{ 'Add submission for local review' | tutorText }}</summary>
+            <p>
+              {{
+                'This adds work to your frontend workspace. It does not create a student enrollment or publish results.'
+                  | tutorText
+              }}
+            </p>
+            <form class="fields" (submit)="addSubmission($event, submissionFile)">
+              <label>{{ 'Learner name' | tutorText }}<input name="learner" required /></label>
+              <label>{{ 'Written answer' | tutorText }}<textarea name="answer"></textarea></label>
+              <label class="file-box"
+                ><strong>{{ 'Choose submission file' | tutorText }}</strong
+                ><span>{{ 'PDF, JPG or PNG · up to 5 MB' | tutorText }}</span
+                ><input #submissionFile type="file" accept=".pdf,.jpg,.jpeg,.png"
+              /></label>
+              <button [disabled]="busy">
+                {{ (busy ? 'Saving…' : 'Add for review') | tutorText }}
+              </button>
+            </form>
+          </details>
+        }
+      </section>
+    </section>
+  } @else {
+    <p>{{ 'Assignment unavailable in this browser.' | tutorText }}</p>
+  }
+} @else {
+  <header>
+    <h1>{{ 'Assignments' | tutorText }}</h1>
+    <a class="primary" routerLink="/teacher/assignments" [queryParams]="{ step: 'create' }">{{
+      '+ Create Assignment' | tutorText
+    }}</a>
+  </header>
+  <section class="panel">
+    <p>{{ 'Your assignment drafts saved in this browser.' | tutorText }}</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'Assignment' | tutorText }}</th>
+            <th>{{ 'Subject' | tutorText }}</th>
+            <th>{{ 'Due Date' | tutorText }}</th>
+            <th>{{ 'Submissions' | tutorText }}</th>
+            <th>{{ 'Status' | tutorText }}</th>
+            <th>{{ 'Action' | tutorText }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of assignments(); track item.id) {
+            <tr>
+              <td>{{ item.title }}</td>
+              <td>{{ item.subject | tutorText }}</td>
+              <td>{{ item.due | tutorText }}</td>
+              <td>{{ count(item.id) | tutorText }}</td>
+              <td>{{ 'Draft' | tutorText }}</td>
+              <td>
+                <a
+                  routerLink="/teacher/assignments"
+                  [queryParams]="{ step: 'review', id: item.id }"
+                  [attr.aria-label]="'Review ' + item.title | tutorText"
+                  >{{ 'Review' | tutorText }}</a
+                >
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                {{ 'No assignments yet for your registered subjects.' | tutorText }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

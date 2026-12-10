@@ -1,0 +1,88 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: #092f31;
+}
+.card {
+  padding: 20px;
+  margin-top: 16px;
+  border: 1px solid #cde8e3;
+  border-radius: 16px;
+  background: white;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+select,
+input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #b5dcd5;
+  border-radius: 9px;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+th,
+td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #d8ede9;
+}
+progress {
+  width: 100%;
+  accent-color: #00796b;
+}
+a {
+  color: #00796b;
+}
+
+.filters > * {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.summary p {
+  padding: 16px;
+  background: #eef5ff;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.summary strong {
+  display: block;
+  margin-top: 8px;
+}
+select,
+input {
+  box-sizing: border-box;
+  min-width: 0;
+}
+th,
+td {
+  overflow-wrap: anywhere;
+}
+button {
+  white-space: normal;
+}
+@media (max-width: 600px) {
+  .summary {
+    grid-template-columns: 1fr;
+  }
+}

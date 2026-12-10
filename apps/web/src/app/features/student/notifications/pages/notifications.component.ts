@@ -1,4 +1,190 @@
-import { Component } from '@angular/core';
-import { FeaturePageComponent } from '@ur/ui/components/feature-page.component';
-@Component({selector:'ur-student-notifications',imports:[FeaturePageComponent],template:`<ur-feature-page title="Notifications" owner="DEV 3" release="R0–R2" requirement="BR-13" description="Essential account and learning events." />`})
-export class NotificationsPageComponent {}
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import {
+  StudentNotificationFilter,
+  StudentNotificationPreferences,
+  StudentNotificationsService,
+} from '../student-notifications.service';
+
+@Component({
+  selector: 'ur-student-notifications',
+  imports: [RouterLink, TranslocoPipe],
+  styleUrl: '../notifications.styles.scss',
+  template: `
+    <div class="notifications-page">
+      <div class="header-row">
+        <div>
+          <div class="a-kicker">{{ 'notifications.kicker' | transloco }}</div>
+          <h2 class="a-title">{{ 'notifications.title' | transloco }}</h2>
+          <p class="a-sub">{{ 'notifications.subtitle' | transloco }}</p>
+        </div>
+        <button type="button" class="btn small" (click)="markAllRead()">
+          {{ 'notifications.markAllRead' | transloco }}
+        </button>
+      </div>
+
+      <div class="chips" role="tablist" aria-label="Notification filters">
+        <button type="button" class="chip" [class.on]="filter() === 'All'" (click)="filter.set('All')">
+          {{ 'notifications.filterAll' | transloco }}
+        </button>
+        <button type="button" class="chip" [class.on]="filter() === 'Unread'" (click)="filter.set('Unread')">
+          {{ 'notifications.filterUnread' | transloco }}
+        </button>
+        <button type="button" class="chip" [class.on]="filter() === 'Classes'" (click)="filter.set('Classes')">
+          {{ 'notifications.filterClasses' | transloco }}
+        </button>
+        <button type="button" class="chip" [class.on]="filter() === 'Payments'" (click)="filter.set('Payments')">
+          {{ 'notifications.filterPayments' | transloco }}
+        </button>
+      </div>
+
+      @if (loading()) {
+        <p class="card" role="status">Loading notifications...</p>
+      } @else if (error()) {
+        <div class="card" role="alert">
+          <p>{{ error() }}</p>
+          <button type="button" class="btn small" (click)="reload()">Retry</button>
+        </div>
+      } @else if (todayItems().length === 0 && earlierItems().length === 0) {
+        <p class="card">No notifications yet.</p>
+      }
+
+      @if (todayItems().length > 0) {
+        <div class="a-sec">{{ 'notifications.today' | transloco }}</div>
+        @for (item of todayItems(); track item.id) {
+          <a
+            class="card"
+            [class.unread]="!readIds()[item.id]"
+            [routerLink]="item.route"
+            (click)="markRead(item.id)"
+          >
+            <div class="row-start">
+              <span class="icon-round" aria-hidden="true">{{ item.icon }}</span>
+              <div>
+                <b>{{ item.titleKey | transloco }}</b>
+                <p>{{ item.descKey | transloco }}</p>
+              </div>
+            </div>
+            @if (!readIds()[item.id]) {
+              <span class="unread-dot" aria-label="Unread"></span>
+            }
+          </a>
+        }
+      }
+
+      @if (earlierItems().length > 0) {
+        <div class="a-sec">{{ 'notifications.earlier' | transloco }}</div>
+        @for (item of earlierItems(); track item.id) {
+          <a
+            class="card"
+            [class.unread]="!readIds()[item.id]"
+            [routerLink]="item.route"
+            (click)="markRead(item.id)"
+          >
+            <div class="row-start">
+              <span class="icon-round" aria-hidden="true">{{ item.icon }}</span>
+              <div>
+                <b>{{ item.titleKey | transloco }}</b>
+                <p>{{ item.descKey | transloco }}</p>
+              </div>
+            </div>
+            @if (!readIds()[item.id]) {
+              <span class="unread-dot" aria-label="Unread"></span>
+            }
+          </a>
+        }
+      }
+
+      @if (todayItems().length === 0 && earlierItems().length === 0) {
+        <div class="card">
+          <p style="margin: 0; font-size: 13px; color: #536784;">
+            {{ 'notifications.emptyFiltered' | transloco }}
+          </p>
+        </div>
+      }
+
+      <button type="button" class="btn full" (click)="showPrefs.set(!showPrefs())">
+        {{ 'notifications.prefsBtn' | transloco }}
+      </button>
+
+      @if (showPrefs()) {
+        <section class="prefs-panel">
+          <h3>{{ 'notifications.prefsTitle' | transloco }}</h3>
+          <label class="pref-row">
+            <div>
+              <strong>{{ 'notifications.prefReminders' | transloco }}</strong>
+              <small>{{ 'notifications.prefRemindersDesc' | transloco }}</small>
+            </div>
+            <input
+              type="checkbox"
+              [checked]="preferences().reminders"
+              (change)="onPrefChange('reminders', $event)"
+            />
+          </label>
+          <label class="pref-row">
+            <div>
+              <strong>{{ 'notifications.prefPayments' | transloco }}</strong>
+              <small>{{ 'notifications.prefPaymentsDesc' | transloco }}</small>
+            </div>
+            <input
+              type="checkbox"
+              [checked]="preferences().payments"
+              (change)="onPrefChange('payments', $event)"
+            />
+          </label>
+          <label class="pref-row">
+            <div>
+              <strong>{{ 'notifications.prefTips' | transloco }}</strong>
+              <small>{{ 'notifications.prefTipsDesc' | transloco }}</small>
+            </div>
+            <input
+              type="checkbox"
+              [checked]="preferences().tips"
+              (change)="onPrefChange('tips', $event)"
+            />
+          </label>
+        </section>
+      }
+    </div>
+  `,
+})
+export class NotificationsPageComponent {
+  private readonly notificationsService = inject(StudentNotificationsService);
+
+  readonly filter = signal<StudentNotificationFilter>('All');
+  readonly readIds = this.notificationsService.readIds;
+  readonly preferences = this.notificationsService.preferences;
+  readonly loading = this.notificationsService.loading;
+  readonly error = this.notificationsService.error;
+  readonly showPrefs = signal<boolean>(false);
+
+  constructor() {
+    this.notificationsService.load();
+  }
+
+  reload(): void {
+    this.notificationsService.load();
+  }
+
+  private readonly filteredItems = computed(() =>
+    this.notificationsService.filterItems(this.filter()),
+  );
+
+  readonly todayItems = computed(() => this.filteredItems().filter((i) => i.group === 'today'));
+  readonly earlierItems = computed(() => this.filteredItems().filter((i) => i.group === 'earlier'));
+
+  markRead(id: string): void {
+    this.notificationsService.markRead(id);
+  }
+
+  markAllRead(): void {
+    this.notificationsService.markAllRead();
+  }
+
+  onPrefChange(key: keyof StudentNotificationPreferences, event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    if (!target) return;
+    this.notificationsService.setPreference(key, target.checked);
+  }
+}

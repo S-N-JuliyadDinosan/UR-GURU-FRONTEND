@@ -12,22 +12,21 @@
     "target": "ES2022",
     "module": "preserve",
     "moduleResolution": "bundler",
-    "baseUrl": ".",
     "paths": {
       "@ur/core/*": [
-        "libs/core/src/*"
+        "./libs/core/src/*"
       ],
       "@ur/api/*": [
-        "libs/api-client/src/*"
+        "./libs/api-client/src/*"
       ],
       "@ur/ui/*": [
-        "libs/shared-ui/src/*"
+        "./libs/shared-ui/src/*"
       ],
       "@ur/models/*": [
-        "libs/models/src/*"
+        "./libs/models/src/*"
       ],
       "@ur/integrations/*": [
-        "libs/integrations/src/*"
+        "./libs/integrations/src/*"
       ]
     }
   },

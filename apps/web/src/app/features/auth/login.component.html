@@ -1,0 +1,29 @@
+<main class="access-screen welcome">
+  <img class="welcome-logo" src="branding/ur-guru-logo-clean.png" alt="UR GURU" width="112" height="112">
+  <h1>{{ 'welcomeTitle' | transloco }}</h1>
+  <p class="welcome-description">{{ 'welcomeHint' | transloco }}</p>
+
+  <div class="roles">
+    <section class="role-card">
+      <div class="role-head">
+        <span class="role-icon" aria-hidden="true">🎓</span>
+        <div>
+          <h2>{{ 'student' | transloco }}</h2>
+          <p>{{ 'studentHint' | transloco }}</p>
+        </div>
+      </div>
+      <a class="access-primary" routerLink="/auth/choice">{{ 'continueStudent' | transloco }}</a>
+    </section>
+
+    <section class="role-card">
+      <div class="role-head">
+        <span class="role-icon" aria-hidden="true">👩‍🏫</span>
+        <div>
+          <h2>{{ 'teacher' | transloco }}</h2>
+          <p>{{ 'teacherHint' | transloco }}</p>
+        </div>
+      </div>
+      <a class="access-primary" routerLink="/teacher/login">{{ 'continueTeacher' | transloco }}</a>
+    </section>
+  </div>
+</main>

@@ -1,0 +1,1105 @@
+<div
+  class="access-screen"
+  [class.registration-screen]="!!registrationStep()"
+  [class.sign-in-screen]="showingSignIn()"
+  [class.verification-status-screen]="verificationPage()?.route === 'verification-status'"
+>
+  @if (!registrationStep() && !showingSignIn()) {
+    <ur-teacher-session-notice />
+  }
+  @if (!registrationStep() && !showingWelcome() && !showingSignIn()) {
+    <header
+      class="portal-header"
+      [class.verification-back-row]="verificationPage()?.route === 'verification-status'"
+    >
+      <a
+        class="tutor-back-icon"
+        routerLink="/teacher/portal"
+        [queryParams]="{ step: previousStep() }"
+        [aria-label]="'Back' | tutorText"
+        [title]="'Back' | tutorText"
+      ></a>
+      @if (verificationPage()?.route !== 'verification-status') {
+        <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32" />
+        <span>{{ (verificationPage()?.heading ?? 'Tutor Portal') | tutorText }}</span>
+      }
+    </header>
+  }
+
+  <div class="teacher-auth-layout">
+    <aside
+      class="teacher-auth-visual"
+      [class.auth-illustration]="!!registrationStep() || !!verificationPage()"
+      [attr.aria-hidden]="showingSignIn() ? null : 'true'"
+    >
+      @if (!showingSignIn()) {
+        <div class="teacher-auth-copy">
+          <div class="visual-brand">
+            <img src="branding/ur-guru-logo-clean.png" alt="" width="44" height="44" />
+            <div>UR GURU<small>A/L Learning Marketplace</small></div>
+          </div>
+          @if (verificationPage()) {
+            <h2>{{ 'Tutor Registration' | tutorText }}</h2>
+          } @else if (!registrationStep()) {
+            <h2>
+              {{ 'Teach. Inspire.' | tutorText }}<br /><span>{{
+                'Shape the future.' | tutorText
+              }}</span>
+            </h2>
+          }
+          <p>{{ 'Join UR GURU to teach and inspire learners.' | tutorText }}</p>
+        </div>
+      }
+      <img
+        [src]="
+          showingSignIn()
+            ? 'assets/tutor-login-hero.png'
+            : registrationStep() || verificationPage()?.route === 'verification-status'
+              ? 'assets/teacher/registration-books-cap.svg'
+              : verificationPage()
+                ? 'teacher-premium/learning-tools.png'
+                : 'teacher-premium/teacher-hero.png'
+        "
+        [attr.alt]="showingSignIn() ? 'UR GURU. A/L Learning Marketplace. Teach. Inspire. Shape the future.' : ''"
+        width="1024"
+        height="768"
+        fetchpriority="high"
+        decoding="async"
+      />
+      @if (!showingSignIn() && registrationStep() !== 1) {
+        <div class="teacher-visual-caption">
+          {{ 'Your personal teaching workspace' | tutorText }}
+        </div>
+      }
+    </aside>
+    <main class="portal-content" [class.intro-content]="showingWelcome()">
+      @if (verificationPage()) {
+        <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
+      }
+      @if (draft.documentError()) {
+        <p role="alert">{{ draft.documentError() | tutorText }}</p>
+      }
+      @if (showingWelcome()) {
+        <section class="portal-intro" aria-labelledby="intro-heading">
+          <img
+            class="portal-logo"
+            src="branding/ur-guru-logo-clean.png"
+            alt="UR GURU"
+            width="112"
+            height="112"
+          />
+          <h1 id="intro-heading">{{ 'Let’s get teaching' | tutorText }}</h1>
+          <p>{{ 'Join UR GURU to teach and inspire learners.' | tutorText }}</p>
+          <div class="intro-actions">
+            <a
+              class="access-primary"
+              routerLink="/teacher/portal"
+              [queryParams]="{ step: 'register' }"
+              (click)="startApplication()"
+            >
+              {{ 'Create tutor account →' | tutorText }}
+            </a>
+            <a
+              class="cancel-link"
+              routerLink="/teacher/portal"
+              [queryParams]="{ step: 'sign-in' }"
+              >{{ 'I already have an account' | tutorText }}</a
+            >
+          </div>
+          <small>{{
+            'By continuing you can review our terms and privacy information.' | tutorText
+          }}</small>
+        </section>
+      } @else if (verificationPage()?.route === 'verification-status') {
+        <ur-application-status />
+        @if (dashboardPreviewEnabled) {
+          <button class="cancel-link verification-preview" type="button" (click)="previewDashboard()">
+            {{ 'Preview Tutor Dashboard' | tutorText }}
+          </button>
+        }
+      } @else if (verificationPage()?.route === 'submitted-documents') {
+        <section class="portal-panel" aria-labelledby="submitted-documents-heading">
+          <h1 id="submitted-documents-heading">{{ 'Submitted Documents' | tutorText }}</h1>
+          <p class="portal-status">
+            {{ 'Document status for your teaching application.' | tutorText }}
+          </p>
+          <dl class="application-summary document-list">
+            @for (type of documentTypes; track type) {
+              <dt>
+                <span class="document-icon" aria-hidden="true">🪪</span>{{ type | tutorText }}
+              </dt>
+              <dd>
+                <ur-identity-document [category]="type" />
+              </dd>
+            }
+          </dl>
+          <div class="form-actions">
+            <a
+              class="cancel-link"
+              routerLink="/teacher/portal"
+              [queryParams]="{ step: 'resubmit-documents' }"
+            >
+              {{ 'Resubmit Documents' | tutorText }}
+            </a>
+          </div>
+        </section>
+      } @else if (verificationPage()?.route === 'verification-feedback') {
+        <ur-application-status />
+      } @else if (verificationPage()?.route === 'resubmit-documents') {
+        <section class="portal-panel" aria-labelledby="resubmit-heading">
+          <h1 id="resubmit-heading">{{ 'Resubmit Documents' | tutorText }}</h1>
+          <p class="portal-status" id="resubmit-status">
+            {{ 'Choose the identity image to replace.' | tutorText }}
+          </p>
+          <p class="portal-status">{{ draft.identity.privacyNotice | tutorText }}</p>
+          @if (application.canEditEvidence()) {
+            @for (type of documentTypes; track type) {
+              <h2>{{ type | tutorText }}</h2>
+              <ur-identity-document [category]="type" />
+            }
+          } @else {
+            <ur-application-status />
+          }
+        </section>
+      } @else if (registrationStep()) {
+        @if (registrationStep() >= 4 && !isStepAllowed()) {
+          <section class="portal-panel">
+            <h1>{{ registrationHeading() | tutorText }}</h1>
+            @if (sessionState() === 'initializing') {
+              <p role="status">{{ 'Restoring your session. Please wait.' | tutorText }}</p>
+            } @else if (sessionState() === 'unavailable') {
+              <p role="alert">{{ 'Could not restore your session. Retry to continue on this step.' | tutorText }}</p>
+              <button class="access-primary" type="button" (click)="retryRestoration()">
+                {{ 'Try again' | tutorText }}
+              </button>
+            } @else {
+              <p>{{ 'Sign in to continue from this step.' | tutorText }}</p>
+              <button class="access-primary" type="button" (click)="signInToResumeStep()">
+                {{ 'Sign In' | tutorText }}
+              </button>
+            }
+          </section>
+        } @else if (isStepAllowed()) {
+          <section aria-labelledby="registration-heading">
+            <h1 id="registration-heading">
+              {{ registrationHeading() | tutorText }}
+            </h1>
+            <ol class="registration-steps" [aria-label]="'Registration steps' | tutorText">
+              @for (step of registrationSteps; track step.num) {
+                <li [attr.aria-current]="step.num === registrationStep() ? 'step' : null">
+                  <span class="step-num" aria-hidden="true">{{ step.num }}</span>
+                  <span class="step-label">
+                    <span class="sr-only">{{ 'Step' | tutorText }} {{ step.num }}: </span>{{ step.label | tutorText }}
+                  </span>
+                </li>
+              }
+            </ol>
+
+            @if (registrationStep() >= 4) {
+              @if (registrationStep() === 6) {
+                <ur-application-status [summaryMode]="true" />
+              }
+              <div class="registration-step-pane" [hidden]="registrationStep() !== 5">
+                <form
+                  class="portal-panel registration-form"
+                  aria-describedby="qualifications-status"
+                  (submit)="reviewApplication($event)"
+                >
+                  <p class="sr-only" id="qualifications-status">
+                    {{ 'Add the three private identity images and your teaching experience.' | tutorText }}
+                  </p>
+                  @if (identitySaveError()) {
+                    <p class="auth-alert" role="alert">{{ identitySaveError() | tutorText }}</p>
+                  }
+                  <div class="qual-sections">
+                    <fieldset class="reg-card">
+                      <legend class="reg-card-head">
+                        <span class="reg-head-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <circle cx="9" cy="11" r="2" />
+                            <path d="M6 16c.5-1.5 2-2 3-2s2.5.5 3 2M15 10h3M15 14h3" />
+                          </svg>
+                        </span>
+                        <span>{{ 'Identity documents' | tutorText }}</span>
+                      </legend>
+                      <div class="qual-identity-grid">
+                        <p class="reg-muted-note" style="grid-column: 1 / -1; font-style: normal;">{{ draft.identity.privacyNotice | tutorText }}</p>
+                        <div class="portal-field">
+                          <label>{{ 'NIC Front' | tutorText }}</label>
+                          <ur-identity-document id="nic-front" category="NIC Front" />
+                          <small id="nic-front-hint">{{
+                            'PNG or JPEG up to 5 MB.' | tutorText
+                          }}</small>
+                        </div>
+                        <div class="portal-field">
+                          <label>{{ 'NIC Back' | tutorText }}</label>
+                          <ur-identity-document id="nic-back" category="NIC Back" />
+                          <small id="nic-back-hint">{{
+                            'PNG or JPEG up to 5 MB.' | tutorText
+                          }}</small>
+                        </div>
+                        <div class="portal-field">
+                          <label>{{ 'Facial Photograph' | tutorText }}</label>
+                          <ur-identity-document id="facial-photo" category="Facial Photograph" />
+                          <small>{{ 'PNG or JPEG up to 5 MB.' | tutorText }}</small>
+                        </div>
+                      </div>
+                    </fieldset>
+
+                    <fieldset class="reg-card">
+                      <legend class="reg-card-head">
+                        <span class="reg-head-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="7" width="18" height="13" rx="2" />
+                            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          </svg>
+                        </span>
+                        <span>{{ 'Teaching experience' | tutorText }}</span>
+                      </legend>
+                      <div class="registration-fields">
+                        <div class="portal-field">
+                          <label for="current-occupation">{{ 'Current occupation' | tutorText }}</label>
+                          <input id="current-occupation" maxlength="200" required
+                            [value]="draft.onboardingDetails()['current-occupation'] || ''"
+                            (input)="rememberDetail('current-occupation', $event)" />
+                        </div>
+                        <div class="portal-field">
+                          <label for="teaching-experience">{{
+                            'Years of Teaching Experience' | tutorText
+                          }}</label>
+                          <input
+                            id="teaching-experience"
+                            [value]="draft.onboardingDetails()['teaching-experience'] || ''"
+                            (input)="rememberDetail('teaching-experience', $event)"
+                            type="number"
+                            min="0"
+                            max="60"
+                            step="1"
+                            placeholder="0"
+                            aria-describedby="experience-hint"
+                            required
+                          />
+                          <small id="experience-hint">{{
+                            '0 is valid for eligible new tutors.' | tutorText
+                          }}</small>
+                        </div>
+                        <div class="portal-field">
+                          <label for="experience-months">{{ 'Additional months of teaching experience' | tutorText }}</label>
+                          <input
+                            id="experience-months"
+                            [value]="draft.onboardingDetails()['experience-months'] || '0'"
+                            (input)="rememberDetail('experience-months', $event)"
+                            type="number"
+                            min="0"
+                            max="11"
+                            step="1"
+                            required
+                          />
+                        </div>
+                      </div>
+                    </fieldset>
+                  </div>
+                  <div class="form-actions registration-actions">
+                    <a
+                      class="cancel-link"
+                      routerLink="/teacher/portal"
+                      [queryParams]="{ step: previousStep() }"
+                      (click)="draft.identity.clear()"
+                    >
+                      {{ 'Cancel' | tutorText }}
+                    </a>
+                    <button class="access-primary" type="submit" [disabled]="draft.identity.checking() || identitySaveBusy()">
+                      {{ (identitySaveBusy() ? 'Saving...' : 'Review Application →') | tutorText }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+              <div class="registration-step-pane" [hidden]="registrationStep() !== 4">
+                <form
+                  #teachingPreferences
+                  class="portal-panel registration-form"
+                  (change)="storeTeachingDraft(teachingPreferences)"
+                  (submit)="saveTeachingPreferences($event, teachingPreferences)"
+                >
+                  @if (teachingSaveError()) {
+                    <p class="auth-alert" role="alert">{{ teachingSaveError() | tutorText }}</p>
+                  }
+                  <div class="teaching-grid">
+                    <fieldset class="reg-card teaching-options">
+                      <legend class="reg-card-head">
+                        <span class="reg-head-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 10 12 5 2 10l10 5 10-5Z" />
+                            <path d="M6 12v5c3 2 9 2 12 0v-5" />
+                          </svg>
+                        </span>
+                        <span>{{ 'Teaching Grades' | tutorText }}</span>
+                      </legend>
+                      <div class="reg-card-body">
+                        <p>{{ 'Select every grade you are qualified to teach.' | tutorText }}</p>
+                        <div class="choice-inline-row">
+                          <label class="terms-field">
+                            <input
+                              [required]="!grade13.checked"
+                              #grade12
+                              [checked]="draft.preferences().grades.includes('Grade 12')"
+                              type="checkbox"
+                              name="grade"
+                              value="Grade 12"
+                              (change)="gradesChanged(grade12.checked || grade13.checked)"
+                            />
+                            {{ 'Grade 12' | tutorText }}
+                          </label>
+                          <label class="terms-field">
+                            <input
+                              #grade13
+                              [checked]="draft.preferences().grades.includes('Grade 13')"
+                              type="checkbox"
+                              name="grade"
+                              value="Grade 13"
+                              (change)="gradesChanged(grade12.checked || grade13.checked)"
+                            />
+                            {{ 'Grade 13' | tutorText }}
+                          </label>
+                        </div>
+                      </div>
+                    </fieldset>
+
+                    <div class="reg-card">
+                      <div class="reg-card-head">
+                        <span class="reg-head-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
+                            <path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" />
+                          </svg>
+                        </span>
+                        <label for="teaching-stream">{{ 'A/L Teaching Stream' | tutorText }}</label>
+                      </div>
+                      <div class="reg-card-body">
+                        @if (grade12.checked || grade13.checked) {
+                          <div class="portal-field">
+                            <select
+                              #stream
+                              id="teaching-stream"
+                              [value]="draft.preferences().stream"
+                              required
+                              (change)="selectTeachingStream(stream.value)"
+                            >
+                              <option value="">{{ 'Select an A/L stream' | tutorText }}</option>
+                              @for (option of streamOptions; track option.name) {
+                                <option
+                                  [value]="option.name"
+                                  [selected]="draft.preferences().stream === option.name"
+                                >
+                                  {{ option.name | tutorText }}
+                                </option>
+                              }
+                            </select>
+                          </div>
+                        } @else {
+                          <p class="reg-muted-note">
+                            {{ 'Select a teaching grade first to choose your A/L stream.' | tutorText }}
+                          </p>
+                        }
+                      </div>
+                    </div>
+
+                    <fieldset class="reg-card teaching-options">
+                      <legend class="reg-card-head">
+                        <span class="reg-head-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2Z" />
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7Z" />
+                          </svg>
+                        </span>
+                        <span>{{ 'Teaching Subjects' | tutorText }}</span>
+                      </legend>
+                      <div class="reg-card-body">
+                        @if (selectedTeachingStream()) {
+                          <p>
+                            {{
+                              'Select all subjects you can teach for the selected grades.'
+                                | tutorText
+                            }}
+                          </p>
+                          <div class="subject-options">
+                            @for (subject of teachingSubjects(); track subject.key) {
+                              <label class="terms-field">
+                                <input
+                                  type="checkbox"
+                                  name="subject"
+                                  [value]="subject.name"
+                                  [checked]="draft.subjects().includes(subject.name)"
+                                />
+                                {{ subject.name | tutorText }}
+                              </label>
+                            }
+                          </div>
+                        } @else {
+                          <p class="reg-muted-note">
+                            {{
+                              (grade12.checked || grade13.checked
+                                ? 'Select an A/L stream to see its subjects.'
+                                : 'Select a teaching grade first.'
+                              ) | tutorText
+                            }}
+                          </p>
+                        }
+                      </div>
+                    </fieldset>
+
+                    <fieldset class="reg-card teaching-options">
+                      <legend class="reg-card-head">
+                        <span class="reg-head-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" />
+                          </svg>
+                        </span>
+                        <span>{{ 'Teaching Medium' | tutorText }}</span>
+                      </legend>
+                      <div class="reg-card-body">
+                        <div class="choice-inline-row">
+                          @for (language of languages; track language; let first = $first) {
+                            <label class="terms-field">
+                              <input
+                                type="checkbox"
+                                name="medium"
+                                [value]="language"
+                                [checked]="selectedMedia().includes(language)"
+                                [required]="first && !selectedMedia().length"
+                                (change)="toggleMedium(language, $event)"
+                              />
+                              {{ language | tutorText }}
+                            </label>
+                          }
+                        </div>
+                        @if (selectedMedia().length > 1) {
+                          <div class="portal-field">
+                            <label for="primary-medium">{{ 'Primary teaching medium' | tutorText }}</label>
+                            <select id="primary-medium" name="primary-medium"
+                              [value]="draft.onboardingDetails()['primary-medium'] || selectedMedia()[0]">
+                              @for (medium of selectedMedia(); track medium) {
+                                <option [value]="medium">{{ medium | tutorText }}</option>
+                              }
+                            </select>
+                          </div>
+                        }
+                      </div>
+                    </fieldset>
+
+                    <div class="reg-card teaching-bio-card">
+                      <div class="reg-card-head">
+                        <span class="reg-head-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 20a8 8 0 0 1 16 0" />
+                          </svg>
+                        </span>
+                        <label for="professional-biography">{{
+                          'Professional Biography' | tutorText
+                        }}</label>
+                      </div>
+                      <div class="reg-card-body portal-field">
+                        <textarea
+                          required
+                          name="bio"
+                          id="professional-biography"
+                          [value]="draft.profile().bio"
+                          (input)="storeTeachingDraft(teachingPreferences)"
+                          rows="3"
+                          [placeholder]="'Introduce your teaching approach' | tutorText"
+                        ></textarea>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-actions registration-actions">
+                    <a
+                      class="cancel-link"
+                      routerLink="/teacher/portal"
+                      [queryParams]="{ step: previousStep() }"
+                      (click)="draft.identity.clear()"
+                    >
+                      {{ 'Cancel' | tutorText }}
+                    </a>
+                    <button class="access-primary" type="submit" [disabled]="teachingSaveBusy()">
+                      {{ (teachingSaveBusy() ? 'Saving...' : 'Continue →') | tutorText }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            } @else if (registrationStep() === 3) {
+              <form
+                class="portal-panel registration-form"
+                aria-describedby="otp-status"
+                (submit)="continueOtp($event, otpInput.value)"
+              >
+                <div class="registration-sections">
+                  <div class="reg-card">
+                    <div class="reg-card-head">
+                      <span class="reg-head-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <rect x="3" y="5" width="18" height="14" rx="2" />
+                          <path d="m3 7 9 6 9-6" />
+                        </svg>
+                      </span>
+                      <h2>{{ 'Verify your email' | tutorText }}</h2>
+                    </div>
+                    <div class="reg-card-body otp-card-body">
+                      <div class="otp-header-info">
+                        <p class="portal-status" id="otp-status">
+                          {{ 'Enter the verification code for' | tutorText }}
+                          <strong>{{
+                            registeredEmail() || 'your registered email' | tutorText
+                          }}</strong
+                          >.
+                        </p>
+                        @if (!registrationPreview()) {
+                          <p class="portal-status">
+                            {{ 'Check your inbox for the verification code.' | tutorText }}
+                          </p>
+                        }
+                      </div>
+
+                      <div class="portal-field">
+                        <label id="otp-label" for="otp-slot-0">{{
+                          '6-digit Verification Code' | tutorText
+                        }}</label>
+                        <div class="otp-control">
+                          <div class="otp-slots" role="group" aria-labelledby="otp-label">
+                            @for (slot of otpSlots; track slot; let i = $index) {
+                              <input
+                                [id]="'otp-slot-' + i"
+                                class="otp-digit-box"
+                                [class.otp-filled]="otpDigits()[i]"
+                                [class.otp-invalid]="authService.otpError()"
+                                [attr.aria-invalid]="authService.otpError() ? 'true' : null"
+                                type="text"
+                                inputmode="numeric"
+                                pattern="[0-9]*"
+                                maxlength="1"
+                                autocomplete="off"
+                                [attr.aria-label]="'Digit ' + (i + 1) + ' of 6' | tutorText"
+                                [value]="otpDigits()[i]"
+                                (input)="onDigitInput($event, i)"
+                                (keydown)="onDigitKeyDown($event, i)"
+                                (paste)="onDigitPaste($event, i)"
+                                [disabled]="authService.isVerifyingOtp()"
+                              />
+                            }
+                          </div>
+                          <!-- Synchronized input for accessibility and test harness compatibility -->
+                          <input
+                            #otpInput
+                            id="verification-code"
+                            class="sr-only-otp"
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            pattern="[0-9]{6}"
+                            maxlength="6"
+                            tabindex="-1"
+                            aria-hidden="true"
+                            [value]="combinedOtp()"
+                            (input)="onLegacyVerificationCodeInput(otpInput)"
+                          />
+                        </div>
+                      </div>
+
+                      @if (authService.otpError(); as err) {
+                        <div class="auth-alert" role="alert">
+                          <p>{{ err | tutorText }}</p>
+                        </div>
+                      }
+
+                      @if (authService.resendMessage(); as msg) {
+                        <div class="auth-success" role="status">
+                          <p>{{ msg | tutorText }}</p>
+                        </div>
+                      }
+
+                      <div class="otp-meta-actions">
+                        @if (!registrationPreview()) {
+                          <div class="resend-wrapper">
+                            @if (resendCooldown() > 0) {
+                              <span class="cooldown-text"
+                                >{{ 'Resend code in' | tutorText }} {{ resendCooldown() | tutorText
+                                }}{{ 's' | tutorText }}</span
+                              >
+                            } @else {
+                              <button
+                                type="button"
+                                class="resend-btn"
+                                (click)="resendOtp()"
+                                [disabled]="authService.isResendingOtp()"
+                              >
+                                {{
+                                  (authService.isResendingOtp()
+                                    ? 'Sending code...'
+                                    : 'Resend Code'
+                                  ) | tutorText
+                                }}
+                              </button>
+                            }
+                          </div>
+                          <span class="otp-meta-sep" aria-hidden="true">|</span>
+                        }
+                        <button type="button" class="change-email-btn" (click)="changeEmail()">
+                          {{ 'Change Email' | tutorText }}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-actions registration-actions">
+                  <a
+                    class="cancel-link"
+                    routerLink="/teacher/portal"
+                    [queryParams]="{ step: 'verify-contact' }"
+                    (click)="draft.identity.clear()"
+                  >
+                    {{ 'Cancel' | tutorText }}
+                  </a>
+                  <button
+                    class="access-primary"
+                    type="submit"
+                    [disabled]="
+                      !isOtpComplete() ||
+                      !registeredEmail() ||
+                      authService.isVerifyingOtp() ||
+                      authService.isResendingOtp() || authService.isAuthenticating()
+                    "
+                  >
+                    {{
+                      (authService.isVerifyingOtp() ? 'Verifying...' : 'Verify & Continue →')
+                        | tutorText
+                    }}
+                  </button>
+                </div>
+              </form>
+            } @else if (registrationStep() === 2) {
+              <div class="portal-panel registration-form">
+                <div class="registration-sections">
+                  <div class="reg-card">
+                    <div class="reg-card-head">
+                      <span class="reg-head-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <rect x="3" y="5" width="18" height="14" rx="2" />
+                          <path d="m3 7 9 6 9-6" />
+                        </svg>
+                      </span>
+                      <h2>{{ 'Verify your registered contact details' | tutorText }}</h2>
+                    </div>
+                    <div class="reg-card-body contact-card-body">
+                      <div class="contact-email-box">
+                        <span>{{ 'Registered email' | tutorText }}</span>
+                        <strong>{{ registeredEmail() || ('Not entered' | tutorText) }}</strong>
+                      </div>
+                      <p class="portal-status">
+                        {{
+                          (registrationPreview()
+                            ? 'Continue with a sample code for this preview.'
+                            : 'Check this inbox for your verification code. You can request a new code on the next screen.'
+                          ) | tutorText
+                        }}
+                      </p>
+                      <div class="contact-card-actions">
+                        <a
+                          class="access-primary"
+                          routerLink="/teacher/portal"
+                          [queryParams]="{ step: 'verify-otp' }"
+                        >
+                          {{ 'Continue to Verification →' | tutorText }}
+                        </a>
+                        <a
+                          class="cancel-link"
+                          routerLink="/teacher/portal"
+                          [queryParams]="{ step: 'register' }"
+                          (click)="draft.identity.clear()"
+                        >
+                          {{ 'Cancel' | tutorText }}
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <form
+                class="portal-panel registration-form"
+                (submit)="continueRegistration($event, registrationPassword, confirmPassword)"
+              >
+                @if (registerErrorMessage() || authService.registerError(); as err) {
+                  <div class="auth-alert" role="alert">
+                    <p>{{ err | tutorText }}</p>
+                  </div>
+                }
+                <div class="registration-sections registration-sections-step1">
+                  <fieldset class="reg-card registration-group">
+                    <legend class="reg-card-head">
+                      <span class="reg-head-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="8" r="4" />
+                          <path d="M4 20a8 8 0 0 1 16 0" />
+                        </svg>
+                      </span>
+                      <span>{{ 'Personal details' | tutorText }}</span>
+                    </legend>
+                    <div class="registration-fields">
+                      <div class="portal-field">
+                        <label for="first-name">{{ 'First Name' | tutorText }}</label>
+                        <input
+                          id="first-name"
+                          name="given-name"
+                          autocomplete="given-name"
+                          [placeholder]="'Your first name' | tutorText"
+                          required
+                          [value]="draft.registration().firstName"
+                        />
+                      </div>
+                      <div class="portal-field">
+                        <label for="last-name">{{ 'Last Name' | tutorText }}</label>
+                        <input
+                          id="last-name"
+                          name="family-name"
+                          autocomplete="family-name"
+                          [placeholder]="'Your last name' | tutorText"
+                          required
+                          [value]="draft.registration().lastName"
+                        />
+                      </div>
+                      <div class="portal-field">
+                        <label for="mobile">{{ 'Sri Lankan Mobile Number' | tutorText }}</label>
+                        <input
+                          id="mobile"
+                          name="tel"
+                          type="tel"
+                          autocomplete="tel"
+                          placeholder="077 123 4567"
+                          pattern="(?:0|\+94\s*)7(?:\s*[0-9]){8}"
+                          [title]="
+                            'Enter a Sri Lankan mobile number starting with 07 or +94 7' | tutorText
+                          "
+                          required
+                          [value]="draft.registration().mobile"
+                        />
+                      </div>
+                      <div class="portal-field">
+                        <label for="nic-number">{{ 'National Identity Card (NIC)' | tutorText }}</label>
+                        <input
+                          id="nic-number"
+                          name="nicNumber"
+                          autocomplete="off"
+                          placeholder="e.g. 199512304567"
+                          pattern="(?:[0-9]{9}[VvXx]|[0-9]{12})"
+                          maxlength="20"
+                          [title]="
+                            'Enter a valid 10-character (V/X) or 12-digit Sri Lankan NIC' | tutorText
+                          "
+                          required
+                          [value]="draft.registration().nicNumber ?? ''"
+                        />
+                      </div>
+                      <div class="portal-field">
+                        <label for="date-of-birth">{{ 'Date of Birth' | tutorText }}</label>
+                        <input
+                          id="date-of-birth"
+                          name="dateOfBirth"
+                          type="date"
+                          autocomplete="bday"
+                          required
+                          [value]="draft.registration().dateOfBirth ?? ''"
+                        />
+                      </div>
+                      <div class="portal-field">
+                        <label for="district-city">{{ 'District / City' | tutorText }}</label>
+                        <select
+                          id="district-city"
+                          name="districtCity"
+                          required
+                          [value]="draft.registration().districtCity ?? ''"
+                        >
+                          <option value="">{{ 'Select district' | tutorText }}</option>
+                          @for (district of districts; track district) {
+                            <option [value]="district">{{ district | tutorText }}</option>
+                          }
+                        </select>
+                      </div>
+                    </div>
+                  </fieldset>
+                  <fieldset class="reg-card registration-group">
+                    <legend class="reg-card-head">
+                      <span class="reg-head-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <rect x="3" y="5" width="18" height="14" rx="2" />
+                          <path d="m3 7 9 6 9-6" />
+                        </svg>
+                      </span>
+                      <span>{{ 'Account details' | tutorText }}</span>
+                    </legend>
+                    <div class="registration-fields">
+                      <div class="portal-field registration-wide">
+                        <label for="registration-email">{{ 'Email Address' | tutorText }}</label>
+                        <input
+                          id="registration-email"
+                          name="email"
+                          type="email"
+                          autocomplete="email"
+                          [placeholder]="'Enter email address' | tutorText"
+                          required
+                          [value]="draft.registration().email"
+                        />
+                      </div>
+                      <div class="portal-field registration-wide">
+                        <label for="headline">{{ 'Teaching Headline' | tutorText }}</label>
+                        <input
+                          id="headline"
+                          name="headline"
+                          maxlength="200"
+                          [placeholder]="'e.g. A/L Physics & Combined Maths Tutor' | tutorText"
+                          [value]="draft.registration().headline ?? ''"
+                        />
+                      </div>
+                      <div class="portal-field">
+                        <label for="new-password">{{ 'Create Password' | tutorText }}</label>
+                        <div class="password-control">
+                          <input
+                            #registrationPassword
+                            id="new-password"
+                            name="new-password"
+                            type="password"
+                            autocomplete="new-password"
+                            [placeholder]="'At least 8 characters' | tutorText"
+                            (input)="checkPasswords(registrationPassword, confirmPassword)"
+                            aria-describedby="password-hint"
+                            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+                            [title]="
+                              'Use at least 8 characters with uppercase, lowercase, a number and a symbol'
+                                | tutorText
+                            "
+                            required
+                          />
+                          <ng-container
+                            *ngTemplateOutlet="
+                              passwordToggle;
+                              context: {
+                                $implicit: registrationPassword,
+                                label: 'password',
+                              }
+                            "
+                          ></ng-container>
+                        </div>
+                        <small
+                          [class.field-error]="
+                            registrationPassword.value && !registrationPassword.validity.valid
+                          "
+                          id="password-hint"
+                          >{{
+                            '8+ characters, uppercase, lowercase, number and symbol' | tutorText
+                          }}</small
+                        >
+                      </div>
+                      <div class="portal-field">
+                        <label for="confirm-password">{{ 'Confirm Password' | tutorText }}</label>
+                        <div class="password-control">
+                          <input
+                            #confirmPassword
+                            id="confirm-password"
+                            name="confirm-password"
+                            type="password"
+                            autocomplete="new-password"
+                            (input)="checkPasswords(registrationPassword, confirmPassword)"
+                            aria-describedby="confirm-error"
+                            [attr.aria-invalid]="passwordMismatch() || null"
+                            [placeholder]="'Confirm Password' | tutorText"
+                            required
+                          />
+                          <ng-container
+                            *ngTemplateOutlet="
+                              passwordToggle;
+                              context: {
+                                $implicit: confirmPassword,
+                                label: 'password confirmation',
+                              }
+                            "
+                          ></ng-container>
+                        </div>
+                        @if (passwordMismatch()) {
+                          <small id="confirm-error" class="field-error" role="alert">{{
+                            'Passwords do not match.' | tutorText
+                          }}</small>
+                        }
+                      </div>
+                    </div>
+                  </fieldset>
+                </div>
+                <div class="form-actions registration-actions">
+                  <label class="terms-field">
+                    <input type="checkbox" name="terms" required />
+                    <span>{{ 'I agree to the Terms and Privacy Policy.' | tutorText }}</span>
+                  </label>
+                  <button
+                    class="access-primary"
+                    type="submit"
+                    [disabled]="authService.isRegistering()"
+                  >
+                    @if (authService.isRegistering()) {
+                      <span>{{ 'Creating account...' | tutorText }}</span>
+                    } @else {
+                      <span>{{ 'Continue →' | tutorText }}</span>
+                    }
+                  </button>
+                </div>
+              </form>
+            }
+          </section>
+        }
+      } @else {
+        <section class="portal-panel" aria-labelledby="portal-heading">
+          <h1 id="portal-heading">{{ 'Tutor Sign In' | tutorText }}</h1>
+          @if (authService.passwordResetComplete()) {
+            <p class="auth-success" role="status">
+              {{ 'Your password has been reset. Sign in with your new password.' | tutorText }}
+            </p>
+          }
+          <p class="portal-status" id="sign-in-status">
+            {{ 'Sign in to your UR GURU tutor workspace.' | tutorText }}
+          </p>
+
+          @if (authService.authError(); as error) {
+            <div class="auth-alert" role="alert" id="login-error-alert">
+              <p>{{ error | tutorText }}</p>
+            </div>
+          }
+
+          <form
+            aria-describedby="sign-in-status"
+            (submit)="submitLogin($event, tutorEmailInput.value, tutorPasswordInput.value)"
+          >
+            <div class="form-grid">
+              <div class="portal-field">
+                <label for="tutor-email">{{ 'Email Address' | tutorText }}</label>
+                <div class="input-with-icon">
+                  <svg class="field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                  <input
+                    #tutorEmailInput
+                    id="tutor-email"
+                    name="email"
+                    type="email"
+                    [placeholder]="'Enter email address' | tutorText"
+                    autocomplete="username"
+                    required
+                    [value]="loginEmail()"
+                    (input)="onLoginEmailChange(tutorEmailInput.value)"
+                    (change)="onLoginEmailChange(tutorEmailInput.value)"
+                    (animationstart)="syncAutofill(tutorEmailInput.value, tutorPasswordInput.value)"
+                    (blur)="onLoginEmailBlur(tutorEmailInput.value)"
+                    [attr.aria-invalid]="emailTouched() && !isEmailValid() ? 'true' : null"
+                    [attr.aria-describedby]="emailTouched() && !isEmailValid() ? 'email-error' : null"
+                  />
+                </div>
+                @if (emailTouched() && !isEmailValid()) {
+                  <small id="email-error" class="field-error" role="alert">
+                    {{
+                      (!loginEmail().trim()
+                        ? 'Email address is required.'
+                        : 'Enter a valid email address (e.g. name@example.com).'
+                      ) | tutorText
+                    }}
+                  </small>
+                }
+              </div>
+
+              <div class="portal-field">
+                <label for="tutor-password">{{ 'Password' | tutorText }}</label>
+                <div class="password-control input-with-icon">
+                  <svg class="field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <input
+                    #tutorPasswordInput
+                    id="tutor-password"
+                    name="password"
+                    type="password"
+                    [placeholder]="'Enter password' | tutorText"
+                    autocomplete="current-password"
+                    required
+                    [value]="loginPassword()"
+                    (input)="onLoginPasswordChange(tutorPasswordInput.value)"
+                    (change)="onLoginPasswordChange(tutorPasswordInput.value)"
+                    (animationstart)="syncAutofill(tutorEmailInput.value, tutorPasswordInput.value)"
+                  />
+                  <ng-container
+                    *ngTemplateOutlet="
+                      passwordToggle;
+                      context: {
+                        $implicit: tutorPasswordInput,
+                        label: 'password',
+                      }
+                    "
+                  ></ng-container>
+                </div>
+              </div>
+            </div>
+
+            <p class="password-recovery-link">
+              <a routerLink="/teacher/forgot-password">{{ 'Forgot Password?' | tutorText }}</a>
+            </p>
+            <div class="form-actions">
+              <button
+                class="access-primary"
+                type="submit"
+                [disabled]="!isLoginFormValid() || authService.isAuthenticating()"
+              >
+                @if (authService.isAuthenticating()) {
+                  <span>{{ 'Signing in...' | tutorText }}</span>
+                } @else {
+                  <span>{{ 'Sign In' | tutorText }}</span>
+                }
+              </button>
+              <a
+                class="cancel-link"
+                routerLink="/teacher/portal"
+                [queryParams]="{ step: 'register' }"
+                (click)="startApplication()"
+              >
+                {{ 'Register as tutor' | tutorText }}
+              </a>
+            </div>
+          </form>
+        </section>
+      }
+    </main>
+  </div>
+</div>
+
+<ng-template #passwordToggle let-field let-label="label">
+  <button
+    class="password-toggle"
+    type="button"
+    [attr.aria-controls]="field.id"
+    [attr.aria-label]="(field.type === 'password' ? 'Show ' : 'Hide ') + label | tutorText"
+    (click)="field.type = field.type === 'password' ? 'text' : 'password'"
+  >
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      @if (field.type !== 'password') {
+        <path d="m3 3 18 18" />
+      }
+    </svg>
+  </button>
+</ng-template>

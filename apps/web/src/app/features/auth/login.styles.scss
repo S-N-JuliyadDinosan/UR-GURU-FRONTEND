@@ -1,0 +1,205 @@
+/* Welcome / Login screen matching student_proto.html ST-01 .welcome-page */
+
+:host {
+  display: block;
+}
+
+.welcome-page {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding: 40px 22px 64px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 48%, #ffffff 0%, #f6fbff 43%, #eaf7ff 100%);
+  color: #061646;
+}
+
+.welcome-top-wave,
+.welcome-bottom-wave {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 100%;
+  left: 0;
+}
+
+.welcome-top-wave {
+  top: 0;
+  height: 154px;
+}
+
+.welcome-bottom-wave {
+  bottom: 0;
+  height: 92px;
+}
+
+.welcome-intro {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+}
+
+.welcome-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  color: #1235d8;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.7px;
+  white-space: nowrap;
+
+  &::before,
+  &::after {
+    content: '';
+    height: 1px;
+    flex: 1;
+    max-width: 44px;
+    background: #1549f5;
+  }
+}
+
+.welcome-logo {
+  display: block;
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  margin: 20px auto 16px;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 13px 24px rgba(20, 59, 136, 0.25);
+}
+
+.welcome-title {
+  margin: 0;
+  color: #08194e;
+  font-size: clamp(28px, 5vw, 38px);
+  line-height: 1.08;
+  letter-spacing: -1.1px;
+  font-weight: 850;
+
+  span {
+    display: block;
+    color: #103fdf;
+    margin-top: 4px;
+
+    &::after {
+      content: '';
+      display: block;
+      width: 96px;
+      height: 5px;
+      border-radius: 50%;
+      margin: 7px auto 0;
+      background: #fbbf24;
+      transform: rotate(-3deg);
+    }
+  }
+}
+
+.welcome-description {
+  max-width: 360px;
+  margin: 14px auto 0;
+  color: #19315d;
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 550;
+}
+
+.welcome-art {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  margin: 14px 0;
+
+  img {
+    display: block;
+    width: min(100%, 240px);
+    max-height: 185px;
+    object-fit: contain;
+    filter: drop-shadow(0 9px 10px rgba(36, 123, 213, 0.17));
+  }
+}
+
+.welcome-actions {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  gap: 10px;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.welcome-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 11px 16px;
+  border: 1px solid #0874ed;
+  border-radius: 13px;
+  background: linear-gradient(105deg, #08b4f1, #0d47e8);
+  color: #ffffff;
+  box-shadow: 0 7px 18px rgba(13, 71, 255, 0.22);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+
+  &.secondary {
+    background: #ffffff;
+    border: 1px solid #93bfff;
+    color: #0d47e8;
+    box-shadow: 0 4px 12px rgba(27, 84, 162, 0.08);
+  }
+
+  &:hover {
+    filter: brightness(0.97);
+  }
+}
+
+.preview-note {
+  font-size: 11px;
+  color: #536784;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid #d5e4ff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  line-height: 1.4;
+}
+
+.welcome-curriculum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: #19315d;
+  font-size: 12px;
+  font-weight: 700;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .btn-row {
+    grid-template-columns: 1fr;
+  }
+}

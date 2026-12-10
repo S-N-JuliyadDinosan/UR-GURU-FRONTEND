@@ -1,0 +1,426 @@
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/schedule"
+  [attr.aria-label]="'Class Schedule' | tutorText"
+></a>
+<a class="button secondary" routerLink="/teacher/attendance" [queryParams]="{session:live.context()?.sessionReference,classId:live.context()?.classReference,batchId:live.context()?.batchReference}">{{ 'Attendance' | tutorText }}</a>
+<header class="page-heading">
+  <div>
+    <span class="eyebrow">UR GURU</span>
+    <h1>{{ 'Live Classroom' | tutorText }}</h1>
+  </div>
+  @if (live.demo()) {
+  <span class="connection" [class.connected]="live.phase() === 'connected'" role="status">{{
+    connectionLabel() | tutorText
+  }}</span>
+  }
+</header>
+<ur-teacher-live-manage></ur-teacher-live-manage>
+@if (live.demo() || !live.account.identity()) {
+@if (!live.available && !live.demo()) {
+  <p class="notice" role="status">
+    {{
+      'Production room joining is unavailable until approved session and provider contracts are connected.'
+        | tutorText
+    }}
+  </p>
+}
+<section class="panel session-info">
+  <div>
+    <label
+      >{{ 'Authorized live session' | tutorText
+      }}<select
+        #lessonPicker="ngModel"
+        name="liveSession"
+        [ngModel]="live.selected()"
+        (ngModelChange)="selectSession($event, lessonPicker)"
+        [disabled]="live.demo()"
+      >
+        <option value="">{{ 'Select a confirmed session' | tutorText }}</option>
+        @for (session of live.choices(); track session.reference) {
+          <option [value]="session.reference">{{ session.title }} · {{ session.startsAt }}</option>
+        }
+      </select></label
+    >
+    @if (!live.choices().length) {
+      <p>
+        {{
+          'No authorized confirmed live sessions are available. Private drafts cannot join rooms.'
+            | tutorText
+        }}
+      </p>
+    }
+  </div>
+  <div class="session-actions">
+    <button
+      type="button"
+      class="secondary"
+      [disabled]="!live.available || !live.selected() || live.loading() || live.roomActive()"
+      (click)="live.load()"
+    >
+      {{ 'Refresh live session permissions' | tutorText }}
+    </button>
+    @if (live.demoAvailable()) {
+      <a
+        class="button secondary"
+        routerLink="/teacher/live-sessions"
+        [queryParams]="{ demo: '1' }"
+        >{{ 'Development live test' | tutorText }}</a
+      >
+    }
+  </div>
+  @if (live.context(); as context) {
+    <dl class="session-facts">
+      <div>
+        <dt>{{ 'Class' | tutorText }}</dt>
+        <dd>{{ context.classTitle }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Batch' | tutorText }}</dt>
+        <dd>{{ context.batchTitle }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Scheduled session' | tutorText }}</dt>
+        <dd>{{ context.scheduledAt }} · {{ context.timezone }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Duration (Minutes)' | tutorText }}</dt>
+        <dd>{{ context.duration ?? ('Unavailable' | tutorText) }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Current authoritative status' | tutorText }}</dt>
+        <dd>{{ context.statusLabel }}</dd>
+      </div>
+    </dl>
+  }
+  @if (live.loading()) {
+    <p role="status">{{ 'Loading live session permissions' | tutorText }}</p>
+  }
+</section>
+@if (live.demo() && live.demoAvailable()) {
+  <section class="panel demo">
+    <h2>{{ 'Isolated LiveKit development test' | tutorText }}</h2>
+    <p>
+      {{
+        'Use synthetic identities and short-lived tokens issued by an authorized test server. This grants no enrollment authority.'
+          | tutorText
+      }}
+    </p>
+    @if (!live.config.demoAllowedOrigins.length) {
+      <p role="status">
+        {{
+          'No approved development LiveKit origin is configured. Real media testing is blocked.'
+            | tutorText
+        }}
+      </p>
+    }
+    <form (ngSubmit)="connectDemo()" autocomplete="off">
+      <div class="device-grid">
+        <label
+          >{{ 'Approved test provider URL' | tutorText
+          }}<input name="testUrl" type="url" [(ngModel)]="demoUrl" required /></label
+        ><label
+          >{{ 'Test room name' | tutorText
+          }}<input name="testRoom" [(ngModel)]="demoRoom" required /></label
+        ><label
+          >{{ 'Synthetic participant identity' | tutorText
+          }}<input name="testIdentity" [(ngModel)]="demoIdentity" required /></label
+        ><label
+          >{{ 'Issuer-provided expiry (ISO timestamp)' | tutorText
+          }}<input name="testExpiry" [(ngModel)]="demoExpiry" required /></label
+        ><label class="token-field"
+          >{{ 'Short-lived test room token' | tutorText
+          }}<input
+            type="password"
+            name="testToken"
+            autocomplete="off"
+            [(ngModel)]="demoToken"
+            required
+        /></label>
+      </div>
+      <p>
+        {{ 'Credentials stay in memory and the token field clears before connection.' | tutorText }}
+        {{ 'Use test- prefixed room names and synthetic participant identities.' | tutorText }}
+      </p>
+      <button
+        type="submit"
+        [disabled]="!live.config.demoAllowedOrigins.length || live.roomActive() || live.busy()"
+      >
+        {{ 'Connect to test room' | tutorText }}
+      </button>
+    </form>
+  </section>
+}
+@if (live.message()) {
+  <p class="notice" role="alert">{{ live.message() | tutorText }}</p>
+}
+@if (live.phase() === 'connected' || live.phase() === 'reconnecting') {
+  <div class="classroom-grid">
+    <section class="panel">
+      <h2>{{ 'Classroom media' | tutorText }}</h2>
+      <div class="video-grid">
+        @for (participant of live.tiles(); track participant.key) {
+          @if (participant.screen) {
+            <article class="media-tile share">
+              <video
+                [urLiveTrack]="participant.screen"
+                [localMedia]="participant.local"
+                [attr.aria-label]="'Shared screen' | tutorText"
+              ></video>
+              <p>{{ participant.name | tutorText }} · {{ 'Screen sharing' | tutorText }}</p>
+            </article>
+          }
+          <article class="media-tile">
+            @if (participant.camera) {
+              <video
+                [urLiveTrack]="participant.camera"
+                [localMedia]="participant.local"
+                [attr.aria-label]="'Participant video' | tutorText"
+              ></video>
+            } @else {
+              <div class="media-placeholder">
+                <lucide-icon [img]="cameraIcon" [size]="34" aria-hidden="true" /><span>{{
+                  'Camera off' | tutorText
+                }}</span>
+              </div>
+            }
+            <p>
+              {{ participant.name | tutorText }}
+              @if (participant.local) {
+                · {{ 'You' | tutorText }}
+              }
+            </p>
+            @for (track of participant.audio; track track) {
+              <audio [urLiveTrack]="track" [localMedia]="false"></audio>
+            }
+          </article>
+        }
+      </div>
+    </section>
+    <aside class="panel participants">
+      <h2>{{ 'Connected participants' | tutorText }} ({{ live.tiles().length }})</h2>
+      <p>{{ 'Connected participants are not an enrollment or attendance count.' | tutorText }}</p>
+      <ul>
+        @for (participant of live.tiles(); track participant.key) {
+          <li>
+            <strong>{{ participant.name | tutorText }}</strong>
+            @if (participant.role) {
+              <span>{{ participant.role }}</span>
+            }
+            <small
+              >{{ (participant.microphone ? 'Microphone on' : 'Microphone off') | tutorText }} ·
+              {{ (participant.cameraEnabled ? 'Camera on' : 'Camera off') | tutorText }}</small
+            >
+          </li>
+        }
+      </ul>
+    </aside>
+  </div>
+} @else {
+  <div class="prejoin-grid">
+    <section class="panel">
+      <h2>{{ 'Pre-join device check' | tutorText }}</h2>
+      <div class="preview">
+        @if (live.previewCamera()) {
+          <video
+            [urLiveTrack]="live.previewCamera()"
+            [localMedia]="true"
+            [attr.aria-label]="'Local camera preview' | tutorText"
+          ></video>
+        } @else {
+          <div class="media-placeholder">
+            <lucide-icon [img]="cameraIcon" [size]="46" aria-hidden="true" /><span>{{
+              'Camera off' | tutorText
+            }}</span>
+          </div>
+        }
+      </div>
+      <p>
+        {{
+          'Camera and microphone access starts only when you explicitly enable each device. Local audio is never played back.'
+            | tutorText
+        }}
+      </p>
+    </section>
+    <section class="panel">
+      <h2>{{ 'Camera & microphone' | tutorText }}</h2>
+      <div class="device-grid">
+        <label
+          >{{ 'Preferred camera' | tutorText
+          }}<select
+            [ngModel]="live.cameraDevice()"
+            (ngModelChange)="live.chooseDevice('camera', $event)"
+            [disabled]="live.mediaBusy() || live.busy()"
+          >
+            <option value="">{{ 'System default' | tutorText }}</option>
+            @for (device of cameras(); track device.deviceId; let i = $index) {
+              <option [value]="device.deviceId">
+                {{ device.label || ('Camera' | tutorText) + ' ' + (i + 1) }}
+              </option>
+            }
+          </select></label
+        ><label
+          >{{ 'Preferred microphone' | tutorText
+          }}<select
+            [ngModel]="live.microphoneDevice()"
+            (ngModelChange)="live.chooseDevice('microphone', $event)"
+            [disabled]="live.mediaBusy() || live.busy()"
+          >
+            <option value="">{{ 'System default' | tutorText }}</option>
+            @for (device of microphones(); track device.deviceId; let i = $index) {
+              <option [value]="device.deviceId">
+                {{ device.label || ('Microphone' | tutorText) + ' ' + (i + 1) }}
+              </option>
+            }
+          </select></label
+        >
+      </div>
+      <button type="button" class="secondary" (click)="live.refreshDevices()">
+        {{ 'Refresh devices without capturing media' | tutorText }}
+      </button>
+      @if (live.cameraBlocked() || live.microphoneBlocked()) {
+        <p role="status">
+          {{ 'Device permission denied. Review browser settings before retrying.' | tutorText }}
+        </p>
+        <button type="button" class="secondary" (click)="live.retryPermissions()">
+          {{ 'I updated browser permissions' | tutorText }}
+        </button>
+      }
+      <p>
+        {{
+          'You can join with camera and microphone disabled when the backend authorizes access.'
+            | tutorText
+        }}
+      </p>
+      <div class="actions">
+        <button type="button" [disabled]="!live.canJoin('join')" (click)="live.join('join')">
+          {{ 'Join authorized classroom' | tutorText }}</button><button
+          type="button"
+          class="secondary"
+          [disabled]="!live.canJoin('start')"
+          (click)="live.join('start')"
+        >
+          {{ 'Start authorized class' | tutorText }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+@if (live.phase() === 'connected') {
+  <section class="panel">
+    <h2>{{ 'Device selection' | tutorText }}</h2>
+    <div class="device-grid">
+      <label
+        >{{ 'Preferred camera' | tutorText
+        }}<select
+          [ngModel]="live.cameraDevice()"
+          (ngModelChange)="live.chooseDevice('camera', $event)"
+          [disabled]="live.mediaBusy()"
+        >
+          <option value="">{{ 'System default' | tutorText }}</option>
+          @for (device of cameras(); track device.deviceId; let i = $index) {
+            <option [value]="device.deviceId">
+              {{ device.label || ('Camera' | tutorText) + ' ' + (i + 1) }}
+            </option>
+          }
+        </select></label
+      ><label
+        >{{ 'Preferred microphone' | tutorText
+        }}<select
+          [ngModel]="live.microphoneDevice()"
+          (ngModelChange)="live.chooseDevice('microphone', $event)"
+          [disabled]="live.mediaBusy()"
+        >
+          <option value="">{{ 'System default' | tutorText }}</option>
+          @for (device of microphones(); track device.deviceId; let i = $index) {
+            <option [value]="device.deviceId">
+              {{ device.label || ('Microphone' | tutorText) + ' ' + (i + 1) }}
+            </option>
+          }
+        </select></label
+      >
+    </div>
+    <button type="button" class="secondary" (click)="live.refreshDevices()">
+      {{ 'Refresh devices without capturing media' | tutorText }}
+    </button>
+  </section>
+}
+<section class="panel control-bar" [attr.aria-label]="'Classroom controls' | tutorText">
+  <button
+    type="button"
+    class="secondary"
+    [disabled]="live.mediaBusy() || live.busy() || (!live.camera() && live.cameraBlocked())"
+    [attr.aria-pressed]="live.camera()"
+    (click)="live.setMedia('camera', !live.camera())"
+  >
+    <lucide-icon [img]="cameraIcon" [size]="20" aria-hidden="true" />{{
+      (live.camera() ? 'Disable camera' : 'Enable camera') | tutorText
+    }}</button
+  ><button
+    type="button"
+    class="secondary"
+    [disabled]="live.mediaBusy() || live.busy() || (!live.microphone() && live.microphoneBlocked())"
+    [attr.aria-pressed]="live.microphone()"
+    (click)="live.setMedia('microphone', !live.microphone())"
+  >
+    <lucide-icon [img]="micIcon" [size]="20" aria-hidden="true" />{{
+      (live.microphone() ? 'Mute microphone' : 'Enable microphone') | tutorText
+    }}</button
+  ><button
+    type="button"
+    class="secondary"
+    [disabled]="live.phase() !== 'connected' || live.mediaBusy()"
+    [attr.aria-pressed]="live.screen()"
+    (click)="live.shareScreen()"
+  >
+    <lucide-icon [img]="screenIcon" [size]="20" aria-hidden="true" />{{
+      (live.screen() ? 'Stop screen sharing' : 'Share screen') | tutorText
+    }}
+  </button>
+  @if (live.audioBlocked()) {
+    <button type="button" (click)="live.enableAudio()">
+      {{ 'Enable audio playback' | tutorText }}
+    </button>
+  }
+  <button type="button" class="secondary" (click)="askLeave()">
+    <lucide-icon [img]="leaveIcon" [size]="20" aria-hidden="true" />{{
+      'Leave classroom' | tutorText
+    }}
+  </button>
+  @if (live.canEnd()) {
+    <button type="button" class="danger" (click)="askEnd()">
+      {{ 'End class for everyone' | tutorText }}
+    </button>
+  } @else {
+    <small>{{
+      'End class requires a separate approved backend operation. Leaving disconnects only you.'
+        | tutorText
+    }}</small>
+  }
+</section>
+}
+<dialog
+  #confirmation
+  aria-labelledby="live-confirm-title"
+  (cancel)="$event.preventDefault(); answer(false)"
+>
+  <h2 id="live-confirm-title">
+    {{
+      (confirmKind === 'leave' ? 'Leave this classroom?' : 'End class for everyone?') | tutorText
+    }}
+  </h2>
+  <p>
+    {{
+      (confirmKind === 'leave'
+        ? 'Leaving releases your camera, microphone and screen share. It does not end the class for others.'
+        : 'Only the backend can confirm that this session has ended for everyone.'
+      ) | tutorText
+    }}
+  </p>
+  <div class="actions">
+    <button type="button" class="secondary" autofocus (click)="answer(false)">
+      {{ 'Stay here' | tutorText }}</button><button type="button" (click)="answer(true)">
+      {{ (confirmKind === 'leave' ? 'Leave classroom' : 'End class for everyone') | tutorText }}
+    </button>
+  </div>
+</dialog>

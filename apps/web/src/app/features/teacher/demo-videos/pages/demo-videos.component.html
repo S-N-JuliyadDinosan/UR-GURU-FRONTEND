@@ -1,0 +1,342 @@
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [attr.aria-label]="'Back to Dashboard' | tutorText"
+></a>
+<header>
+  <div>
+    <span class="eyebrow">UR GURU</span>
+    <h1>{{ 'Demo Videos' | tutorText }}</h1>
+    <p>{{ 'Optional free prerecorded class previews' | tutorText }}</p>
+  </div>
+  <button
+    class="secondary"
+    (click)="demos.refresh()"
+    [disabled]="!demos.available || !demos.account.identity() || demos.busy() || demos.working()"
+  >
+    {{ 'Refresh demo status' | tutorText }}
+  </button>
+</header>
+<p class="notice">
+  {{
+    'Demos are optional and free. Learners can enroll directly without watching a demo.' | tutorText
+  }}
+</p>
+@if (!demos.available) {
+  <p class="notice" role="status">
+    {{
+      'Secure demo upload and moderation are unavailable until approved backend contracts are connected. Local preview remains available.'
+        | tutorText
+    }}
+  </p>
+}
+@if (!demos.approved()) {
+  <p>{{ 'Teacher approval is required for demo submission.' | tutorText }}</p>
+}
+@if (demos.message()) {
+  <p class="notice" role="alert">{{ demos.message() | tutorText }}</p>
+}
+<div class="workspace-grid">
+  <section class="card">
+    <h2>
+      {{ (demos.editRecord() ? 'Prepare permitted demo changes' : 'Prepare a demo') | tutorText }}
+    </h2>
+    <p>{{ 'Preparation stays in memory. Selecting a file does not upload it.' | tutorText }}</p>
+    <label
+      >{{ 'Class' | tutorText
+      }}<select
+        [ngModel]="demos.classId()"
+        (ngModelChange)="demos.chooseClass($event)"
+        [disabled]="demos.working() || !!demos.editRecord()"
+      >
+        <option value="">{{ 'Select class' | tutorText }}</option>
+        <optgroup [label]="'Confirmed classes' | tutorText">
+          @for (c of demos.classes.confirmed() ?? []; track c.serverReference) {
+            <option [value]="c.serverReference">{{ c.title }}</option>
+          }
+        </optgroup>
+        <optgroup [label]="'Private drafts · preparation only' | tutorText">
+          @for (c of demos.classes.offerings(); track c.localId) {
+            <option [value]="c.localId">{{ c.title }}</option>
+          }
+        </optgroup>
+      </select></label
+    >
+    <p>
+      {{ 'Subject' | tutorText }}:
+      {{
+        demos.classMetadata()?.subject ?? demos.localClass()?.subject ?? 'Unavailable' | tutorText
+      }}
+    </p>
+    <label
+      >{{ 'Demo title' | tutorText
+      }}<input
+        [ngModel]="demos.title()"
+        (ngModelChange)="demos.title.set($event); demos.metadataChanged()"
+        [disabled]="
+          demos.working() ||
+          (!!demos.editRecord() && !demos.editRecord()!.permissions.editable.includes('title'))
+        "
+    /></label>
+    <label
+      >{{ 'Teaching Medium' | tutorText
+      }}<select
+        [ngModel]="demos.medium()"
+        (ngModelChange)="demos.medium.set($event); demos.metadataChanged()"
+        [disabled]="
+          demos.working() ||
+          (!!demos.editRecord() && !demos.editRecord()!.permissions.editable.includes('medium'))
+        "
+      >
+        <option value="">{{ 'Select medium' | tutorText }}</option>
+        @for (m of demos.mediaOptions(); track m) {
+          <option [value]="m">{{ m | tutorText }}</option>
+        }
+      </select></label
+    >
+    <label class="file-picker"
+      ><strong>{{ 'Choose prerecorded video' | tutorText }}</strong
+      ><span>{{ demos.filename() || ('No video selected' | tutorText) }}</span
+      ><input
+        #picker
+        type="file"
+        accept="video/*"
+        (change)="choose(picker)"
+        [disabled]="
+          demos.working() || (!!demos.editRecord() && !demos.editRecord()!.permissions.replace)
+        "
+    /></label>
+    <p>
+      {{
+        'Browser compatibility checks are preliminary. Server validation and processing remain required.'
+          | tutorText
+      }}
+    </p>
+    @if (demos.filename()) {
+      <p>{{ demos.policyError() | tutorText }}</p>
+      <button class="secondary" (click)="demos.remove()" [disabled]="demos.working()">
+        {{ 'Remove selected video' | tutorText }}
+      </button>
+    }
+    @if (demos.context()?.rights; as rights) {
+      <p>{{ rights.text }}</p>
+      <small>{{ 'Rights policy version' | tutorText }}: {{ rights.version }}</small>
+    } @else {
+      <p>
+        {{
+          'I own this video or have permission to use it. Approved rights policy wording is unavailable; remote submission is disabled.'
+            | tutorText
+        }}
+      </p>
+    }
+    <label class="check"
+      ><input
+        type="checkbox"
+        [ngModel]="demos.rights()"
+        (ngModelChange)="demos.rights.set($event)"
+        [disabled]="demos.working()"
+      />{{ 'I confirm my rights to use this video.' | tutorText }}</label
+    >
+    <small>{{
+      'Do not include private learner information or identifiable minors without appropriate permission. A checkbox does not verify legal rights.'
+        | tutorText
+    }}</small>
+    <div class="actions">
+      <button (click)="demos.upload()" [disabled]="!demos.canUpload()">
+        {{
+          (demos.editRecord() ? 'Upload permitted replacement' : 'Upload for processing')
+            | tutorText
+        }}
+      </button>
+      @if (demos.editRecord()) {
+        <button class="secondary" (click)="demos.save()" [disabled]="!demos.canSave()">
+          {{ 'Save permitted metadata' | tutorText }}</button><button
+          class="secondary"
+          (click)="demos.editRecord.set(null); demos.remove()"
+          [disabled]="demos.working()"
+        >
+          {{ 'Cancel' | tutorText }}
+        </button>
+      }
+    </div>
+  </section>
+  <section class="card">
+    <h2>{{ 'Private local video preview' | tutorText }}</h2>
+    @if (demos.preview(); as url) {
+      <video
+        #video
+        [src]="url"
+        controls
+        preload="metadata"
+        playsinline
+        (loadedmetadata)="mediaLoaded(video, url)"
+        (error)="demos.previewFailed(url)"
+        [attr.aria-label]="'Private local video preview' | tutorText"
+      ></video>
+    } @else {
+      <div class="empty-preview">
+        {{ 'Select a prerecorded file to preview it here.' | tutorText }}
+      </div>
+    }
+    <p>{{ 'Duration (seconds)' | tutorText }}: {{ demos.duration() ?? '—' }}</p>
+    <p role="status">{{ demos.phase() | tutorText }}</p>
+    @if (demos.working()) {
+      <progress
+        [attr.value]="demos.total() ? demos.loaded() : null"
+        [max]="demos.total() ?? 1"
+        [attr.aria-label]="'Actual upload progress' | tutorText"
+      ></progress>
+      <p>
+        {{ 'Transferred bytes' | tutorText }}: {{ demos.loaded() }} / {{ demos.total() ?? '—' }}
+      </p>
+      <button class="secondary" (click)="demos.cancel()">
+        {{ 'Cancel local operation' | tutorText }}
+      </button>
+    }
+  </section>
+</div>
+<section class="card">
+  <h2>{{ 'Your demo submissions' | tutorText }}</h2>
+  <p>
+    {{ 'Processing, independent Admin review and publication are separate decisions.' | tutorText }}
+  </p>
+  @if (demos.busy()) {
+    <p role="status">{{ 'Loading demo records' | tutorText }}</p>
+  } @else if (demos.records(); as rows) {
+    <div class="record-grid">
+      @for (r of rows; track r.reference) {
+        <article class="record">
+          <h3>{{ r.title }}</h3>
+          <p>{{ r.subject | tutorText }} · {{ r.medium | tutorText }}</p>
+          <small>{{ 'Class reference' | tutorText }}: {{ r.classReference }}</small>
+          <dl>
+            <div>
+              <dt>{{ 'Duration (seconds)' | tutorText }}</dt>
+              <dd>{{ r.durationSeconds ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Processing status' | tutorText }}</dt>
+              <dd>{{ demos.statusLabel(r.processing) | tutorText }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Review status' | tutorText }}</dt>
+              <dd>{{ demos.statusLabel(r.review) | tutorText }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Publication status' | tutorText }}</dt>
+              <dd>{{ demos.statusLabel(r.publication) | tutorText }}</dd>
+            </div>
+          </dl>
+          <p>
+            {{ 'Public visibility' | tutorText }}:
+            {{ (demos.visible(r) ? 'Confirmed eligible' : 'Not confirmed public') | tutorText }}
+          </p>
+          <p>{{ 'Creator' | tutorText }}: {{ r.creatorLabel }}</p>
+          <p>{{ 'Submitted' | tutorText }}: {{ r.submittedAt ?? '—' }}</p>
+          @if (r.feedback) {
+            <blockquote>{{ r.feedback }}</blockquote>
+          }
+          @if (r.reviewedAt) {
+            <p>{{ 'Reviewed' | tutorText }}: {{ r.reviewedAt }}</p>
+          }
+          @if (r.auditReference) {
+            <small>{{ 'Audit reference' | tutorText }}: {{ r.auditReference }}</small>
+          }
+          <div class="actions">
+            <button class="secondary" (click)="demos.play(r)" [disabled]="!demos.canPlayback(r)">
+              {{ 'Authorized playback' | tutorText }}</button><button
+              class="secondary"
+              (click)="demos.edit(r)"
+              [disabled]="
+                demos.working() ||
+                !demos.approved() ||
+                r.publication === 'published' ||
+                (!r.permissions.editable.length && !r.permissions.replace)
+              "
+            >
+              {{ 'Prepare permitted changes' | tutorText }}</button
+            ><button (click)="openReview(r)" [disabled]="!demos.canReview(r)">
+              {{
+                (r.permissions.resubmit ? 'Resubmit for Admin review' : 'Submit for Admin review')
+                  | tutorText
+              }}
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p role="status">
+          {{
+            'No demo submissions were returned. A class does not need a demo for direct enrollment.'
+              | tutorText
+          }}
+        </p>
+      }
+    </div>
+    @if (demos.nextCursor()) {
+      <button
+        class="secondary"
+        (click)="demos.refresh(demos.nextCursor())"
+        [disabled]="demos.working()"
+      >
+        {{ 'Next page' | tutorText }}
+      </button>
+    }
+  } @else {
+    <p>{{ 'Demo records are unavailable. No publication count can be confirmed.' | tutorText }}</p>
+  }
+</section>
+@if (demos.playbackUrl(); as url) {
+  <section class="card">
+    <h2>{{ 'Authorized playback' | tutorText }} · {{ demos.playbackRecord()?.title }}</h2>
+    <video
+      #serverVideo
+      [src]="url"
+      controls
+      playsinline
+      preload="metadata"
+      (error)="demos.playbackFailed(url)"
+    ></video
+    ><button class="secondary" (click)="demos.closePlayback()">
+      {{ 'Close playback' | tutorText }}
+    </button>
+  </section>
+}
+<dialog
+  #reviewDialog
+  aria-labelledby="demo-review-title"
+  (cancel)="$event.preventDefault(); closeReview()"
+>
+  @if (demos.selectedRecord(); as r) {
+    <h2 id="demo-review-title">{{ 'Confirm independent Admin review' | tutorText }}</h2>
+    <p>{{ r.title }} · {{ demos.classTitle(r.classReference) }}</p>
+    <p>{{ r.medium | tutorText }} · {{ r.durationSeconds ?? '—' }} {{ 'seconds' | tutorText }}</p>
+    <p>{{ demos.context()?.rights?.text }}</p>
+    <small>{{ 'Rights policy version' | tutorText }}: {{ demos.context()?.rights?.version }}</small
+    ><label class="check"
+      ><input
+        type="checkbox"
+        [ngModel]="demos.reviewRights()"
+        (ngModelChange)="demos.reviewRights.set($event)"
+        [disabled]="demos.working()"
+      />{{ 'I confirm my rights to use this video.' | tutorText }}</label
+    ><label class="check"
+      ><input
+        type="checkbox"
+        [ngModel]="demos.reviewConfirmed()"
+        (ngModelChange)="demos.reviewConfirmed.set($event)"
+        [disabled]="demos.working()"
+      />{{
+        'I understand that submission does not approve or publish this demo.' | tutorText
+      }}</label
+    >
+    <div class="actions">
+      <button class="secondary" autofocus (click)="closeReview()" [disabled]="demos.working()">
+        {{ 'Cancel' | tutorText }}</button><button
+        (click)="demos.submitReview()"
+        [disabled]="!demos.reviewRights() || !demos.reviewConfirmed() || demos.working()"
+      >
+        {{ 'Confirm review submission' | tutorText }}
+      </button>
+    </div>
+  }
+</dialog>

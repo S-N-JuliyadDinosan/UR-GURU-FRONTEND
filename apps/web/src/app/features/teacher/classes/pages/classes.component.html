@@ -1,0 +1,316 @@
+<p class="publish-note">
+  {{ 'Private class and batch drafts are not server records or published classes.' | tutorText }}
+</p>
+@if (classes.busy()) {
+  <p role="status">{{ 'Loading account information...' | tutorText }}</p>
+}
+@if (!editing() && classes.error()) {
+  <p role="alert">{{ classes.error() | tutorText }}</p>
+}
+<button
+  type="button"
+  [disabled]="!classes.readAvailable || classes.busy() || !classes.account.identity()"
+  (click)="classes.refresh()"
+>
+  {{ 'Refresh confirmed classes' | tutorText }}
+</button>
+@if (editing()) {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/classes"
+    [aria-label]="'Back to Classes' | tutorText"
+    [title]="'Back to Classes' | tutorText"
+  ></a>
+  <h1>{{ (step() === 'edit' ? 'Edit Class' : 'Create New Class') | tutorText }}</h1>
+  @if (step() === 'edit' && !selected()) {
+    <p role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
+  }
+  <form ngNativeValidate (ngSubmit)="save()" class="card grid">
+    <label
+      >{{ 'Class Title' | tutorText
+      }}<input name="title" [(ngModel)]="draft.title" maxlength="200" required pattern=".*\S.*"
+    /></label>
+    @if (prefs().stream) {
+      <p class="registration-summary">{{ draft.stream | tutorText }}</p>
+      <label>
+        {{ 'Class grade' | tutorText }}
+        <select name="grade" [(ngModel)]="draft.grade" required>
+          <option value="" disabled>{{ 'Select grade' | tutorText }}</option>
+          @for (grade of classes.allowedGrades(); track grade) {
+            <option [value]="grade">{{ grade | tutorText }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ 'Teaching Medium' | tutorText }}
+        <select name="medium" [(ngModel)]="draft.medium" required>
+          <option value="" disabled>{{ 'Select medium' | tutorText }}</option>
+          @for (medium of tutor.teachingMedia(); track medium) {
+            <option [value]="medium">{{ medium | tutorText }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        {{ 'Class subject' | tutorText }}
+        <select name="subject" [(ngModel)]="draft.subject" required>
+          <option value="" disabled>{{ 'Select subject' | tutorText }}</option>
+          @for (subject of tutor.subjects(); track subject) {
+            <option [value]="subject">{{ subject | tutorText }}</option>
+          }
+        </select>
+      </label>
+    } @else {
+      <p class="registration-summary">
+        {{ 'Choose your teaching subjects during registration first.' | tutorText }}
+      </p>
+    }
+    <label
+      >{{ 'Class Description' | tutorText
+      }}<textarea
+        name="description"
+        [(ngModel)]="draft.description"
+        maxlength="2000"
+        required
+        pattern=".*\S.*"
+      ></textarea>
+    </label>
+    <fieldset class="class-pricing">
+      <legend>Class pricing</legend>
+      <label for="tutor-hourly-rate">Hourly rate per student (LKR 100–500)</label>
+      <input id="tutor-hourly-rate" type="range" min="100" max="500" step="1"
+        name="hourlyRateSlider" [ngModel]="draft.proposedHourlyRate ?? 300"
+        (ngModelChange)="draft.proposedHourlyRate = +$event" aria-describedby="tutor-commission-note" />
+      <label for="tutor-hourly-amount">Rate in LKR</label>
+      <input id="tutor-hourly-amount" type="number" min="100" max="500" step="1"
+        name="hourlyRateAmount" [(ngModel)]="draft.proposedHourlyRate" required />
+      <p id="tutor-commission-note">The proposed platform commission is 20% of tuition. The remaining 80% is your estimated share.</p>
+    </fieldset>
+    @if (classes.error()) {
+      <p role="alert">{{ classes.error() | tutorText }}</p>
+    }
+    @if (dirty()) {
+      <p role="status">{{ 'You have unsaved changes.' | tutorText }}</p>
+    }
+    <div class="actions">
+      <button
+        type="submit"
+        [disabled]="
+          saving ||
+          !classes.account.canEditLocal() ||
+          !tutor.subjects().length ||
+          (step() === 'edit' && !selected())
+        "
+      >
+        {{ 'Save & Continue' | tutorText }}</button><button type="button" (click)="cancel()">
+        {{ 'Cancel' | tutorText }}
+      </button>
+    </div>
+  </form>
+} @else if (step() === 'resources' && selected(); as row) {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/classes"
+    [queryParams]="{ step: 'edit', id: row.localId }"
+    [aria-label]="'Edit Class' | tutorText"
+  ></a>
+  <h1>{{ 'Learning Resources' | tutorText }}</h1>
+  <section class="card">
+    <h2>{{ row.title }}</h2>
+    <label class="resource-picker"
+      ><strong>{{ 'Choose a learning resource' | tutorText }}</strong
+      ><span>{{ resource()?.name || ('Click to select a PDF, JPG or PNG' | tutorText) }}</span
+      ><input
+        #picker
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png"
+        [disabled]="busy"
+        (change)="selectFile(picker)"
+        [aria-label]="'Choose a learning resource' | tutorText"
+    /></label>
+    <p>{{ 'PDF, JPG or PNG · up to 5 MB' | tutorText }}</p>
+    @if (fileError) {
+      <p role="alert">{{ fileError | tutorText }}</p>
+    }
+    @if (busy) {
+      <p role="status">{{ 'Saving file…' | tutorText }}</p>
+    }
+    <ur-document-preview [assetId]="row.resourceId" />
+    <div class="actions">
+      <a
+        class="primary"
+        routerLink="/teacher/classes"
+        [queryParams]="{ step: 'review', id: row.localId }"
+        >{{ 'Review Subject' | tutorText }}</a><a
+        routerLink="/teacher/classes"
+        [queryParams]="{ step: 'edit', id: row.localId }"
+        >{{ 'Edit Class' | tutorText }}</a
+      >
+    </div>
+  </section>
+} @else if ((step() === 'review' || step() === 'details') && selected(); as row) {
+  <a
+    class="tutor-back-icon"
+    routerLink="/teacher/classes"
+    [aria-label]="'Back to Classes' | tutorText"
+  ></a>
+  <h1>{{ 'Class draft details' | tutorText }}</h1>
+  <section class="card subject-review">
+    <header class="subject-review-heading">
+      <span class="draft-badge">{{ 'Private local draft' | tutorText }}</span>
+      <h2>{{ row.title }}</h2>
+      <p>
+        {{ row.grade | tutorText }} · {{ row.subject | tutorText }} · {{ row.medium | tutorText }}
+      </p>
+    </header>
+    <p>{{ row.description }}</p>
+    <dl class="subject-details">
+      <dt>{{ 'Hourly Pricing' | tutorText }}</dt>
+      <dd>{{ platformPricing | tutorText }}</dd>
+      <dt>{{ 'Default batch capacity (Max 20)' | tutorText }}</dt>
+      <dd>{{ row.capacity }}</dd>
+      <dt>{{ 'Dependent batches' | tutorText }}</dt>
+      <dd>{{ count(row.localId) }}</dd>
+      <dt>{{ 'Availability' | tutorText }}</dt>
+      <dd>{{ 'Availability unavailable; no seats are confirmed.' | tutorText }}</dd>
+    </dl>
+    <section class="publish-note">
+      <h2>{{ 'Publishing Checklist' | tutorText }}</h2>
+      <p>
+        {{
+          'Confirmed teacher approval and class approval are required before publication.'
+            | tutorText
+        }}
+      </p>
+      <p>
+        {{
+          'Pricing and publication contracts are unavailable. Server actions are disabled.'
+            | tutorText
+        }}
+      </p>
+      <p role="status">{{ application.label() | tutorText }}</p>
+    </section>
+    <div class="actions">
+      <button disabled>{{ 'Submit for Review' | tutorText }}</button><button disabled>
+        {{ 'Publish class' | tutorText }}</button
+      ><a routerLink="/teacher/classes" [queryParams]="{ step: 'edit', id: row.localId }">{{
+        'Edit Class' | tutorText
+      }}</a
+      ><a routerLink="/teacher/batches" [queryParams]="{ classId: row.localId }">{{
+        'Manage batches' | tutorText
+      }}</a
+      ><button type="button" (click)="discard(row)">
+        {{ 'Discard private draft' | tutorText }}
+      </button>
+    </div>
+  </section>
+} @else if (step()) {
+  <h1>{{ 'Subjects & Classes' | tutorText }}</h1>
+  <p role="alert">{{ 'Selected private draft is unavailable.' | tutorText }}</p>
+  <a routerLink="/teacher/classes">{{ 'Back to Classes' | tutorText }}</a>
+} @else {
+  <h1>{{ 'Subjects & Classes' | tutorText }}</h1>
+  <div class="class-overview">
+    <a
+      class="overview-card subject-card"
+      routerLink="/teacher/classes"
+      [queryParams]="{ step: 'create' }"
+      ><span class="overview-icon" aria-hidden="true"
+        ><lucide-icon [img]="bookIcon" [size]="28"></lucide-icon
+      ></span>
+      <div>
+        <h2>{{ 'My Classes' | tutorText }}</h2>
+        <p>{{ 'Create an independent private class draft.' | tutorText }}</p>
+      </div>
+      <span class="overview-action">{{ 'Create Class' | tutorText }}</span></a
+    ><a class="overview-card schedule-card" routerLink="/teacher/schedule"
+      ><span class="overview-icon" aria-hidden="true"
+        ><lucide-icon [img]="calendarIcon" [size]="28"></lucide-icon
+      ></span>
+      <div>
+        <h2>{{ 'Class Schedule' | tutorText }}</h2>
+        <p>{{ 'Private schedules remain separate from confirmed classes.' | tutorText }}</p>
+      </div>
+      <span class="overview-action">{{ 'View Class Schedule' | tutorText }}</span></a
+    >
+  </div>
+  @if (classes.legacyHeld() || classes.legacyBatchCount()) {
+    <section class="card">
+      <h2>{{ 'Legacy drafts retained separately' | tutorText }}</h2>
+      <p>
+        {{
+          'Unowned drafts and batches are preserved without assigning them to this account.'
+            | tutorText
+        }}
+      </p>
+      <p>{{ 'Unlinked legacy batches' | tutorText }}: {{ classes.legacyBatchCount() }}</p>
+      <button type="button" [disabled]="!classes.canImportLegacy()" (click)="recover()">
+        {{ 'Recover eligible legacy class draft' | tutorText }}
+      </button>
+    </section>
+  }
+  <section class="class-list" [attr.aria-label]="'Private class drafts' | tutorText">
+    @for (row of classes.offerings(); track row.localId) {
+      <article class="card">
+        <span class="draft-badge">{{ 'Private local draft' | tutorText }}</span>
+        <h2>{{ row.title }}</h2>
+        <p>
+          {{ row.grade | tutorText }} · {{ row.subject | tutorText }} · {{ row.medium | tutorText }}
+        </p>
+        <p>{{ row.description }}</p>
+        <p>{{ 'Dependent batches' | tutorText }}: {{ count(row.localId) }}</p>
+        <p>{{ 'Availability unavailable; no seats are confirmed.' | tutorText }}</p>
+        <div class="actions">
+          <a routerLink="/teacher/classes" [queryParams]="{ step: 'details', id: row.localId }">{{
+            'Details' | tutorText
+          }}</a><a
+            routerLink="/teacher/classes"
+            [queryParams]="{ step: 'edit', id: row.localId }"
+            >{{ 'Edit Class' | tutorText }}</a
+          ><a routerLink="/teacher/batches" [queryParams]="{ classId: row.localId }">{{
+            'Manage batches' | tutorText
+          }}</a
+          ><button type="button" (click)="discard(row)">
+            {{ 'Discard private draft' | tutorText }}
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <p class="card">{{ 'No private class drafts yet.' | tutorText }}</p>
+    }
+  </section>
+  <section class="card">
+    <h2>{{ 'Confirmed class offerings' | tutorText }}</h2>
+    @if (classes.confirmed(); as rows) {
+      @for (row of rows; track row.serverReference) {
+        <article>
+          <h3>{{ row.title }}</h3>
+          <p>{{ row.statusLabel || ('Status unavailable' | tutorText) }}</p>
+          <p>{{ row.pricingText || ('Pricing unavailable' | tutorText) }}</p>
+          @for (batch of row.batches; track batch.serverReference) {
+            <p>
+              {{ batch.name }} · {{ 'Student capacity (Max 20)' | tutorText }}:
+              {{ batch.capacity }} · {{ 'Availability' | tutorText }}:
+              {{
+                batch.availableSeats === null
+                  ? ('Currently unavailable' | tutorText)
+                  : batch.availableSeats
+              }}
+            </p>
+          }
+          <button disabled>{{ 'Edit server offering' | tutorText }}</button>
+        </article>
+      } @empty {
+        <p>{{ 'No confirmed class offerings.' | tutorText }}</p>
+      }
+    } @else {
+      <p>{{ 'Confirmed class information is unavailable.' | tutorText }}</p>
+    }
+  </section>
+}
+<ur-draft-confirmation />
+
+<a class="button secondary" routerLink="/teacher/schedule">{{
+  'Manage private schedules' | tutorText
+}}</a>
+
+<ur-class-change scope="class" />

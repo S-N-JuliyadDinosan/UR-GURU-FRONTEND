@@ -22,8 +22,18 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               {
+                "glob": "pdf.worker.min.mjs",
+                "input": "node_modules/pdfjs-dist/build",
+                "output": "pdfjs"
+              },
+              {
                 "glob": "**/*",
                 "input": "apps/web/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "apps/web/src/assets",
+                "output": "assets"
               }
             ],
             "styles": [
@@ -103,6 +113,11 @@
               {
                 "glob": "**/*",
                 "input": "apps/admin/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "apps/admin/src/assets",
+                "output": "assets"
               }
             ],
             "styles": [

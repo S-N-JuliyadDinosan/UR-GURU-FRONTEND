@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" fill="none">
+  <ellipse cx="118" cy="134" rx="76" ry="8" fill="#042E2B" fill-opacity="0.28"/>
+  <!-- Small plant pot -->
+  <path d="M24 94h28l-4 34H28l-4-34Z" fill="#D9F2EC"/>
+  <path d="M22 90h32a2 2 0 0 1 2 2v4H20v-4a2 2 0 0 1 2-2Z" fill="#EFFAF7"/>
+  <!-- Pencils -->
+  <rect x="30" y="64" width="4" height="26" rx="1.5" transform="rotate(-14 30 64)" fill="#FBBF24"/>
+  <rect x="43" y="62" width="4" height="28" rx="1.5" transform="rotate(11 43 62)" fill="#5EEAD4"/>
+  <!-- Leaves -->
+  <path d="M38 90c-2-18-16-28-24-28 2 14 10 24 24 28Z" fill="#2DD4BF"/>
+  <path d="M38 90c2-22 15-34 24-34-2 16-10 28-24 34Z" fill="#10B981"/>
+  <path d="M38 90c0-20-3-36 0-46 5 10 6 26 0 46Z" fill="#34D399"/>
+  <!-- Bottom book -->
+  <rect x="64" y="106" width="128" height="22" rx="6" fill="#0F766E"/>
+  <rect x="74" y="110" width="114" height="14" rx="4" fill="#E6F7F4"/>
+  <path d="M64 112a6 6 0 0 1 6-6h8v22h-8a6 6 0 0 1-6-6v-10Z" fill="#14B8A6"/>
+  <!-- Middle book -->
+  <rect x="74" y="82" width="116" height="22" rx="6" fill="#115E59"/>
+  <rect x="84" y="86" width="102" height="14" rx="4" fill="#F3FBF9"/>
+  <path d="M74 88a6 6 0 0 1 6-6h8v22h-8a6 6 0 0 1-6-6v-10Z" fill="#2DD4BF"/>
+  <!-- Top book -->
+  <rect x="84" y="60" width="102" height="20" rx="6" fill="#0D9488"/>
+  <rect x="93" y="64" width="89" height="12" rx="3.5" fill="#E0F5F1"/>
+  <path d="M84 66a6 6 0 0 1 6-6h7v20h-7a6 6 0 0 1-6-6v-8Z" fill="#5EEAD4"/>
+  <!-- Graduation cap -->
+  <path d="M104 42v16c0 6 14 10 30 10s30-4 30-10V42H104Z" fill="#063B38"/>
+  <path d="M134 18 84 36l50 18 50-18-50-18Z" fill="#0B4F4A"/>
+  <path d="M134 18 84 36l50 18 50-18-50-18Z" stroke="#5EEAD4" stroke-opacity="0.35" stroke-width="1.5"/>
+  <circle cx="134" cy="36" r="3.5" fill="#FBBF24"/>
+  <path d="M134 36c14 2 28 7 34 14v18" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="168" cy="69" r="3.5" fill="#FBBF24"/>
+</svg>

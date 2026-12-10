@@ -1,0 +1,130 @@
+.application-card {
+  box-sizing: border-box;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #cde8e3;
+  border-radius: 18px;
+  padding: clamp(16px, 4vw, 24px);
+  color: #14234b;
+  overflow-wrap: anywhere;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+h2 {
+  font-size: 22px;
+  margin: 4px 0 16px;
+}
+h3 {
+  font-size: 16px;
+  margin-top: 22px;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  color: #536784;
+  margin: 0;
+}
+.status {
+  display: inline-block;
+  background: #eaf3ff;
+  color: #1745ae;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.summary {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  margin-block: 22px;
+}
+.summary dt {
+  font-weight: 700;
+}
+.summary dd {
+  margin: 0;
+}
+.notice {
+  background: #f3f8ff;
+  border: 1px solid #cde8e3;
+  border-radius: 12px;
+  padding: 14px;
+}
+.feedback {
+  white-space: pre-wrap;
+}
+.error {
+  color: #b42318;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-block: 18px;
+}
+.actions a,
+.actions button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #b7cdf3;
+  background: #fff;
+  color: #1644bd;
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-height: 44px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.actions a:focus-visible,
+.actions button:focus-visible {
+  outline: 3px solid #74b7ff;
+  outline-offset: 3px;
+}
+.evidence {
+  padding: 0;
+  list-style: none;
+}
+.evidence li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #e2ecfa;
+  padding-block: 12px;
+}
+.footnote {
+  font-size: 12px;
+  color: #536784;
+  line-height: 1.65;
+}
+p,
+li {
+  line-height: 1.65;
+}
+@media (max-width: 440px) {
+  .summary {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .summary dd {
+    margin-bottom: 12px;
+  }
+  .actions > * {
+    width: 100%;
+  }
+}

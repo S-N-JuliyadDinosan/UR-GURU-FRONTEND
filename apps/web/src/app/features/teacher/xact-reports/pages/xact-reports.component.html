@@ -1,0 +1,90 @@
+<a
+  class="tutor-back-icon"
+  routerLink="/teacher/dashboard"
+  [aria-label]="'Back to dashboard' | tutorText"
+  [title]="'Back to dashboard' | tutorText"
+></a>
+<h1>{{ 'XACT Reports' | tutorText }}</h1>
+@if (error()) {
+  <p class="panel" role="alert">{{ error() | tutorText }}</p>
+}
+@if (live()) {
+  <div class="workspace-grid">
+    <section class="panel">
+      <h2>{{ 'Published & Draft Papers' | tutorText }}</h2>
+      @if (loading()) {
+        <p>{{ 'Loading...' | tutorText }}</p>
+      } @else if (serverPapers().length) {
+        <ul>
+          @for (p of serverPapers(); track p.paperId) {
+            <li>
+              <strong>{{ p.title }}</strong> · <span>{{ p.status }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'No server-saved XACT papers found yet.' | tutorText }}</p>
+      }
+      <form ngNativeValidate (ngSubmit)="loadAssignmentResults()">
+        <label
+          >{{ 'Assignment ID' | tutorText
+          }}<input
+            name="assignmentId"
+            [(ngModel)]="assignmentId"
+            [placeholder]="'Enter assignment UUID' | tutorText"
+            required
+        /></label>
+        <button type="submit" [disabled]="loading()">{{ 'Load Results' | tutorText }}</button>
+      </form>
+      <a class="action" routerLink="/teacher/xact">{{ 'Open paper builder' | tutorText }}</a>
+    </section>
+    <section class="panel">
+      <h2>{{ 'Student performance' | tutorText }}</h2>
+      @if (results(); as rows) {
+        @if (rows.length) {
+          <ul>
+            @for (r of rows; track r.studentId) {
+              <li>
+                <strong>{{ r.studentName || r.studentId }}</strong> ·
+                <span>{{ r.attemptStatus }}</span>
+                @if (r.score !== null && r.score !== undefined) {
+                  · <span>{{ r.score }}</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>{{ 'No learner submissions for this assignment yet.' | tutorText }}</p>
+        }
+      } @else {
+        <p>{{ 'Enter an assignment ID to see its results.' | tutorText }}</p>
+      }
+    </section>
+  </div>
+} @else {
+  <div class="workspace-grid">
+    <section class="panel">
+      <h2>{{ 'Select a paper' | tutorText }}</h2>
+      <label
+        >{{ 'Performance report' | tutorText
+        }}<select #paper (change)="selection = paper.value">
+          <option value="">{{ 'Choose a paper' | tutorText }}</option>
+          @for (p of workspace.visiblePapers(); track p; let i = $index) {
+            <option [value]="i">
+              {{ p.title }} {{ '· v' | tutorText }}{{ p.version | tutorText }}
+            </option>
+          }
+        </select></label
+      >
+      <a class="action" routerLink="/teacher/xact">{{ 'Open paper builder' | tutorText }}</a>
+    </section>
+    <section class="panel">
+      <h2>{{ 'Student performance' | tutorText }}</h2>
+      @if (selection) {
+        <p>{{ 'No learner submissions for this draft.' | tutorText }}</p>
+      } @else {
+        <p>{{ 'Select a paper to see its results.' | tutorText }}</p>
+      }
+    </section>
+  </div>
+}
