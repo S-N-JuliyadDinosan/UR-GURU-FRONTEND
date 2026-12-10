@@ -170,7 +170,7 @@ header {
   display: inline-block;
   padding: 5px 9px;
   border-radius: 20px;
-  color: #174591;
+  color: #00796b;
   background: #edf5ff;
   font-size: 12px;
   margin-bottom: 8px;
@@ -204,5 +204,5 @@ dialog {
   color: #14234b;
 }
 dialog::backdrop {
-  background: #10234a80;
+  background: #092f3180;
 }

@@ -134,7 +134,7 @@ export class TeacherDashboardApiAdapter implements TeacherDashboardPort {
                     map((pages) => pages.flatMap((page) => page.items.map((session): ConfirmedLesson => ({
                       reference: session.id,
                       title: session.title,
-                      subject: cls.title,
+                      classTitle: cls.title,
                       startsAt: session.scheduledStartAtUtc,
                       timezone: 'Asia/Colombo',
                       durationMinutes: (Date.parse(session.scheduledEndAtUtc) - Date.parse(session.scheduledStartAtUtc)) / 60000,
@@ -284,7 +284,7 @@ export class TeacherClassReadApiAdapter implements TeacherClassReadPort {
   readCurrent(): Observable<ConfirmedClass[]> {
     const ownerId = this.session.current()?.identity?.id ?? '';
     return this.api
-      .get<{ items: { id: string; title: string; status: string; updatedAtUtc?: string | null; createdAtUtc: string }[] }>(
+      .get<{ items: { id: string; title: string; status: string; proposedHourlyRate?: number | null; updatedAtUtc?: string | null; createdAtUtc: string }[] }>(
         '/teacher/classes?page=1&pageSize=50',
       )
       .pipe(
@@ -305,6 +305,7 @@ export class TeacherClassReadApiAdapter implements TeacherClassReadPort {
                     title: cls.title,
                     statusLabel: cls.status || 'Draft',
                     pricingText: null,
+                    proposedHourlyRate: cls.proposedHourlyRate ?? undefined,
                     batches: (batches ?? []).map((b) => ({
                       serverReference: b.id,
                       parentReference: cls.id,

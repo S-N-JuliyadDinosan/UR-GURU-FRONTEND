@@ -152,22 +152,32 @@ it('creates and activates a batch for a server class without a local draft', asy
   };
   const { classes, read } = setup(true, true, false, api);
   const confirmed = response()[0];
-  read.mockReturnValue(of([{ ...confirmed, batches: [] }]));
+  read.mockReturnValue(of([{ ...confirmed, proposedHourlyRate: 300, batches: [] }]));
   const harness = await RouterTestingHarness.create(
     '/teacher/batches?classId=server-class-test&step=create',
   );
   const component = harness.routeDebugElement!.componentInstance as {
     draft: BatchFields;
-    endDate: string;
+    additionalDates: string[];
+    setSessionCount(count: number): void;
+    review(): void;
     save(): Promise<void>;
     activate(id: string): Promise<void>;
   };
 
   const form = harness.routeNativeElement!.querySelector('form')!;
-  expect(form.querySelector('input[name=endDate]')).toBeTruthy();
+  expect(form.querySelector('input[name=sessionCount]')).toBeTruthy();
   expect(form.querySelector('input[name=capacity]')!.getAttribute('max')).toBe('20');
   component.draft = { ...batch('New batch'), duration: 60, timezone: 'Asia/Colombo' };
-  component.endDate = '2027-01-30';
+  component.setSessionCount(5);
+  component.additionalDates = ['2027-01-06', '2027-01-10', '2027-01-20', '2027-01-30'];
+  await component.save();
+  expect(api.post).not.toHaveBeenCalled();
+  component.review();
+  harness.detectChanges();
+  expect(harness.routeNativeElement!.textContent).toContain('1,500.00');
+  expect(harness.routeNativeElement!.textContent).toContain('1,200.00');
+  expect(api.post).not.toHaveBeenCalled();
   read.mockReturnValue(of([{
     ...confirmed,
     batches: [{ ...confirmed.batches[0], name: 'New batch', status: 'Draft' }],
@@ -176,8 +186,9 @@ it('creates and activates a batch for a server class without a local draft', asy
 
   expect(api.post).toHaveBeenCalledWith('/teacher/classes/server-class-test/batches', expect.objectContaining({
     batchName: 'New batch',
-    endsOn: '2027-01-30',
-    schedules: [expect.objectContaining({ dayOfWeek: 'Saturday', effectiveTo: '2027-01-30' })],
+    endsOn: '2027-01-31',
+    schedules: ['2027-01-02', '2027-01-06', '2027-01-10', '2027-01-20', '2027-01-30']
+      .map(date => expect.objectContaining({ effectiveFrom: date, effectiveTo: date })),
   }));
   expect(classes.batches()).toEqual([]);
   harness.detectChanges();

@@ -33,7 +33,11 @@ describe('ClassesPageComponent', () => {
     expect(Array.from(form.elements)
       .filter((element) => element.matches('input, select, textarea'))
       .map((element) => element.getAttribute('name')))
-      .toEqual(['title', 'grade', 'medium', 'subject', 'description']);
+      .toEqual(['title', 'grade', 'medium', 'subject', 'description', 'hourlyRateSlider', 'hourlyRateAmount']);
+    const slider = form.querySelector<HTMLInputElement>('input[name=hourlyRateSlider]')!;
+    expect(slider.min).toBe('100');
+    expect(slider.max).toBe('500');
+    expect(form.textContent).toContain('20%');
     expect(form.querySelector('input[name=title]')!.getAttribute('maxlength')).toBe('200');
     expect(form.querySelector('textarea[name=description]')!.getAttribute('maxlength')).toBe('2000');
 

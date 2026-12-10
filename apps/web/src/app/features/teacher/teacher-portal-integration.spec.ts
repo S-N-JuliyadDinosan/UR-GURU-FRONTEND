@@ -7,6 +7,7 @@ import { expect, it, vi } from 'vitest';
 import { NotificationsPageComponent } from './notifications/pages/notifications.component';
 import { XactReportsPageComponent } from './xact-reports/pages/xact-reports.component';
 import { TeacherDashboardApiAdapter, TeacherRosterApiAdapter } from './teacher-api.adapters';
+import { dashboardSnapshot } from './teacher-account.model';
 import { TeacherWorkspace } from './workspace';
 
 function configure(get: ReturnType<typeof vi.fn>) {
@@ -80,7 +81,9 @@ it('includes sessions beyond the first class and batch and maps net earnings', a
   const result = await firstValueFrom(TestBed.inject(TeacherDashboardApiAdapter).readCurrent());
   expect(result.activeOfferings).toBe(1);
   expect(result.earnings).toEqual({ amount: 1250, currency: 'LKR' });
-  expect(result.sessions).toMatchObject([{ reference: 'lesson', durationMinutes: 60 }]);
+  expect(dashboardSnapshot(result, 'teacher')?.sessions).toMatchObject([
+    { reference: 'lesson', classTitle: 'Second', durationMinutes: 60 },
+  ]);
 });
 
 it('reads owned roster capacity and student names when public batch details are unavailable', async () => {

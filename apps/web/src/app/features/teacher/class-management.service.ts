@@ -164,6 +164,7 @@ export class TeacherClasses {
         grade: fields.grade,
         medium: fields.medium,
         capacity: Number(fields.capacity),
+        proposedHourlyRate: fields.proposedHourlyRate,
         localId: nextId,
         serverReference: serverReference ?? old?.serverReference,
         ownerKey: this.ownerKey(),
@@ -464,6 +465,7 @@ export class TeacherClasses {
         grade: gradeNum,
         medium: fields.medium,
         subjectIds: [subject.id],
+        proposedHourlyRate: fields.proposedHourlyRate,
       };
       const saved = await firstValueFrom(reference
         ? this.api.patch<{ id: string }>(`/teacher/classes/${encodeURIComponent(reference)}`, payload)
@@ -481,7 +483,7 @@ export class TeacherClasses {
     }
   }
 
-  async saveBatchToServer(classId: string, fields: BatchFields, endDate?: string): Promise<string | null> {
+  async saveBatchToServer(classId: string, fields: BatchFields, endDate?: string, sessionDates?: readonly string[]): Promise<string | null> {
     if (!this.api || !this.account.identity() || this.account.preview()) return null;
     const owner = this.account.currentSession();
     this.error.set('');
@@ -507,7 +509,12 @@ export class TeacherClasses {
         this.error.set('Enter a batch end date on or after the start date.');
         return null;
       }
-      const dayOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][start.getUTCDay()];
+      const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      if (sessionDates && (!sessionDates.length || new Set(sessionDates).size !== sessionDates.length ||
+          sessionDates.some(date => date < fields.date || date > endsOn || !scheduleInstant(date, fields.time, timezone)))) {
+        this.error.set('Enter distinct session dates within the batch period.');
+        return null;
+      }
       const pad = (n: number) => String(n).padStart(2, '0');
       const startTime = `${fields.time}:00`;
       const endTime = `${pad(Math.floor(endMinutes / 60))}:${pad(endMinutes % 60)}:00`;
@@ -517,16 +524,14 @@ export class TeacherClasses {
           capacity: Number(fields.capacity),
           startsOn: fields.date,
           endsOn,
-          schedules: [
-            {
-              dayOfWeek,
+          schedules: (sessionDates ?? [fields.date]).map(date => ({
+              dayOfWeek: weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()],
               startTime,
               endTime,
               timeZoneId: timezone,
-              effectiveFrom: fields.date,
-              effectiveTo: endsOn,
-            },
-          ],
+              effectiveFrom: date,
+              effectiveTo: sessionDates ? date : endsOn,
+          })),
         }),
       );
       if (owner !== this.account.currentSession()) return null;

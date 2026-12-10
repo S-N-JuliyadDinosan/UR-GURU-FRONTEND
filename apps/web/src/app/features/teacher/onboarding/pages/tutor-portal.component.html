@@ -2,12 +2,16 @@
   class="access-screen"
   [class.registration-screen]="!!registrationStep()"
   [class.sign-in-screen]="showingSignIn()"
+  [class.verification-status-screen]="verificationPage()?.route === 'verification-status'"
 >
   @if (!registrationStep() && !showingSignIn()) {
     <ur-teacher-session-notice />
   }
   @if (!registrationStep() && !showingWelcome() && !showingSignIn()) {
-    <header class="portal-header">
+    <header
+      class="portal-header"
+      [class.verification-back-row]="verificationPage()?.route === 'verification-status'"
+    >
       <a
         class="tutor-back-icon"
         routerLink="/teacher/portal"
@@ -15,10 +19,10 @@
         [aria-label]="'Back' | tutorText"
         [title]="'Back' | tutorText"
       ></a>
-      <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32" />
-      <span>{{
-        (verificationPage()?.heading ?? 'Tutor Portal') | tutorText
-      }}</span>
+      @if (verificationPage()?.route !== 'verification-status') {
+        <img src="branding/ur-guru-logo-clean.png" alt="" width="32" height="32" />
+        <span>{{ (verificationPage()?.heading ?? 'Tutor Portal') | tutorText }}</span>
+      }
     </header>
   }
 
@@ -26,38 +30,42 @@
     <aside
       class="teacher-auth-visual"
       [class.auth-illustration]="!!registrationStep() || !!verificationPage()"
-      aria-hidden="true"
+      [attr.aria-hidden]="showingSignIn() ? null : 'true'"
     >
+      @if (!showingSignIn()) {
+        <div class="teacher-auth-copy">
+          <div class="visual-brand">
+            <img src="branding/ur-guru-logo-clean.png" alt="" width="44" height="44" />
+            <div>UR GURU<small>A/L Learning Marketplace</small></div>
+          </div>
+          @if (verificationPage()) {
+            <h2>{{ 'Tutor Registration' | tutorText }}</h2>
+          } @else if (!registrationStep()) {
+            <h2>
+              {{ 'Teach. Inspire.' | tutorText }}<br /><span>{{
+                'Shape the future.' | tutorText
+              }}</span>
+            </h2>
+          }
+          <p>{{ 'Join UR GURU to teach and inspire learners.' | tutorText }}</p>
+        </div>
+      }
       <img
         [src]="
-          registrationStep() || verificationPage()
-            ? 'teacher-premium/learning-tools.png'
-            : 'teacher-premium/teacher-hero.png'
+          showingSignIn()
+            ? 'assets/tutor-login-hero.png'
+            : registrationStep() || verificationPage()?.route === 'verification-status'
+              ? 'assets/teacher/registration-books-cap.svg'
+              : verificationPage()
+                ? 'teacher-premium/learning-tools.png'
+                : 'teacher-premium/teacher-hero.png'
         "
-        alt=""
-        width="1536"
-        height="1024"
+        [attr.alt]="showingSignIn() ? 'UR GURU. A/L Learning Marketplace. Teach. Inspire. Shape the future.' : ''"
+        width="1024"
+        height="768"
         fetchpriority="high"
         decoding="async"
       />
-      <div class="teacher-auth-copy">
-        <div class="visual-brand">
-          <img src="branding/ur-guru-logo-clean.png" alt="" width="44" height="44" />
-          <div>UR GURU<small>A/L Learning Marketplace</small></div>
-        </div>
-        @if (verificationPage()) {
-          <h2>{{ 'Tutor Registration' | tutorText }}</h2>
-        } @else if (!registrationStep()) {
-          <h2>
-            {{ 'Teach. Inspire.' | tutorText }}<br /><span>{{
-              'Shape the future.' | tutorText
-            }}</span>
-          </h2>
-        }
-        @if (!showingSignIn()) {
-          <p>{{ 'Join UR GURU to teach and inspire learners.' | tutorText }}</p>
-        }
-      </div>
       @if (!showingSignIn() && registrationStep() !== 1) {
         <div class="teacher-visual-caption">
           {{ 'Your personal teaching workspace' | tutorText }}
@@ -105,7 +113,7 @@
       } @else if (verificationPage()?.route === 'verification-status') {
         <ur-application-status />
         @if (dashboardPreviewEnabled) {
-          <button class="cancel-link" type="button" (click)="previewDashboard()">
+          <button class="cancel-link verification-preview" type="button" (click)="previewDashboard()">
             {{ 'Preview Tutor Dashboard' | tutorText }}
           </button>
         }
@@ -831,7 +839,7 @@
                       <span>{{ 'Account details' | tutorText }}</span>
                     </legend>
                     <div class="registration-fields">
-                      <div class="portal-field">
+                      <div class="portal-field registration-wide">
                         <label for="registration-email">{{ 'Email Address' | tutorText }}</label>
                         <input
                           id="registration-email"
@@ -843,7 +851,7 @@
                           [value]="draft.registration().email"
                         />
                       </div>
-                      <div class="portal-field">
+                      <div class="portal-field registration-wide">
                         <label for="headline">{{ 'Teaching Headline' | tutorText }}</label>
                         <input
                           id="headline"
@@ -972,20 +980,28 @@
             <div class="form-grid">
               <div class="portal-field">
                 <label for="tutor-email">{{ 'Email Address' | tutorText }}</label>
-                <input
-                  #tutorEmailInput
-                  id="tutor-email"
-                  name="email"
-                  type="email"
-                  [placeholder]="'Enter email address' | tutorText"
-                  autocomplete="username"
-                  required
-                  [value]="loginEmail()"
-                  (input)="onLoginEmailChange(tutorEmailInput.value)"
-                  (blur)="onLoginEmailBlur(tutorEmailInput.value)"
-                  [attr.aria-invalid]="emailTouched() && !isEmailValid() ? 'true' : null"
-                  [attr.aria-describedby]="emailTouched() && !isEmailValid() ? 'email-error' : null"
-                />
+                <div class="input-with-icon">
+                  <svg class="field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                  <input
+                    #tutorEmailInput
+                    id="tutor-email"
+                    name="email"
+                    type="email"
+                    [placeholder]="'Enter email address' | tutorText"
+                    autocomplete="username"
+                    required
+                    [value]="loginEmail()"
+                    (input)="onLoginEmailChange(tutorEmailInput.value)"
+                    (change)="onLoginEmailChange(tutorEmailInput.value)"
+                    (animationstart)="syncAutofill(tutorEmailInput.value, tutorPasswordInput.value)"
+                    (blur)="onLoginEmailBlur(tutorEmailInput.value)"
+                    [attr.aria-invalid]="emailTouched() && !isEmailValid() ? 'true' : null"
+                    [attr.aria-describedby]="emailTouched() && !isEmailValid() ? 'email-error' : null"
+                  />
+                </div>
                 @if (emailTouched() && !isEmailValid()) {
                   <small id="email-error" class="field-error" role="alert">
                     {{
@@ -1000,7 +1016,11 @@
 
               <div class="portal-field">
                 <label for="tutor-password">{{ 'Password' | tutorText }}</label>
-                <div class="password-control">
+                <div class="password-control input-with-icon">
+                  <svg class="field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
                   <input
                     #tutorPasswordInput
                     id="tutor-password"
@@ -1011,6 +1031,8 @@
                     required
                     [value]="loginPassword()"
                     (input)="onLoginPasswordChange(tutorPasswordInput.value)"
+                    (change)="onLoginPasswordChange(tutorPasswordInput.value)"
+                    (animationstart)="syncAutofill(tutorEmailInput.value, tutorPasswordInput.value)"
                   />
                   <ng-container
                     *ngTemplateOutlet="

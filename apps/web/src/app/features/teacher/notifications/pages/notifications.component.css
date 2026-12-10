@@ -1,15 +1,15 @@
-:host { display: block; color: #07173f; }
+:host { display: block; color: #092f31; }
 header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 h1, h2 { margin: 0; }
 h1 { font-size: clamp(22px, 4vw, 30px); }
 h2 { font-size: 17px; }
-section { padding: 18px; border: 1px solid #d9e7f7; border-radius: 16px; background: #fff; }
+section { padding: 18px; border: 1px solid #cde8e3; border-radius: 16px; background: #fff; }
 p { color: #536784; }
 
 
-ul { margin:22px 0; padding:6px clamp(12px,3vw,24px); border:1px solid #d9e7f7; background:white; border-radius:17px; list-style:none; }
+ul { margin:22px 0; padding:6px clamp(12px,3vw,24px); border:1px solid #cde8e3; background:white; border-radius:17px; list-style:none; }
 li { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:16px 0; }
-li + li { border-top:1px solid #e3ebf6; }
+li + li { border-top:1px solid #d8ede9; }
 li div {flex:1 1 130px;}
 li p { margin:4px 0 0; font-size:14px; }
 li img { padding:9px; background:#eaf4ff; border-radius:12px; }

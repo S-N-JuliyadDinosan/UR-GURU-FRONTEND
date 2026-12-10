@@ -1,4 +1,5 @@
 import { ClassChangeComponent } from '../../class-change.component';
+import { DecimalPipe } from '@angular/common';
 import { TutorTextPipe } from '../../tutor-text.pipe';
 import { Component, HostListener, computed, effect, inject, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,6 +10,7 @@ import {
   BatchFields,
   LocalBatch,
   validCapacity,
+  validBatchFields,
   batchSchedules,
 } from '../../class-management.model';
 import { DraftConfirmation, DraftConfirmationComponent } from '../../draft-confirmation.component';
@@ -20,6 +22,7 @@ import { DraftConfirmation, DraftConfirmationComponent } from '../../draft-confi
     TutorTextPipe,
     RouterLink,
     FormsModule,
+    DecimalPipe,
     DraftConfirmationComponent,
   ],
   templateUrl: './batches.component.html',
@@ -61,7 +64,64 @@ export class BatchesPageComponent {
   );
   protected readonly step = computed(() => this.params().get('step'));
   protected draft: BatchFields = this.empty();
-  protected endDate = '';
+  protected sessionCount: number | null = null;
+  protected additionalDates: string[] = [];
+  protected reviewing = false;
+  protected reviewError = '';
+  private reviewedRate: number | undefined;
+  protected readonly hourlyRate = computed(() =>
+    this.serverClass()?.proposedHourlyRate ?? this.parent()?.proposedHourlyRate,
+  );
+
+  protected get endDate(): string {
+    const start = new Date(`${this.draft.date}T00:00:00Z`);
+    if (!Number.isFinite(start.getTime())) return '';
+    const end = new Date(start);
+    end.setUTCMonth(start.getUTCMonth() + 1, 0);
+    return end.toISOString().slice(0, 10);
+  }
+
+  protected get sessionDates(): string[] {
+    return [this.draft.date, ...this.additionalDates].sort();
+  }
+
+  protected setSessionCount(count: number | null): void {
+    this.sessionCount = count;
+    const length = count !== null && Number.isInteger(count) && count >= 1 && count <= 31 ? count - 1 : 0;
+    this.additionalDates = Array.from({ length }, (_, index) => this.additionalDates[index] ?? '');
+  }
+
+  protected review(): void {
+    if (!this.serverReference() || this.step() !== 'create' || !this.classes.account.canEditLocal()) return;
+    this.reviewError = '';
+    const dates = this.sessionDates;
+    const duration = this.draft.duration;
+    const [hour, minute] = this.draft.time.split(':').map(Number);
+    if (!validBatchFields(this.draft) || !duration || !Number.isInteger(duration) || hour * 60 + minute + duration >= 1440) {
+      this.reviewError = 'Enter valid batch details and a session that ends before midnight.';
+      return;
+    }
+    if (!this.endDate || dates.length !== this.sessionCount || new Set(dates).size !== dates.length ||
+        dates.some(date => date < this.draft.date || date > this.endDate)) {
+      this.reviewError = 'Choose a different date for each session within the start date’s calendar month.';
+      return;
+    }
+    this.reviewedRate = this.hourlyRate();
+    this.reviewing = true;
+  }
+
+  protected get earningsPreview() {
+    const rate = this.hourlyRate();
+    const duration = this.draft.duration;
+    if (!rate || !this.endDate || !duration || !Number.isInteger(duration) || duration < 1) return null;
+    const tuitionCents = Math.round(rate * duration * this.sessionCount! * 100 / 60);
+    const commissionCents = Math.round(tuitionCents / 5);
+    return {
+      tuition: tuitionCents / 100,
+      commission: commissionCents / 100,
+      earnings: (tuitionCents - commissionCents) / 100,
+    };
+  }
   private baseline = '';
   private editOwner = '';
   private revision?: number;
@@ -98,7 +158,10 @@ export class BatchesPageComponent {
               timezone: row.schedule.timezone,
             }
           : this.empty();
-        this.endDate = '';
+        this.sessionCount = null;
+        this.additionalDates = [];
+        this.reviewing = false;
+        this.reviewError = '';
         this.revision = row?.revision;
         this.editOwner = owner;
         this.baseline = JSON.stringify(this.draft);
@@ -113,7 +176,7 @@ export class BatchesPageComponent {
     return (
       this.step() !== 'details' &&
       this.editOwner === this.classes.ownerKey() &&
-      (JSON.stringify(this.draft) !== this.baseline || !!this.endDate)
+      (JSON.stringify(this.draft) !== this.baseline || this.sessionCount !== null)
     );
   }
   validateCapacity(value: unknown = this.draft.capacity): boolean {
@@ -148,10 +211,14 @@ export class BatchesPageComponent {
     this.saving = true;
     try {
       if (reference && this.step() === 'create') {
-        if (!this.classes.serverWritesAvailable || !this.endDate || !this.draft.duration)
+        if (!this.reviewing || !this.classes.serverWritesAvailable) return;
+        if (this.reviewedRate !== this.hourlyRate()) {
+          this.reviewing = false;
+          this.reviewError = 'The hourly rate changed. Review the updated estimate before creating the batch.';
           return;
-        if (!(await this.classes.saveBatchToServer(reference, this.draft, this.endDate))) return;
-        this.endDate = '';
+        }
+        if (!(await this.classes.saveBatchToServer(reference, this.draft, this.endDate, this.sessionDates))) return;
+        this.sessionCount = null;
         this.baseline = JSON.stringify(this.draft);
         await this.router.navigate(['/teacher/batches'], { queryParams: { classId: reference } });
         return;
@@ -184,11 +251,14 @@ export class BatchesPageComponent {
   protected async reset(): Promise<void> {
     if (this.dirty() && !(await this.confirmation.ask('unsaved'))) return;
     this.baseline = JSON.stringify(this.draft);
+    this.sessionCount = null;
     await this.router.navigate(['/teacher/batches'], {
       queryParams: this.classKey() ? { classId: this.classKey() } : {},
     });
     this.draft = this.empty();
-    this.endDate = '';
+    this.additionalDates = [];
+    this.reviewing = false;
+    this.reviewError = '';
     this.baseline = JSON.stringify(this.draft);
   }
   confirmLeave(): boolean | Promise<boolean> {

@@ -52,7 +52,33 @@
 }
 
 @if (classKey() && (step() === 'create' || (step() === 'edit' && selected() && !selected()?.serverReference))) {
-  <form class="panel batch-panel batch-form" ngNativeValidate (ngSubmit)="save()">
+  @if (reviewing) {
+    <section class="panel batch-panel batch-form" aria-labelledby="batch-review-heading">
+      <h2 id="batch-review-heading">Review monthly batch</h2>
+      <p><strong>{{ draft.name }}</strong> · {{ draft.capacity }} seats</p>
+      <p>Batch period: {{ draft.date }} – {{ endDate }}</p>
+      <p>{{ sessionCount }} sessions · {{ draft.duration }} minutes each · {{ draft.time }} ({{ draft.timezone }})</p>
+      <p>Session dates: {{ sessionDates.join(', ') }}</p>
+      <fieldset>
+        <legend>Monthly earnings per paying student</legend>
+        @if (earningsPreview; as preview) {
+          <dl>
+            <dt>Student tuition</dt><dd>LKR {{ preview.tuition | number:'1.2-2' }}</dd>
+            <dt>Platform commission (20%)</dt><dd>LKR {{ preview.commission | number:'1.2-2' }}</dd>
+            <dt>Estimated tutor earnings</dt><dd>LKR {{ preview.earnings | number:'1.2-2' }}</dd>
+          </dl>
+          <p>Based on LKR {{ hourlyRate() }} per hour, before any other deductions.</p>
+        } @else {
+          <p>Save a proposed hourly rate on the class to see an earnings estimate.</p>
+        }
+      </fieldset>
+      <div class="batch-actions">
+        <button type="button" [disabled]="saving" (click)="reviewing = false">Back to details</button>
+        <button type="button" class="batch-primary" [disabled]="saving || !classes.account.canEditLocal()" (click)="save()">Confirm and create batch</button>
+      </div>
+    </section>
+  } @else {
+  <form class="panel batch-panel batch-form" ngNativeValidate (ngSubmit)="serverReference() && step() === 'create' ? review() : save()">
     <h2>{{ (step() === 'edit' ? 'Edit batch' : 'Create batch') | tutorText }}</h2>
     @if (!serverReference()) {
       <p>{{ 'Private local draft' | tutorText }}</p>
@@ -73,22 +99,24 @@
     <fieldset [disabled]="saving">
       <legend>{{ 'Schedule' | tutorText }}</legend>
       @if (serverReference()) {
-        <p>{{ 'The batch repeats weekly on the weekday of the start date.' | tutorText }}</p>
+        <p>Choose the dates for this month’s sessions. All sessions use the same start time and duration.</p>
       }
       <div class="batch-grid">
         <label>{{ 'Start date' | tutorText }}
           <input type="date" required name="date" [(ngModel)]="draft.date" />
         </label>
         @if (serverReference()) {
-          <label>{{ 'End date' | tutorText }}
-            <input type="date" required name="endDate" [min]="draft.date" [(ngModel)]="endDate" />
+          <label>Number of sessions this month
+            <input type="number" required min="1" max="31" step="1" name="sessionCount"
+              [ngModel]="sessionCount" (ngModelChange)="setSessionCount($event)" />
           </label>
         }
         <label>{{ 'Class time' | tutorText }}
           <input type="time" required name="time" [(ngModel)]="draft.time" />
         </label>
         <label>{{ 'Duration (Minutes)' | tutorText }}
-          <input type="number" min="1" step="1" name="duration" [required]="!!serverReference()" [(ngModel)]="draft.duration" />
+          <input type="number" min="1" step="1" name="duration" [required]="!!serverReference()"
+            [(ngModel)]="draft.duration" />
         </label>
         <label>{{ 'Timezone' | tutorText }}
           <select name="timezone" [(ngModel)]="draft.timezone">
@@ -96,15 +124,23 @@
             <option value="Asia/Colombo">Asia/Colombo</option>
           </select>
         </label>
+        @for (date of additionalDates; track $index; let index = $index) {
+          <label>Session {{ index + 2 }} date
+            <input type="date" required [name]="'sessionDate' + index" [min]="draft.date" [max]="endDate"
+              [(ngModel)]="additionalDates[index]" />
+          </label>
+        }
       </div>
     </fieldset>
+    @if (reviewError) { <p class="batch-error" role="alert">{{ reviewError }}</p> }
     <div class="batch-actions">
       <button type="submit" class="batch-primary" [disabled]="saving || !classes.account.canEditLocal()">
-        {{ 'Save batch' | tutorText }}
+        {{ (serverReference() && step() === 'create' ? 'Review batch' : 'Save batch') | tutorText }}
       </button>
       <button type="button" [disabled]="saving" (click)="reset()">{{ 'Cancel' | tutorText }}</button>
     </div>
   </form>
+  }
 }
 
 @if (serverClass(); as course) {

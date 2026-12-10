@@ -4,7 +4,7 @@
 }
 .papers {
   background: #f6f9ff;
-  color: #10234a;
+  color: #092f31;
   border: 1px solid #b9d5f3;
   border-radius: 22px;
   padding: clamp(16px, 3vw, 28px);
@@ -57,7 +57,7 @@ select {
   border-radius: 10px;
   padding: 12px;
   font: inherit;
-  color: #10234a;
+  color: #092f31;
   background: #fff;
 }
 fieldset {

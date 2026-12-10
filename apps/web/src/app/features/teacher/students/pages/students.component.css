@@ -1,12 +1,12 @@
 :host {
   display: block;
   min-width: 0;
-  color: #07173f;
+  color: #092f31;
 }
 .card {
   padding: 20px;
   margin-top: 16px;
-  border: 1px solid #d9e7f7;
+  border: 1px solid #cde8e3;
   border-radius: 16px;
   background: white;
 }
@@ -24,7 +24,7 @@ select,
 input {
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid #bfd1e9;
+  border: 1px solid #b5dcd5;
   border-radius: 9px;
 }
 .table-scroll {
@@ -39,14 +39,14 @@ table {
 th,
 td {
   padding: 12px 8px;
-  border-bottom: 1px solid #e3ecf6;
+  border-bottom: 1px solid #d8ede9;
 }
 progress {
   width: 100%;
-  accent-color: #0d47ff;
+  accent-color: #00796b;
 }
 a {
-  color: #0733d8;
+  color: #00796b;
 }
 
 .filters > * {

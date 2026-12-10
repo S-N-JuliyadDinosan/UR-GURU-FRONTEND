@@ -2,19 +2,28 @@
 ur-teacher-layout,
 ur-tutor-portal,
 ur-teacher-password-recovery {
-  --teacher-ink: #10234f;
-  --teacher-muted: #526585;
-  --teacher-blue: #1458ef;
-  --teacher-cyan: #23d9ff;
-  --teacher-edge: #c9d9f9;
-  --teacher-glass: linear-gradient(135deg, #fffffffa, #edf3ffef);
-  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  --teacher-ink: #092f31;
+  --teacher-muted: #4b6e6d;
+  --teacher-blue: #00796b;
+  --teacher-cyan: #14b8a6;
+  --teacher-edge: #cde8e3;
+  --teacher-glass: linear-gradient(135deg, #ffffff, #f3fbf9);
+  --tutor-primary: #00796b;
+  --tutor-primary-hover: #00665a;
+  --tutor-primary-active: #005248;
+  --tutor-secondary-text: #00796b;
+  --tutor-secondary-bg: #ffffff;
+  --tutor-secondary-border: #a8dbd2;
+  --tutor-secondary-hover: #eaf7f4;
+  --tutor-focus-ring: #5eead4;
+  --portal-accent: #00796b;
+  font-family: 'Instrument Sans', 'Noto Sans Tamil', 'Noto Sans Sinhala', Inter, 'Segoe UI', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 ur-teacher-layout .tutor-workspace {
-  --portal-accent: #1458ef;
-  --portal-bg: #06143b;
+  --portal-accent: #00796b;
+  --portal-bg: #073b38;
   color: var(--teacher-ink);
 }
 ur-teacher-layout .tutor-workspace .shell {
@@ -96,7 +105,7 @@ ur-teacher-layout .sidebar .nav a:hover {
 ur-teacher-layout .sidebar .nav a.active {
   color: white;
   border-color: #30bfff;
-  background: linear-gradient(110deg, #06aff7, #1646ef 65%, #5030ff);
+  background: linear-gradient(110deg, #0f9d8a, #00796b 65%, #073b38);
   box-shadow:
     0 0 0 1px #ffffff15 inset,
     0 0 20px #087aff55;
@@ -113,13 +122,10 @@ ur-teacher-layout .sidebar .nav a::before {
 }
 ur-teacher-layout .tutor-workspace .content {
   position: relative;
-  padding: 0 clamp(20px, 2.8vw, 44px) 40px;
-  background:
-    radial-gradient(ellipse at 100% 0%, #1765da7a, transparent 48%),
-    radial-gradient(ellipse at 0 90%, #4828ae45, transparent 55%),
-    linear-gradient(145deg, #071638, #0c2461 55%, #08204d);
+  padding: 0;
+  background: transparent;
   scrollbar-width: thin;
-  scrollbar-color: #4a6aaf #0a1e4c;
+  scrollbar-color: #8cc9be #f0faf8;
 }
 ur-teacher-layout .tutor-workspace .topbar {
   position: sticky;
@@ -181,39 +187,37 @@ ur-teacher-layout .content > .notice,
 ur-teacher-layout .content .data-notice,
 ur-teacher-layout .content > router-outlet + * > :is(.publish-note, .profile-notice, .notice) {
   padding: 12px 16px;
-  border: 1px solid #6eaeff45;
+  border: 1px solid #cde8e3;
   border-radius: 12px;
-  background: #15376fa8;
-  color: #d8e8ff;
+  background: rgba(240, 250, 248, 0.96);
+  color: #092f31;
   font-size: 14px;
 }
 ur-teacher-layout .content > router-outlet + * {
-  color: var(--teacher-ink);
+  color: var(--teacher-ink, #092f31);
 }
 ur-teacher-layout .content > router-outlet + * > :is(h1, h2, h3),
 ur-teacher-layout .content .dashboard-section > h2 {
-  color: #f1f7ff;
-  letter-spacing: -0.035em;
+  color: #092f31;
+  letter-spacing: -0.025em;
 }
 ur-teacher-layout .content > router-outlet + * > h1 {
-  font-size: clamp(26px, 3vw, 36px);
-  font-weight: 760;
-  margin: 18px 0 8px;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 800;
+  margin: 8px 0 8px;
 }
 ur-teacher-layout .content > router-outlet + * > p {
-  color: #c1d3ee;
-  line-height: 1.7;
+  color: #4b6e6d;
+  line-height: 1.6;
 }
 ur-teacher-layout
   .content
   :is(.card, .panel, .dashboard-card, .profile-card, .subject-card, .class-card, .batch-card) {
   color: var(--teacher-ink);
-  background: var(--teacher-glass);
-  border: 1px solid #d4e2ff;
-  border-radius: 20px;
-  box-shadow:
-    0 14px 34px #020b2d38,
-    0 1px 0 #ffffff inset;
+  background: #ffffff;
+  border: 1px solid #cde8e3;
+  border-radius: 16px;
+  box-shadow: 0 3px 14px rgba(7, 59, 56, 0.06);
 }
 ur-teacher-layout
   .content
@@ -229,22 +233,22 @@ ur-teacher-layout
   :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
   min-height: 46px;
   padding: 12px 14px;
-  border: 1px solid #b9cced;
+  border: 1px solid #b5dcd5;
   border-radius: 11px;
-  background-color: #f9fbff;
-  color: #10234f;
+  background-color: #f9fdfc;
+  color: #092f31;
   font: inherit;
   font-size: 14px;
-  box-shadow: 0 1px 3px #2457a107 inset;
+  box-shadow: 0 1px 3px rgba(7, 59, 56, 0.04) inset;
   max-width: 100%;
 }
 ur-teacher-layout .content :is(input, select, textarea):focus-visible {
-  outline: 3px solid #39b6ff55;
+  outline: 3px solid rgba(20, 184, 166, 0.3);
   outline-offset: 2px;
-  border-color: #237ded;
+  border-color: #00796b;
 }
 ur-teacher-layout .content :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
-  accent-color: #1458ef;
+  accent-color: #00796b;
 }
 ur-teacher-layout .content input::file-selector-button,
 :is(ur-tutor-portal, ur-teacher-password-recovery) .access-screen input::file-selector-button {
@@ -252,72 +256,81 @@ ur-teacher-layout .content input::file-selector-button,
   margin-inline-end: 10px;
   border: 0;
   border-radius: 8px;
-  background: #e0ecff;
-  color: #124ab5;
+  background: #dff3ee;
+  color: #00665a;
   font: inherit;
   font-weight: 650;
   cursor: pointer;
 }
 ur-teacher-layout
   .content
-  :is(button, a.btn, .dashboard-link, .primary, .secondary, .cancel-link, .back) {
+  :is(button:not(.action-tile), a.btn, .primary, .secondary, .cancel-link, .back) {
   border-radius: 11px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 700;
   min-height: 42px;
 }
-ur-teacher-layout .content :is(button.primary, .btn:not(.secondary), .access-primary, a.primary) {
-  color: white;
-  border: 1px solid #4b8bff;
-  background: linear-gradient(105deg, #078ff4, #1642ed 72%, #4133f8);
-  box-shadow:
-    0 5px 14px #164bea2b,
-    0 1px 0 #ffffff40 inset;
+ur-teacher-layout .content :is(button.primary, .btn:not(.secondary):not(.danger), .access-primary, a.primary, .overview-action) {
+  color: #ffffff;
+  border: 1px solid var(--tutor-primary, #00796b);
+  background: var(--tutor-primary, #00796b);
+  box-shadow: 0 4px 12px rgba(0, 121, 107, 0.16);
 }
-ur-teacher-layout .content :is(button.secondary, .dashboard-link, .tutor-back-icon) {
-  color: #174fc1;
-  background: #f4f8ff;
-  border-color: #bdd2f5;
+ur-teacher-layout .content :is(button.primary, .btn:not(.secondary):not(.danger), .access-primary, a.primary, .overview-action):hover:not(:disabled) {
+  background: var(--tutor-primary-hover, #00665a);
+  border-color: var(--tutor-primary-hover, #00665a);
+}
+ur-teacher-layout .content :is(button.primary, .btn:not(.secondary):not(.danger), .access-primary, a.primary, .overview-action):active:not(:disabled) {
+  background: var(--tutor-primary-active, #005248);
+  border-color: var(--tutor-primary-active, #005248);
+}
+ur-teacher-layout .content :is(button.secondary, a.secondary, .btn.secondary, .tutor-back-icon) {
+  color: var(--tutor-secondary-text, #00796b);
+  background: var(--tutor-secondary-bg, #ffffff);
+  border: 1px solid var(--tutor-secondary-border, #a8dbd2);
+}
+ur-teacher-layout .content :is(button.secondary, a.secondary, .btn.secondary, .tutor-back-icon):hover:not(:disabled) {
+  background: var(--tutor-secondary-hover, #eaf7f4);
 }
 ur-teacher-layout .content :is(button, a):focus-visible {
-  outline: 3px solid #27cfff;
-  outline-offset: 3px;
+  outline: 2px solid var(--tutor-focus-ring, #5eead4);
+  outline-offset: 2px;
 }
 ur-teacher-layout .content button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 ur-teacher-layout .content table {
   border-collapse: separate;
   border-spacing: 0;
   width: 100%;
-  color: #142b55;
+  color: #092f31;
   font-size: 14px;
 }
 ur-teacher-layout .content th {
-  background: #dce8ff;
+  background: #e3f4f0;
   font-weight: 700;
 }
 ur-teacher-layout .content :is(th, td) {
   padding: 15px 12px;
-  border-color: #cfddf5;
+  border-color: #cde8e3;
 }
 ur-teacher-layout .content tbody tr:nth-child(even) {
-  background: #eaf1ff70;
+  background: #f4fbf9;
 }
 ur-teacher-layout .content :is(.resource-picker, .document-picker, .picker) {
-  border-color: #8eb6f1;
-  background: linear-gradient(130deg, #f6faff, #e8f0ff);
+  border-color: #9bd6cb;
+  background: linear-gradient(130deg, #f7fcfb, #e8f7f3);
 }
 ur-teacher-layout .content dialog {
-  color: #14294f;
-  background: var(--teacher-glass);
-  border: 1px solid white;
-  border-radius: 22px;
-  box-shadow: 0 24px 100px #020b3870;
+  color: #092f31;
+  background: #ffffff;
+  border: 1px solid #cde8e3;
+  border-radius: 20px;
+  box-shadow: 0 24px 80px rgba(7, 59, 56, 0.25);
 }
 ur-teacher-layout .content dialog::backdrop {
-  background: #020c32b3;
+  background: rgba(6, 50, 47, 0.65);
   backdrop-filter: blur(6px);
 }
 ur-teacher-layout .content .profile-card > header {
@@ -587,7 +600,7 @@ ur-tutor-portal .access-screen .teacher-auth-layout .registration-steps li[aria-
     grid-template-columns: 210px minmax(0, 1fr);
   }
   ur-teacher-layout .tutor-workspace .content {
-    padding-inline: 20px;
+    padding-inline: 0;
   }
   .teacher-auth-layout {
     gap: 24px;
@@ -810,7 +823,7 @@ ur-tutor-portal
   form
   > p
   a {
-  color: var(--sign-in-blue, #0d47ff);
+  color: var(--sign-in-blue, #00796b);
   font-weight: 600;
   text-decoration: none;
 }
@@ -1082,153 +1095,263 @@ ur-tutor-portal .access-screen.registration-screen {
   }
 }
 
+@keyframes tutorAutofillStart {
+  from { opacity: 0.99; }
+  to { opacity: 1; }
+}
+
 ur-tutor-portal .access-screen.sign-in-screen {
-  --sign-in-blue: #2451c5;
+  --sign-in-blue: #00796b;
   display: grid;
-  background: #fff;
-  color: #152441;
+  min-height: 100dvh;
+  background: linear-gradient(145deg, #f7fcfb 0%, #eaf8f5 100%);
+  color: #092f31;
 
   .teacher-auth-layout {
+    position: relative;
     max-width: none;
-    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1fr);
+    width: 100%;
+    min-height: 100dvh;
+    grid-template-columns: minmax(360px, 46fr) 54fr;
     align-items: stretch;
     gap: 0;
     margin: 0;
     padding: 0;
+    background: linear-gradient(145deg, #f9fdfc 0%, #eaf8f5 100%);
   }
 
   .teacher-auth-visual {
     position: relative;
     top: auto;
+    max-width: none;
+    overflow: hidden;
     border-radius: 0;
-    background: #0e224a;
     box-shadow: none;
   }
 
   .teacher-auth-visual > img {
-    flex: 1 0 265px;
-    height: 265px;
-    object-position: 72% 26%;
-  }
-
-  .teacher-auth-copy {
-    padding: clamp(28px, 4vw, 44px);
-    background: none;
-  }
-
-  .visual-brand {
-    font-size: 21px;
-    letter-spacing: 0;
-  }
-
-  .teacher-auth-copy h2 {
-    max-width: none;
-    margin: 34px 0 0;
-    font-size: clamp(29px, 3.3vw, 43px);
-    letter-spacing: -0.04em;
-    line-height: 1.15;
-
-    span {
-      color: #a9c9ff;
-    }
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left top;
+    display: block;
   }
 
   .portal-content {
+    position: relative;
+    z-index: 3;
     display: grid;
-    align-items: center;
+    place-items: center;
+    width: 100%;
+    max-width: none;
+    padding: clamp(28px, 4vw, 64px);
+    background: transparent;
   }
 
   .portal-panel {
-    padding: clamp(28px, 5vw, 60px);
+    position: relative;
+    z-index: 1;
+    width: min(100%, 540px);
+    padding: 0;
     border: 0;
     border-radius: 0;
-    background: #fff;
+    background: transparent;
     box-shadow: none;
     backdrop-filter: none;
   }
 
   h1 {
     margin-bottom: 8px;
-    font-size: clamp(27px, 3.2vw, 36px);
-    font-weight: 750;
-    letter-spacing: -0.035em;
+    font-size: clamp(28px, 2.4vw, 36px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #092f31;
   }
 
   .portal-status {
-    margin-bottom: 26px;
-    color: #52627a;
+    margin-bottom: 28px;
+    font-size: 14.5px;
+    color: #4b6e6d;
+  }
+
+  .portal-field label {
+    color: #092f31;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  .input-with-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .field-icon {
+    position: absolute;
+    inset-inline-start: 16px;
+    color: #092f31;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    z-index: 2;
   }
 
   .portal-field input {
-    min-height: 50px;
-    border-color: #c7d3e4;
-    border-radius: 9px;
-    background: #fff;
+    width: 100%;
+    min-height: 60px;
+    padding: 14px 18px !important;
+    padding-inline-start: 52px !important;
+    border: 1px solid #b5dcd5;
+    border-radius: 12px;
+    background: #eef9f6;
+    color: #092f31;
     font-size: 16px;
 
     &::placeholder {
-      color: #65748a;
+      color: #5c7d7b;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #14b8a6;
+      outline-offset: 2px;
+      border-color: #00796b;
+      background: #ffffff;
     }
 
     &[aria-invalid='true'] {
       border-color: #b42318;
     }
+
+    &:-webkit-autofill,
+    &:-webkit-autofill:hover,
+    &:-webkit-autofill:focus {
+      animation-name: tutorAutofillStart;
+      animation-duration: 0.01s;
+      -webkit-box-shadow: 0 0 0 1000px #eef9f6 inset;
+      -webkit-text-fill-color: #092f31;
+      caret-color: #092f31;
+      transition: background-color 9999s ease-out 0s;
+    }
   }
 
-  .password-recovery-link a {
-    text-underline-offset: 3px;
+  .password-control.input-with-icon input {
+    padding-inline-end: 52px !important;
+  }
+
+  .password-toggle {
+    position: absolute;
+    right: 10px;
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #092f31;
+    cursor: pointer;
+    z-index: 2;
+
+    &:hover {
+      background: rgba(0, 121, 107, 0.08);
+      color: #00796b;
+    }
+  }
+
+  .password-recovery-link {
+    margin: 10px 0 22px;
+    text-align: right;
+
+    a {
+      color: #00796b;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      text-underline-offset: 3px;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .form-actions {
+    display: grid;
+    gap: 14px;
   }
 
   :is(.access-primary, .cancel-link) {
-    min-height: 48px;
-    border-radius: 9px;
+    width: 100%;
+    min-height: 58px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
     box-shadow: none;
   }
 
   .access-primary {
-    border: 1px solid transparent;
-    background: var(--sign-in-blue);
-    color: #fff;
+    border: 1px solid #00796b;
+    background: #00796b;
+    color: #ffffff;
 
     &:hover:enabled {
-      background: #1b409f;
+      background: #00665a;
+      border-color: #00665a;
     }
 
     &:disabled {
-      background: #e7edf6;
-      color: #4f607a;
+      background: #dff0ec;
+      border-color: #cde8e3;
+      color: #557a77;
       opacity: 1;
     }
   }
 
   .cancel-link {
-    border-color: #c7d3e4;
-    color: #2f4569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid #00796b;
+    color: #00796b;
+    text-decoration: none;
 
     &:hover {
-      background: #f2f6fc;
+      background: #eaf7f4;
     }
   }
 
   :is(input, button, a):focus-visible {
-    outline: 2px solid var(--sign-in-blue);
+    outline: 2px solid #14b8a6;
     outline-offset: 2px;
   }
 
-  @media (max-width: 760px) {
+  @media (max-height: 760px) {
+    .portal-content {
+      padding: 24px clamp(20px, 3vw, 48px);
+    }
+  }
+
+  @media (max-width: 880px) {
     .teacher-auth-layout {
+      overflow-y: auto;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto 1fr;
     }
 
-    .teacher-auth-visual > img,
-    .teacher-auth-copy h2 {
-      display: none;
+    .teacher-auth-visual > img {
+      position: relative;
+      height: min(70vw, 340px);
     }
 
-    .teacher-auth-copy,
+    .portal-content {
+      padding: 24px 18px 36px;
+    }
+
     .portal-panel {
-      padding: 24px;
+      width: min(100%, 480px);
     }
   }
 }
@@ -1441,21 +1564,182 @@ ur-teacher-layout .sidebar .nav a[href$='/settings']::before {
   mask-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%208a4%204%200%201%201%200%208%204%204%200%200%201%200-8%20M9%202h6l1%204%204%201%202%205-3%203v5l-5%202-3-3H6l-4-5%203-3V6Z%22%2F%3E%3C%2Fsvg%3E');
 }
 
-/* Tutor registration: quieter canvas and a more focused application form. */
-ur-tutor-portal .access-screen.registration-screen {
+ur-tutor-portal .access-screen.verification-status-screen {
+  --verification-emerald: #006b57;
+  min-height: 100dvh;
   background:
-    radial-gradient(circle at 0 0, #dceaff 0, transparent 36%),
-    radial-gradient(circle at 100% 100%, #e7efff 0, transparent 38%),
-    #f3f6fb;
+    radial-gradient(ellipse at -5% -26%, transparent 37%, #16dcc3 37.3%, #08786b 38%, transparent 46%),
+    radial-gradient(ellipse at 105% 120%, #08786b 22%, #13c8af 30%, transparent 30.5%),
+    linear-gradient(135deg, #043a35, #06564e 70%, #043d37);
+
+  .portal-header.verification-back-row {
+    box-sizing: border-box;
+    position: static;
+    max-width: 1700px;
+    min-height: 0;
+    margin-inline: auto;
+    padding: 20px clamp(24px, 4vw, 56px) 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .teacher-auth-layout {
+    max-width: 1700px;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(20px, 2.4vw, 42px);
+    padding: 16px clamp(24px, 4vw, 56px) clamp(24px, 4vw, 56px);
+  }
+
+  .teacher-auth-visual.auth-illustration {
+    position: relative;
+    top: auto;
+    max-width: none;
+    min-height: 0;
+    border: 1px solid #438f84;
+    border-radius: 28px;
+    background: radial-gradient(ellipse at 55% 70%, #087b6c, #03433c 70%);
+    box-shadow: 0 20px 40px #00252255;
+
+    .teacher-auth-copy {
+      padding: clamp(24px, 3vw, 52px);
+      background: transparent;
+    }
+
+    h2::after {
+      content: '';
+      display: block;
+      width: 78px;
+      height: 6px;
+      margin-top: 14px;
+      border-radius: 6px;
+      background: #39e4ce;
+    }
+
+    > img {
+      width: 85%;
+      height: clamp(230px, 38vh, 365px);
+      margin: 0 auto 96px;
+      object-fit: contain;
+    }
+
+    .teacher-visual-caption {
+      border-color: #62b9ac;
+      background: #076457;
+      color: white;
+    }
+  }
+
+  .teacher-auth-layout .portal-content {
+    max-width: none;
+    min-width: 0;
+    color: #fff;
+  }
+}
+
+:is(ur-tutor-portal .access-screen.verification-status-screen, ur-teacher-verification) {
+  --verification-emerald: #006b57;
+  .application-card {
+    padding: clamp(20px, 2.4vw, 40px);
+    border-color: #c9e9e3;
+    border-radius: 24px;
+    background: linear-gradient(120deg, #fff, #eefbf8);
+    color: #112b2c;
+
+    h2 { font-size: clamp(24px, 2vw, 34px); }
+    .eyebrow { color: var(--verification-emerald); }
+    .status { background: #c3f4e8; color: #06463a; }
+
+    .application-detail {
+      margin: 0;
+      padding-block: 8px;
+      border-bottom: 1px solid #d8ece7;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 18px;
+      border-top: 1px solid #cfe6e0;
+
+      > :is(a, button) {
+        min-width: 0;
+        min-height: 46px;
+        border-color: var(--verification-emerald);
+        background: #f3fffc;
+        color: #075448;
+        text-align: center;
+
+        &:hover:not(:disabled) { background: #d4f5ec; }
+        &:focus-visible { outline-color: var(--verification-emerald); }
+      }
+
+      > .edit-application-profile {
+        background: var(--verification-emerald);
+        color: white;
+
+        &:hover { background: #045446; }
+      }
+    }
+
+    .footnote {
+      margin-bottom: 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #ddf3ed;
+      color: #17443d;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .application-card .actions { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+ur-tutor-portal .access-screen.verification-status-screen {
+  .verification-preview {
+    margin-top: 18px;
+    border-color: #a0e3d5;
+    background: #ccf8ee;
+    color: #064b3d;
+  }
+
+  @media (max-width: 1000px) {
+    .teacher-auth-layout { grid-template-columns: minmax(0, 1fr); }
+    .teacher-auth-visual.auth-illustration {
+      > img, .teacher-visual-caption { display: none; }
+    }
+  }
+
+}
+
+/* Tutor registration: emerald & teal shell across all six wizard steps. */
+ur-tutor-portal .access-screen.registration-screen {
+  --reg-ink: #092f31;
+  --reg-muted: #4b6e6d;
+  --reg-primary: #00796b;
+  --reg-primary-hover: #00665a;
+  --reg-border: #cde8e3;
+  --reg-input-border: #b5dcd5;
+  --reg-input-bg: #f2fbf9;
+  --reg-head-bg: #e2f5f0;
+  background:
+    radial-gradient(ellipse 52% 48% at 96% 4%, rgba(20, 184, 166, 0.22) 0%, transparent 68%),
+    radial-gradient(ellipse 48% 45% at 4% 98%, rgba(13, 148, 136, 0.18) 0%, transparent 68%),
+    linear-gradient(145deg, #effaf7 0%, #e3f6f1 100%);
 
   .teacher-auth-layout {
     box-sizing: border-box;
-    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
-    max-width: 1450px;
+    grid-template-columns: clamp(230px, 17vw, 285px) minmax(0, 1fr);
+    max-width: none;
+    width: 100%;
     min-height: 100dvh;
-    gap: clamp(20px, 2.8vw, 40px);
+    gap: 20px;
     align-items: stretch;
-    padding-block: clamp(16px, 2.2vh, 28px);
+    padding: clamp(16px, 3vh, 28px) clamp(18px, 2.5vw, 48px);
   }
 
   .teacher-auth-visual.auth-illustration {
@@ -1465,37 +1749,51 @@ ur-tutor-portal .access-screen.registration-screen {
     justify-content: space-between;
     min-height: 0;
     height: 100%;
-    border: 1px solid #31579b;
+    border: 1px solid rgba(94, 234, 212, 0.2);
     border-radius: 24px;
     background:
-      radial-gradient(circle at 50% 62%, #177ee289, transparent 48%),
-      linear-gradient(155deg, #071a46, #123f83);
-    box-shadow: 0 22px 46px #16366b22;
+      radial-gradient(ellipse 115% 42% at 62% 38%, rgba(20, 184, 166, 0.26) 0%, transparent 62%),
+      radial-gradient(ellipse 110% 38% at 38% 92%, rgba(16, 185, 129, 0.22) 0%, transparent 65%),
+      linear-gradient(160deg, #06443e 0%, #053a35 55%, #042e2a 100%);
+    box-shadow: 0 22px 46px rgba(4, 46, 42, 0.22);
 
     > img {
-      width: min(92%, 340px);
-      height: clamp(200px, 34vh, 380px);
-      margin: auto;
+      width: min(88%, 340px);
+      height: clamp(220px, 35vh, 360px);
+      margin: auto auto clamp(24px, 4.5vh, 48px);
       object-fit: contain;
-      filter: drop-shadow(0 20px 20px #020e3140);
+      filter: drop-shadow(0 18px 28px rgba(2, 24, 22, 0.45));
     }
   }
 
   .teacher-auth-copy {
-    padding: clamp(22px, 3vh, 34px) 24px 0;
+    padding: clamp(24px, 3.2vh, 36px) 26px 0;
 
     .visual-brand {
       font-size: 21px;
+      color: #ffffff;
+
+      img {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 4px;
+        filter: hue-rotate(-38deg) saturate(1.15);
+      }
+
+      small {
+        color: #c5ece4;
+      }
     }
 
     h2 {
       margin-top: clamp(14px, 2vh, 24px);
       font-size: clamp(24px, 2.4vw, 34px);
+      color: #ffffff;
     }
 
     p {
-      margin-top: 12px;
-      color: #dceaff;
+      margin-top: 14px;
+      color: #ddf5f0;
       font-size: 14px;
       line-height: 1.55;
     }
@@ -1508,8 +1806,10 @@ ur-tutor-portal .access-screen.registration-screen {
   .portal-content {
     display: flex;
     flex-direction: column;
-    max-width: 1060px;
+    max-width: none;
+    width: 100%;
     height: 100%;
+    padding: 0;
   }
 
   .portal-content > section[aria-labelledby='registration-heading'] {
@@ -1519,19 +1819,19 @@ ur-tutor-portal .access-screen.registration-screen {
     flex: 1 1 auto;
     width: 100%;
     height: 100%;
-    padding: clamp(20px, 2.6vh, 34px) clamp(24px, 3vw, 40px);
-    border: 1px solid #dfe7f3;
+    padding: clamp(22px, 3vh, 30px) clamp(24px, 2vw, 36px);
+    border: 1px solid #d3ece6;
     border-radius: 24px;
-    background: #fff;
-    box-shadow: 0 22px 55px #173b7614, 0 2px 9px #173b760a;
+    background: #ffffff;
+    box-shadow: 0 20px 50px rgba(6, 68, 62, 0.08), 0 2px 8px rgba(6, 68, 62, 0.04);
   }
 
   .teacher-auth-layout .portal-content #registration-heading {
     margin: 0;
-    color: #102a52;
-    font-size: clamp(26px, 2.4vw, 36px);
-    font-weight: 760;
-    letter-spacing: -0.045em;
+    color: var(--reg-ink);
+    font-size: clamp(26px, 2.3vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
   }
 
   .teacher-auth-layout .registration-steps {
@@ -1540,7 +1840,7 @@ ur-tutor-portal .access-screen.registration-screen {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     width: 100%;
     gap: 8px;
-    margin: 8px 0 14px;
+    margin: 12px 0 18px;
 
     &::before {
       position: absolute;
@@ -1548,7 +1848,7 @@ ur-tutor-portal .access-screen.registration-screen {
       right: calc(100% / 12);
       left: calc(100% / 12);
       height: 2px;
-      background: #cddaf0;
+      background: #bfe3db;
       content: '';
     }
 
@@ -1574,19 +1874,19 @@ ur-tutor-portal .access-screen.registration-screen {
       place-items: center;
       width: 30px;
       height: 30px;
-      border: 1px solid #c8d7ed;
+      border: 1px solid var(--reg-input-border);
       border-radius: 50%;
-      background: #fff;
-      color: #526b90;
-      box-shadow: 0 1px 3px #1c3c7014;
+      background: #ffffff;
+      color: var(--reg-muted);
+      box-shadow: 0 1px 3px rgba(6, 68, 62, 0.08);
       font-size: 12px;
       font-weight: 700;
     }
 
     .step-label {
-      padding: 2px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
-      color: #49607e;
+      color: var(--reg-muted);
       font-size: 11px;
       font-weight: 600;
       line-height: 1.3;
@@ -1594,16 +1894,17 @@ ur-tutor-portal .access-screen.registration-screen {
     }
 
     li[aria-current='step'] .step-num {
-      border-color: #1666e4;
-      background: #1666e4;
-      color: #fff;
-      box-shadow: 0 0 0 4px #dbeafe;
+      border-color: var(--reg-primary);
+      background: var(--reg-primary);
+      color: #ffffff;
+      box-shadow: 0 0 0 4px #d2f2eb;
     }
 
     li[aria-current='step'] .step-label {
-      background: #eaf3ff;
-      color: #0b419e;
+      background: var(--reg-primary);
+      color: #ffffff;
       font-weight: 700;
+      padding: 3px 12px;
     }
   }
 
@@ -1616,9 +1917,9 @@ ur-tutor-portal .access-screen.registration-screen {
   .reg-card {
     margin: 0;
     padding: 0;
-    border: 1px solid #dce6f4;
+    border: 1px solid var(--reg-border);
     border-radius: 14px;
-    background: #fff;
+    background: #ffffff;
     overflow: visible;
     min-width: 0;
   }
@@ -1630,11 +1931,11 @@ ur-tutor-portal .access-screen.registration-screen {
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 8px 14px;
-    border-bottom: 1px solid #dce6f4;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--reg-border);
     border-radius: 13px 13px 0 0;
-    background: #eef4fd;
-    color: #102a52;
+    background: var(--reg-head-bg);
+    color: var(--reg-ink);
     font-size: 15px;
     font-weight: 720;
 
@@ -1642,7 +1943,7 @@ ur-tutor-portal .access-screen.registration-screen {
     h3,
     label {
       margin: 0;
-      color: #102a52;
+      color: var(--reg-ink);
       font-size: 15px;
       font-weight: 720;
     }
@@ -1652,11 +1953,11 @@ ur-tutor-portal .access-screen.registration-screen {
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
-    background: #1666e4;
-    color: #fff;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--reg-primary);
+    color: #ffffff;
 
     svg {
       width: 15px;
@@ -1670,11 +1971,11 @@ ur-tutor-portal .access-screen.registration-screen {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 12px;
-    font-size: 12px;
-    font-weight: 650;
+    font-size: 12.5px;
+    font-weight: 700;
 
     a {
-      color: #1666e4;
+      color: var(--reg-primary);
       text-decoration: none;
 
       &:hover {
@@ -1684,19 +1985,19 @@ ur-tutor-portal .access-screen.registration-screen {
   }
 
   .reg-card-body {
-    padding: 14px 16px;
+    padding: 16px 18px;
 
     > p {
       margin: 0 0 10px;
-      color: #49607e;
+      color: var(--reg-muted);
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.5;
     }
   }
 
   .reg-muted-note {
     margin: 0;
-    color: #5a7190;
+    color: var(--reg-muted);
     font-size: 13px;
     font-style: italic;
   }
@@ -1714,7 +2015,7 @@ ur-tutor-portal .access-screen.registration-screen {
 
     .portal-status {
       margin-bottom: clamp(10px, 1.5vh, 18px);
-      color: #526681;
+      color: var(--reg-muted);
       font-size: 14px;
     }
 
@@ -1728,46 +2029,60 @@ ur-tutor-portal .access-screen.registration-screen {
     .registration-sections-step1 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
-      gap: 16px;
+      align-content: start;
+      align-items: stretch;
+      gap: 23px;
     }
 
     .registration-fields {
-      padding: 10px 14px;
-      gap: clamp(8px, 1.1vh, 14px) 16px;
+      padding: 14px 16px;
+      gap: clamp(10px, 1.3vh, 16px) 16px;
     }
 
     .portal-field {
-      gap: 5px;
+      gap: 6px;
     }
 
     .portal-field label {
-      color: #233d63;
+      color: var(--reg-ink);
       font-size: 13px;
-      font-weight: 680;
+      font-weight: 700;
     }
 
     .portal-field :is(input, select, textarea) {
-      min-height: clamp(40px, 4.4vh, 46px);
-      padding: 8px 12px;
-      border: 1px solid #cbd8ea;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1px solid var(--reg-input-border);
       border-radius: 10px;
-      background: #f8fbff;
-      color: #102a52;
+      background: var(--reg-input-bg);
+      color: var(--reg-ink);
       font-size: 14px;
-      transition: border-color 150ms ease, box-shadow 150ms ease;
+      transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
     }
 
     .portal-field :is(input, select, textarea):focus-visible {
-      border-color: #236bd6;
-      outline: 3px solid #d7e8ff;
+      border-color: var(--reg-primary);
+      background: #ffffff;
+      outline: 3px solid rgba(20, 184, 166, 0.25);
       outline-offset: 0;
       box-shadow: none;
     }
 
     .portal-field :is(input, select, textarea)::placeholder {
-      color: #8495ad;
+      color: #6b8b89;
       opacity: 1;
+    }
+
+    .password-control input {
+      padding-inline-end: 46px;
+    }
+
+    .password-toggle {
+      color: var(--reg-ink);
+    }
+
+    .password-toggle:hover {
+      color: var(--reg-primary);
     }
 
     .contact-card-body {
@@ -1778,21 +2093,21 @@ ur-tutor-portal .access-screen.registration-screen {
         max-width: 520px;
         margin: 0 auto 16px;
         padding: 14px 18px;
-        border: 1px solid #c7d9f3;
+        border: 1px solid var(--reg-input-border);
         border-radius: 12px;
-        background: #f4f8ff;
+        background: var(--reg-input-bg);
         text-align: start;
 
         span {
           display: block;
-          color: #49607e;
+          color: var(--reg-muted);
           font-size: 12px;
           font-weight: 650;
           margin-bottom: 4px;
         }
 
         strong {
-          color: #0e2447;
+          color: var(--reg-ink);
           font-size: 18px;
           font-weight: 760;
           overflow-wrap: anywhere;
@@ -1822,12 +2137,19 @@ ur-tutor-portal .access-screen.registration-screen {
 
       .otp-digit-box {
         min-height: 54px;
-        border: 1px solid #cbd8ea;
+        border: 1px solid var(--reg-input-border);
         border-radius: 10px;
-        background: #f4f8ff;
-        color: #102a52;
+        background: var(--reg-input-bg);
+        color: var(--reg-ink);
         font-size: 22px;
         font-weight: 750;
+      }
+
+      .otp-control:focus-within .otp-digit-box.active,
+      .otp-digit-box:focus-visible {
+        border-color: var(--reg-primary);
+        box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.25);
+        background: #ffffff;
       }
 
       .otp-meta-actions {
@@ -1837,14 +2159,14 @@ ur-tutor-portal .access-screen.registration-screen {
       }
 
       .otp-meta-sep {
-        color: #9bb0cb;
+        color: #9dc9c1;
       }
     }
 
     .teaching-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
+      gap: 16px;
     }
 
     .teaching-bio-card {
@@ -1857,22 +2179,27 @@ ur-tutor-portal .access-screen.registration-screen {
       gap: 12px 24px;
     }
 
+    input[type='checkbox'],
+    input[type='radio'] {
+      accent-color: var(--reg-primary);
+    }
+
     .qual-sections {
       display: grid;
-      gap: 14px;
+      gap: 16px;
     }
 
     .qual-identity-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      padding: 14px 16px;
+      gap: 16px;
+      padding: 16px 18px;
     }
 
     .registration-actions {
       margin-top: auto;
       padding-top: clamp(14px, 2vh, 20px);
-      border-top: 1px solid #e1e9f4;
+      border-top: 1px solid #dcefe9;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -1881,35 +2208,63 @@ ur-tutor-portal .access-screen.registration-screen {
 
       .terms-field {
         align-items: center;
-        color: #344e72;
+        color: var(--reg-ink);
         line-height: 1.45;
       }
 
-      .terms-field input {
-        width: 17px;
-        height: 17px;
-        accent-color: #1666e4;
+      .terms-field a {
+        color: var(--reg-primary);
+        font-weight: 700;
       }
 
-      .access-primary {
-        min-width: 160px;
-        min-height: 44px;
+      .terms-field input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--reg-primary);
+      }
+
+      .cancel-link {
+        min-height: 46px;
         padding: 10px 18px;
-        background: #1666e4;
-        box-shadow: 0 7px 16px #1666e42b;
+        border: 1px solid var(--reg-primary);
+        border-radius: 10px;
+        background: #ffffff;
+        color: var(--reg-primary);
+        font-weight: 700;
+
+        &:hover {
+          background: #eaf7f4;
+        }
+      }
+    }
+
+    :is(.registration-actions, .contact-card-actions) .access-primary {
+      min-width: 170px;
+      min-height: 48px;
+      padding: 10px 22px;
+      border: 1px solid var(--reg-primary);
+      border-radius: 10px;
+      background: var(--reg-primary);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 7px 16px rgba(0, 121, 107, 0.22);
+
+      &:hover:not(:disabled) {
+        background: var(--reg-primary-hover);
+        border-color: var(--reg-primary-hover);
       }
     }
   }
 
   .review-summary-layout {
     display: grid;
-    gap: 14px;
+    gap: 16px;
   }
 
   .review-top-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 16px;
   }
 
   .review-dl {
@@ -1923,7 +2278,7 @@ ur-tutor-portal .access-screen.registration-screen {
       grid-template-columns: minmax(120px, 1fr) minmax(0, 1.3fr);
       gap: 10px;
       padding: 8px 0;
-      border-bottom: 1px solid #edf2f9;
+      border-bottom: 1px solid #e2f2ee;
       font-size: 13px;
 
       &:last-child {
@@ -1932,13 +2287,13 @@ ur-tutor-portal .access-screen.registration-screen {
     }
 
     dt {
-      color: #344e72;
+      color: var(--reg-muted);
       font-weight: 700;
     }
 
     dd {
       margin: 0;
-      color: #102a52;
+      color: var(--reg-ink);
       word-break: normal;
       overflow-wrap: break-word;
     }
@@ -1956,7 +2311,7 @@ ur-tutor-portal .access-screen.registration-screen {
       align-items: center;
       gap: 8px;
       padding: 9px 0;
-      border-bottom: 1px solid #edf2f9;
+      border-bottom: 1px solid #e2f2ee;
       font-size: 13px;
 
       &:last-child {
@@ -1966,10 +2321,10 @@ ur-tutor-portal .access-screen.registration-screen {
 
     .evidence-pill {
       padding: 3px 10px;
-      border: 1px solid #d5e2f2;
+      border: 1px solid var(--reg-input-border);
       border-radius: 999px;
-      background: #f4f8ff;
-      color: #344e72;
+      background: #eaf7f4;
+      color: #065f53;
       font-size: 12px;
       font-weight: 600;
     }
@@ -1977,35 +2332,63 @@ ur-tutor-portal .access-screen.registration-screen {
 
   .review-requirements {
     padding: 12px 16px;
-    border: 1px solid #e1e9f4;
+    border: 1px solid var(--reg-border);
     border-radius: 12px;
-    background: #f8fbff;
+    background: var(--reg-input-bg);
     font-size: 13px;
 
     h3 {
       margin: 0 0 6px;
       font-size: 14px;
-      color: #102a52;
+      color: var(--reg-ink);
     }
 
     p,
     ul {
       margin: 4px 0 0;
-      color: #49607e;
+      color: var(--reg-muted);
     }
   }
 
   ur-application-status .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid #e1e9f4;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--reg-border);
 
-    .access-primary {
-      margin-inline-start: auto;
+    > :is(a, button) {
+      min-height: 48px;
+      padding: 10px 16px;
+      border: 1px solid var(--reg-input-border);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--reg-primary);
+      box-shadow: none;
+      text-align: center;
+
+      &:hover:not(:disabled) {
+        background: var(--reg-head-bg);
+        border-color: var(--reg-primary);
+      }
+
+      &:focus-visible {
+        outline: 3px solid var(--reg-primary);
+        outline-offset: 3px;
+      }
+    }
+
+    > .access-primary {
+      background: var(--reg-primary);
+      border-color: var(--reg-primary);
+      color: #ffffff;
+
+      &:hover:not(:disabled) {
+        background: var(--reg-primary-hover);
+        border-color: var(--reg-primary-hover);
+      }
     }
   }
 

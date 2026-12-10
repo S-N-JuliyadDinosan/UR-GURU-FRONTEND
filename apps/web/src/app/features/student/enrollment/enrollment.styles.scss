@@ -227,6 +227,14 @@
   box-shadow: 0 8px 22px rgba(27, 84, 162, 0.1);
 }
 
+.batch-schedule {
+  padding: 14px 18px;
+
+  ol { padding-inline-start: 24px; }
+  li { padding-block: 5px; }
+  li span { display: block; }
+}
+
 .eb-summary-row {
   display: grid;
   grid-template-columns: 33px minmax(0, 1fr) minmax(0, 1.35fr);

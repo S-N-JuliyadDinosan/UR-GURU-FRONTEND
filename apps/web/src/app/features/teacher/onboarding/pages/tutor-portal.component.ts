@@ -8,7 +8,7 @@ import { applicationDocumentTypes } from '../../identity-document.model';
 import { TeacherAuthService } from '../../teacher-auth.service';
 import { teachingStreams } from '../../teaching-streams';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal, effect, untracked, DestroyRef, OnDestroy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, computed, inject, signal, effect, untracked, DestroyRef, OnDestroy, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -32,7 +32,10 @@ import { TeacherApplicationApiDto } from '../../teacher-api.adapters';
   templateUrl: './tutor-portal.component.html',
   styleUrl: './tutor-portal.component.css',
 })
-export class TutorPortalComponent implements OnDestroy {
+export class TutorPortalComponent implements AfterViewInit, OnDestroy {
+  private readonly tutorEmailInput = viewChild<ElementRef<HTMLInputElement>>('tutorEmailInput');
+  private readonly tutorPasswordInput = viewChild<ElementRef<HTMLInputElement>>('tutorPasswordInput');
+  private autofillTimer: ReturnType<typeof setTimeout> | null = null;
   protected readonly draft = inject(TutorDraftService);
   protected readonly authService = inject(TeacherAuthService);
   protected readonly application = inject(TeacherApplication);
@@ -281,6 +284,24 @@ export class TutorPortalComponent implements OnDestroy {
     this.teachingStreamName.set('');
     this.registerErrorMessage.set(null);
     this.authService.registerError.set(null);
+  }
+
+  ngAfterViewInit(): void {
+    if (!this.showingSignIn()) return;
+    this.autofillTimer = setTimeout(() => {
+      const email = this.tutorEmailInput()?.nativeElement.value ?? '';
+      const pass = this.tutorPasswordInput()?.nativeElement.value ?? '';
+      this.syncAutofill(email, pass);
+    }, 150);
+  }
+
+  syncAutofill(email: string, pass: string): void {
+    if (email && email !== this.loginEmail()) {
+      this.loginEmail.set(email);
+    }
+    if (pass && pass !== this.loginPassword()) {
+      this.loginPassword.set(pass);
+    }
   }
 
   isEmailValid(email = this.loginEmail()): boolean {

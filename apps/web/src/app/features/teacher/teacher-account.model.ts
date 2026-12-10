@@ -27,7 +27,8 @@ export interface TeacherProfilePort {
 export interface ConfirmedLesson {
   reference: string;
   title: string;
-  subject: string;
+  subject?: string;
+  classTitle?: string;
   startsAt: string;
   timezone: string;
   durationMinutes: number;
@@ -102,13 +103,14 @@ export function validLesson(value: unknown): value is ConfirmedLesson {
   if (!value || typeof value !== 'object') return false;
   const v = value as ConfirmedLesson;
   if (
-    !['reference', 'title', 'subject', 'startsAt', 'timezone'].every(
+    !['reference', 'title', 'startsAt', 'timezone'].every(
       (k) => typeof (v as unknown as Record<string, unknown>)[k] === 'string',
     ) ||
     !v.reference.trim() ||
     !v.title.trim() ||
-    !subjects.includes(v.subject) ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(
+    !(typeof v.classTitle === 'string' && v.classTitle.trim() ||
+      typeof v.subject === 'string' && subjects.includes(v.subject)) ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::[0-5]\d(?:\.\d{1,7})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(
       v.startsAt,
     ) ||
     !validLocalDate(v.startsAt.slice(0, 10), v.startsAt.slice(11, 16)) ||
@@ -157,7 +159,8 @@ export function dashboardSnapshot(value: unknown, owner: string): TeacherDashboa
       v.sessions?.map((s) => ({
         reference: s.reference,
         title: s.title,
-        subject: s.subject,
+        ...(s.subject !== undefined ? { subject: s.subject } : {}),
+        ...(s.classTitle !== undefined ? { classTitle: s.classTitle } : {}),
         startsAt: s.startsAt,
         timezone: s.timezone,
         durationMinutes: s.durationMinutes,

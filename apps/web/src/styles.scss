@@ -461,17 +461,17 @@ ur-student-layout main.dev3-wave-background > router-outlet + * {
 }
 
 .tutor-workspace {
-  --portal-accent: #0d47ff;
+  --portal-accent: #00796b;
 
   .shell {
     grid-template-columns: 218px minmax(0, 1fr);
-    background: #f3f9ff;
-    color: #07173f;
+    background: #f0faf8;
+    color: #092f31;
   }
 
   .sidebar {
     padding: 22px 14px;
-    background: #111c40;
+    background: #073b38;
   }
 
   .brand {
@@ -490,17 +490,17 @@ ur-student-layout main.dev3-wave-background > router-outlet + * {
 
   .sidebar > p {
     margin: 6px 0 0;
-    color: #bbd6ff;
+    color: #93c4be;
     font-size: 13px;
   }
 
   .nav a {
-    color: #dfeaff;
+    color: #d7efea;
   }
 
   .nav a.active,
   .nav a:hover {
-    background: #214b99;
+    background: #0f9d8a;
     color: #fff;
   }
 
@@ -510,7 +510,7 @@ ur-student-layout main.dev3-wave-background > router-outlet + * {
 
   .topbar {
     padding-bottom: 14px;
-    border-bottom: 1px solid #d9e7f7;
+    border-bottom: 1px solid #cde8e3;
     margin-bottom: 14px;
   }
 
@@ -520,25 +520,25 @@ ur-student-layout main.dev3-wave-background > router-outlet + * {
   }
 
   .topbar .eyebrow {
-    color: #0733d8;
+    color: #00796b;
   }
 
   .btn.secondary {
-    border: 1px solid #b7d3f5;
+    border: 1px solid #a8dbd2;
     background: #fff;
-    color: #0733d8;
+    color: #00796b;
   }
 
   .notice {
-    border: 1px solid #c4defa;
+    border: 1px solid #cde8e3;
     border-radius: 12px;
-    background: #eaf4ff;
-    color: #24456d;
+    background: #e9f7f4;
+    color: #092f31;
     font-size: 13px;
   }
 
   :focus-visible {
-    outline-color: #75baff;
+    outline-color: #5eead4;
   }
 }
 
@@ -580,10 +580,10 @@ a.tutor-back-icon {
   width: 46px;
   height: 46px;
   padding: 0;
-  border: 1px solid #dfe6f0;
+  border: 1px solid #cde8e3;
   border-radius: 13px;
-  background: #f4f7fb;
-  color: #101d38;
+  background: #ffffff;
+  color: #092f31;
   vertical-align: middle;
 }
 
@@ -597,10 +597,10 @@ a.tutor-back-icon::before {
 }
 
 a.tutor-back-icon:hover {
-  background: #dceaff;
+  background: #e3f5f1;
 }
 a.tutor-back-icon:focus-visible {
-  outline: 3px solid #1548ab;
+  outline: 3px solid #00796b;
   outline-offset: 2px;
 }
 /* Keep translated text and upload controls usable across narrow tutor layouts. */
@@ -633,5 +633,114 @@ a.tutor-back-icon:focus-visible {
   }
   .tutor-workspace .content {
     padding: 16px;
+  }
+}
+
+/* Tutor Portal: Emerald & teal light illustrated workspace backgrounds */
+ur-teacher-layout main.ink-canvas.content {
+  flex: 1 1 0%;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  align-self: stretch;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: #f0faf8;
+  background-image:
+    linear-gradient(var(--tutor-page-overlay, #eefaf794), var(--tutor-page-overlay, #eefaf794)),
+    var(--tutor-page-art, url('/assets/dashboard/dashboard-waves.svg')),
+    linear-gradient(135deg, #f3fbf9, #dff3ee);
+  background-attachment: scroll, local, scroll;
+  background-position: center, var(--tutor-page-art-position, right bottom), center;
+  background-size: cover, var(--tutor-page-art-size, cover), cover;
+  background-repeat: no-repeat;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-classes) {
+  --tutor-page-art: url('/assets/classes/classes-background.png');
+  --tutor-page-overlay: #eefaf782;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-batches) {
+  --tutor-page-art: url('/branding/class-batches-background.png');
+  --tutor-page-overlay: #eefaf799;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-schedule) {
+  --tutor-page-art: url('/branding/class-calendar-background.png');
+  --tutor-page-overlay: #eefaf799;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(:is(ur-teacher-live-sessions, ur-teacher-demo-videos, ur-teacher-explanation-videos)) {
+  --tutor-page-art: url('/assets/classes/class-detail-background.png');
+  --tutor-page-overlay: #eefaf7a3;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-assignments) {
+  --tutor-page-art: url('/assets/assignments/assignments-background.png');
+  --tutor-page-overlay: #eefaf78c;
+  --tutor-page-art-position: right 0 top 16px;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-resources) {
+  --tutor-page-art: url('/assets/learning-resources/study-library-background.png');
+  --tutor-page-overlay: #eefaf782;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-forum) {
+  --tutor-page-art: url('/assets/forum/forum-background.png');
+  --tutor-page-overlay: #eefaf782;
+  --tutor-page-art-position: right 0 top 20px;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(:is(ur-teacher-xact, ur-teacher-xact-reports)) {
+  --tutor-page-art: url('/assets/xact/xact-background.png');
+  --tutor-page-overlay: #eefaf799;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-earnings) {
+  --tutor-page-art: url('/branding/payments-background.png');
+  --tutor-page-overlay: #eefaf7a3;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-profile) {
+  --tutor-page-art: url('/branding/profile-background.png');
+  --tutor-page-overlay: #eefaf791;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-verification) {
+  background: radial-gradient(ellipse at bottom right, #c7eee7, #effaf7 72%);
+}
+
+ur-teacher-verification .workspace-grid {
+  align-items: start;
+}
+
+ur-teacher-layout .content ur-teacher-verification .workspace-grid > .panel {
+  margin-block-start: 0;
+  border-color: #c9e9e3;
+  background: linear-gradient(120deg, #fff, #eefbf8);
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-notifications) {
+  --tutor-page-art: url('/illustrations/bell.svg');
+  --tutor-page-overlay: #eefaf7b0;
+  --tutor-page-art-position: right clamp(16px, 5vw, 72px) top clamp(40px, 10dvh, 110px);
+  --tutor-page-art-size: clamp(72px, 14vw, 180px) auto;
+}
+
+ur-teacher-layout main.ink-canvas.content:has(ur-teacher-support) {
+  --tutor-page-art: url('/branding/settings-background.png');
+  --tutor-page-overlay: #eefaf7a3;
+}
+
+@media (max-width: 760px) {
+  ur-teacher-layout main.ink-canvas.content {
+    --tutor-page-overlay: #eefaf7cc;
+    --tutor-page-art-position: right bottom;
   }
 }

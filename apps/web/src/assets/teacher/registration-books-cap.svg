@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" fill="none">
+  <ellipse cx="182" cy="276" rx="134" ry="18" fill="#022420" fill-opacity="0.45"/>
+  <!-- Botanical leaves on the right -->
+  <path d="M242 198c16-30 34-52 48-68-2 26-14 50-48 68Z" fill="#10B981"/>
+  <path d="M240 202c26-18 52-24 74-24-14 20-38 30-74 24Z" fill="#34D399"/>
+  <path d="M236 192c4-32 10-58 20-78 8 22 4 50-20 78Z" fill="#2DD4BF"/>
+  <!-- Bottom book -->
+  <rect x="42" y="218" width="186" height="32" rx="8" fill="#0B5E55"/>
+  <rect x="56" y="224" width="166" height="20" rx="5" fill="#E6F7F4"/>
+  <path d="M42 226a8 8 0 0 1 8-8h14v32H50a8 8 0 0 1-8-8v-16Z" fill="#14B8A6"/>
+  <!-- Middle book -->
+  <rect x="56" y="184" width="174" height="30" rx="8" fill="#0D766B"/>
+  <rect x="70" y="190" width="154" height="18" rx="5" fill="#F2FBF9"/>
+  <path d="M56 192a8 8 0 0 1 8-8h14v30H64a8 8 0 0 1-8-8v-14Z" fill="#2DD4BF"/>
+  <!-- Top book -->
+  <rect x="70" y="150" width="156" height="28" rx="7" fill="#0F9486"/>
+  <rect x="82" y="156" width="138" height="16" rx="4" fill="#E6F7F4"/>
+  <path d="M70 157a7 7 0 0 1 7-7h12v28H77a7 7 0 0 1-7-7v-14Z" fill="#5EEAD4"/>
+  <!-- Graduation cap on top book -->
+  <path d="M108 118v24c0 9 20 15 44 15s44-6 44-15v-24h-88Z" fill="#074A43"/>
+  <path d="M152 78 78 106l74 28 74-28-74-28Z" fill="#0E6F64"/>
+  <path d="M152 78 78 106l74 28 74-28-74-28Z" stroke="#5EEAD4" stroke-opacity="0.45" stroke-width="1.5"/>
+  <circle cx="152" cy="106" r="4.5" fill="#FBBF24"/>
+  <path d="M152 106c20 3 40 11 49 22v29" stroke="#FBBF24" stroke-width="3.2" stroke-linecap="round"/>
+  <rect x="197" y="157" width="8" height="14" rx="3" fill="#F59E0B"/>
+  <!-- Open book in foreground -->
+  <path d="M128 214c22-10 46-10 66 2 20-12 44-12 66-2l26 52c-28-10-58-6-92 10-34-16-64-20-92-10l26-52Z" fill="#0D9488"/>
+  <path d="M134 210c20-9 42-9 60 2v56c-22-13-46-16-80-8l20-50Z" fill="#FFFFFF"/>
+  <path d="M254 210c-20-9-42-9-60 2v56c22-13 46-16 80-8l-20-50Z" fill="#F2FBF9"/>
+  <path d="M194 212v56" stroke="#99DFD4" stroke-width="2"/>
+  <path d="M144 224c14-4 28-4 40 2M140 236c16-4 30-4 44 2M244 224c-14-4-28-4-40 2M248 236c-16-4-30-4-44 2" stroke="#B5DCD5" stroke-width="2" stroke-linecap="round"/>
+</svg>

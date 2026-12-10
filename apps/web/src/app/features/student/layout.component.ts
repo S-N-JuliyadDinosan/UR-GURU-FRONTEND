@@ -283,6 +283,23 @@ import { StudentSidebarComponent } from './student-sidebar.component';
     .logout-actions .cancel-btn { background:#fff; border:1px solid #b9d1fa; color:#0d47ff; }
     .logout-actions .confirm-btn { background:#0d47ff; border:1px solid #0d47ff; color:#fff; }
     .tab-bar { display:none; }
+    @media (min-width:761px) {
+      .student-shell:has(ur-student-classes) {
+        height:100dvh;
+        overflow:hidden;
+      }
+      .student-main-region:has(ur-student-classes) {
+        min-height:0;
+      }
+      .student-main-region:has(ur-student-classes) .student-header {
+        flex-shrink:0;
+      }
+      main:has(> ur-student-classes) {
+        min-height:0;
+        overflow-y:auto;
+        overscroll-behavior-y:contain;
+      }
+    }
     @media (max-width:760px) {
       ur-student-sidebar { background-color:transparent; }
       .student-header { min-height:64px; padding:0 14px; }

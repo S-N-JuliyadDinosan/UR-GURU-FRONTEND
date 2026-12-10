@@ -200,6 +200,7 @@ export interface AdminBatchDetail {
 }
 
 export interface AdminClassDetail {
+  proposedHourlyRate: number | null;
   classId: string;
   teacherProfileId: string;
   teacherName: string;
@@ -493,9 +494,10 @@ export class AdminApiService {
     return this.http.get<AdminClassDetail>(`${this.base}/admin/classes/${classId}`);
   }
 
-  setClassPublication(classId: string, isPublished: boolean, reason: string): Observable<{ classId: string; status: string; isPublished: boolean }> {
+  setClassPublication(classId: string, isPublished: boolean, reason: string, reviewedHourlyRate?: number): Observable<{ classId: string; status: string; isPublished: boolean }> {
     return this.http.patch<{ classId: string; status: string; isPublished: boolean }>(
-      `${this.base}/admin/classes/${classId}/publication`, { isPublished, reason }
+      `${this.base}/admin/classes/${classId}/publication`,
+      isPublished ? { isPublished, reason, reviewedHourlyRate } : { isPublished, reason }
     );
   }
 

@@ -856,3 +856,126 @@ a:focus-visible,
     padding: 16px;
   }
 }
+
+/* Teacher Portal Emerald & Teal theme override (Student Forum remains untouched) */
+:host-context(ur-teacher-layout) {
+  background: transparent;
+}
+
+:host-context(ur-teacher-layout) .forum-page {
+  padding: 0;
+  color: #092f31;
+}
+
+:host-context(ur-teacher-layout) .forum-header {
+  background: linear-gradient(110deg, #064441 0%, #0a7b6d 62%, #119986 100%);
+  border-radius: 16px;
+  box-shadow: 0 12px 28px rgba(6, 68, 65, 0.2);
+}
+
+:host-context(ur-teacher-layout) .kicker {
+  color: #b8ece3;
+}
+
+:host-context(ur-teacher-layout) .forum-header p {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+:host-context(ur-teacher-layout) .btn-ask {
+  background: #ffffff;
+  color: #064441;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 11px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(4, 46, 43, 0.18);
+}
+
+:host-context(ur-teacher-layout) .btn-ask:hover:not(:disabled) {
+  background: #eaf8f5;
+}
+
+:host-context(ur-teacher-layout) .forum-controls,
+:host-context(ur-teacher-layout) .post-card,
+:host-context(ur-teacher-layout) .thread-panel,
+:host-context(ur-teacher-layout) .rail-card,
+:host-context(ur-teacher-layout) .state-card,
+:host-context(ur-teacher-layout) .composer-card,
+:host-context(ur-teacher-layout) .modal-card {
+  border-color: #cde8e3;
+  border-radius: 16px;
+  box-shadow: 0 3px 14px rgba(7, 59, 56, 0.06);
+}
+
+:host-context(ur-teacher-layout) .subject-filter,
+:host-context(ur-teacher-layout) .list-subhead-title,
+:host-context(ur-teacher-layout) .post-card h3,
+:host-context(ur-teacher-layout) .rail-head h2,
+:host-context(ur-teacher-layout) .composer-head h2 {
+  color: #092f31;
+}
+
+:host-context(ur-teacher-layout) .post-card:hover {
+  border-color: #8fd4c8;
+  box-shadow: 0 6px 16px rgba(7, 59, 56, 0.09);
+}
+
+:host-context(ur-teacher-layout) .post-card.selected {
+  border-color: #00796b;
+  background: #f2fbf9;
+  box-shadow: 0 0 0 1px #00796b;
+}
+
+:host-context(ur-teacher-layout) .avatar-chip {
+  background: #d5f2ec;
+  color: #065f53;
+}
+
+:host-context(ur-teacher-layout) .verified-badge {
+  background: #d5f2ec;
+  color: #00665a;
+}
+
+:host-context(ur-teacher-layout) .rail-item:hover {
+  background: #eaf7f4;
+  border-color: #a8dbd2;
+}
+
+:host-context(ur-teacher-layout) .rail-item.active {
+  background: #eaf7f4;
+  border-color: #00796b;
+  color: #00665a;
+}
+
+:host-context(ur-teacher-layout) .comment-card.teacher-verified,
+:host-context(ur-teacher-layout) .comment-card.nested-1.teacher-verified,
+:host-context(ur-teacher-layout) .comment-card.nested-2.teacher-verified {
+  background: #f0faf8;
+  border-color: #b5dcd5;
+}
+
+:host-context(ur-teacher-layout) .btn-primary {
+  background: #00796b;
+  border-color: #00796b;
+  color: #ffffff;
+}
+
+:host-context(ur-teacher-layout) .btn-primary:hover:not(:disabled) {
+  background: #00665a;
+  border-color: #00665a;
+}
+
+:host-context(ur-teacher-layout) .btn-secondary {
+  background: #ffffff;
+  border-color: #a8dbd2;
+  color: #00796b;
+}
+
+:host-context(ur-teacher-layout) .btn-secondary:hover:not(:disabled) {
+  background: #eaf7f4;
+}
+
+:host-context(ur-teacher-layout) :is(select, input, textarea):focus-visible {
+  outline: 2px solid #5eead4;
+  outline-offset: 2px;
+  border-color: #00796b;
+}
