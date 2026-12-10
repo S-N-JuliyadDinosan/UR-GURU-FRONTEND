@@ -2314,6 +2314,7 @@ export const tutorTranslations: Record<string, readonly [string, string]> = {
   'Live sessions': ['நேரலை வகுப்புகள்', 'සජීවී පන්ති'],
   Resources: ['கற்றல் வளங்கள்', 'ඉගෙනුම් සම්පත්'],
   'XACT paper builder': ['XACT வினாத்தாள் உருவாக்கம்', 'XACT ප්‍රශ්න පත්‍ර සැකසුම'],
+  'Create exam papers': ['வினாத்தாள்களை உருவாக்கு', 'ප්‍රශ්න පත්‍ර සාදන්න'],
   'XACT reports': ['XACT அறிக்கைகள்', 'XACT වාර්තා'],
   'Explanation videos': ['விளக்கக் காணொளிகள்', 'පැහැදිලි කිරීමේ වීඩියෝ'],
   'Settings & Support': ['அமைப்புகள் மற்றும் உதவி', 'සැකසුම් සහ සහාය'],

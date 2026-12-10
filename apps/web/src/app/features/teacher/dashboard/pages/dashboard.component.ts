@@ -2,19 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LanguagePreference } from '@ur/core/localization/language-preference.service';
-import {
-  BookOpen,
-  CalendarDays,
-  Inbox,
-  LayoutGrid,
-  LifeBuoy,
-  LucideAngularModule,
-  Radio,
-  SquarePen,
-  UserCog,
-  Users,
-  Wallet,
-} from 'lucide-angular';
 import { AssignmentStore } from '../../assignment-store.service';
 import { ConfirmedLesson } from '../../teacher-account.model';
 import { TeacherAccount } from '../../teacher-account.service';
@@ -25,7 +12,7 @@ import { TutorTextPipe } from '../../tutor-text.pipe';
 
 @Component({
   selector: 'ur-teacher-dashboard',
-  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet, LucideAngularModule],
+  imports: [TutorTextPipe, RouterLink, NgTemplateOutlet],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
@@ -115,9 +102,6 @@ export class DashboardPageComponent implements OnInit {
     this.page === 'schedule' ? this.data.schedule() : this.data.today(),
   );
 
-  protected readonly overviewIcon = LayoutGrid;
-  protected readonly actionIcon = BookOpen;
-
   protected readonly metrics = computed(() => {
     const busy = this.account.dashboardBusy();
     const dash = this.account.dashboard();
@@ -134,7 +118,7 @@ export class DashboardPageComponent implements OnInit {
 
     return [
       {
-        icon: BookOpen,
+        icon: 'book',
         tone: 'mint',
         label: isPreview ? 'Teaching Subjects' : 'Active class offerings',
         value: busy && offeringsVal === null ? '…' : offeringsVal === null ? '—' : String(offeringsVal),
@@ -147,7 +131,7 @@ export class DashboardPageComponent implements OnInit {
               : 'Confirmed account data',
       },
       {
-        icon: Users,
+        icon: 'users',
         tone: 'aqua',
         label: 'Students',
         value: busy && studentsVal === null ? '…' : studentsVal === null ? '—' : String(studentsVal),
@@ -160,7 +144,7 @@ export class DashboardPageComponent implements OnInit {
               : 'Confirmed account data',
       },
       {
-        icon: CalendarDays,
+        icon: 'calendar',
         tone: 'amber',
         label: 'Upcoming classes',
         value: busy && upcomingCount === null ? '…' : upcomingCount === null ? '—' : String(upcomingCount),
@@ -172,7 +156,7 @@ export class DashboardPageComponent implements OnInit {
               : 'Confirmed future sessions',
       },
       {
-        icon: Wallet,
+        icon: 'wallet',
         tone: 'sky',
         label: 'Gross earnings',
         value: isPreview
@@ -195,7 +179,7 @@ export class DashboardPageComponent implements OnInit {
 
   protected readonly actions = [
     {
-      icon: BookOpen,
+      icon: 'book',
       tone: 'mint',
       label: 'Create Subject',
       description: 'Start a new subject',
@@ -203,7 +187,7 @@ export class DashboardPageComponent implements OnInit {
       query: { step: 'create' },
     },
     {
-      icon: SquarePen,
+      icon: 'pen',
       tone: 'aqua',
       label: 'Create Assignment',
       description: 'Add an assignment',
@@ -211,69 +195,74 @@ export class DashboardPageComponent implements OnInit {
       query: { step: 'create' },
     },
     {
-      icon: Users,
+      icon: 'users',
       tone: 'amber',
       label: 'My Students',
       description: 'Review student progress',
       route: '/teacher/students',
     },
     {
-      icon: Inbox,
+      icon: 'book',
       tone: 'sky',
       label: 'Manage Classes',
       description: 'Create or update classes',
       route: '/teacher/classes',
     },
     {
-      icon: CalendarDays,
+      icon: 'calendar',
       tone: 'lavender',
       label: 'Schedule',
       description: 'View class schedule',
       route: '/teacher/schedule',
     },
     {
-      icon: Radio,
+      icon: 'live',
       tone: 'rose',
       label: 'Live sessions',
       description: 'Live session integration is unavailable',
       route: '/teacher/live-sessions',
     },
     {
-      icon: Inbox,
+      icon: 'inbox',
       tone: 'mint',
       label: 'Tutor Inbox',
       description: 'Open your tutor inbox',
       route: '/teacher/inbox',
     },
     {
-      icon: CalendarDays,
+      icon: 'calendar',
       tone: 'aqua',
       label: 'Batches',
       description: 'Manage private batch drafts',
       route: '/teacher/batches',
     },
     {
-      icon: BookOpen,
+      icon: 'book',
       tone: 'sky',
       label: 'Learning Resources',
       description: 'Manage teaching materials',
       route: '/teacher/resources',
     },
     {
-      icon: UserCog,
+      icon: 'profile',
       tone: 'amber',
       label: 'Edit profile',
       description: 'Manage your private profile',
       route: '/teacher/profile',
     },
     {
-      icon: LifeBuoy,
+      icon: 'support',
       tone: 'lavender',
       label: 'Help & Support',
       description: 'Get help with your account',
       route: '/teacher/support',
     },
+    {
+      icon: 'xact',
+      tone: 'sky',
+      label: 'XACT paper builder',
+      description: 'Create exam papers',
+      route: '/teacher/xact',
+    },
   ];
-
-  protected readonly dashboardActions = this.actions.slice(0, 6);
 }

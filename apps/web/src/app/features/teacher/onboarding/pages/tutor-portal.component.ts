@@ -11,7 +11,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, computed, inject, signal, effect, untracked, DestroyRef, OnDestroy, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Lock, LucideAngularModule, Mail } from 'lucide-angular';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiClient } from '@ur/api/http/api-client.service';
 import { SessionService } from '@ur/core/auth/session.service';
@@ -29,14 +28,11 @@ import { TeacherApplicationApiDto } from '../../teacher-api.adapters';
     IdentityDocumentComponent,
     ApplicationStatusComponent,
     SessionNoticeComponent,
-    LucideAngularModule,
   ],
   templateUrl: './tutor-portal.component.html',
   styleUrl: './tutor-portal.component.css',
 })
 export class TutorPortalComponent implements AfterViewInit, OnDestroy {
-  protected readonly mailIcon = Mail;
-  protected readonly lockIcon = Lock;
   private readonly tutorEmailInput = viewChild<ElementRef<HTMLInputElement>>('tutorEmailInput');
   private readonly tutorPasswordInput = viewChild<ElementRef<HTMLInputElement>>('tutorPasswordInput');
   private autofillTimer: ReturnType<typeof setTimeout> | null = null;
