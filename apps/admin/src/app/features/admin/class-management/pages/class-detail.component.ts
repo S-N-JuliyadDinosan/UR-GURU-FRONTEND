@@ -35,7 +35,11 @@ import { AdminConfirmDialogComponent, AdminPageHeaderComponent, AdminStatePanelC
           <div><dt>Subjects</dt><dd>{{ c.subjects.join(', ') || 'None' }}</dd></div>
           <div><dt>Active Enrollments (Preserved)</dt><dd>{{ c.totalActiveEnrollments }}</dd></div>
           <div><dt>Teacher Eligible</dt><dd>{{ c.teacherApproved && c.teacherPublished && c.teacherActive ? 'Yes' : 'No (unapproved, hidden, or suspended)' }}</dd></div>
+          <div><dt>Tutor’s proposed hourly rate</dt><dd>{{ rateLabel() ?? 'No valid rate saved' }}</dd></div>
         </dl>
+        @if (!rateLabel() && c.status === 'Draft') {
+          <p class="desc">Ask the tutor to save a rate between LKR 100 and LKR 500 before publishing.</p>
+        }
 
         @if (actionMsg()) {
           <p class="ok-msg" role="status">{{ actionMsg() }}</p>
@@ -90,8 +94,8 @@ import { AdminConfirmDialogComponent, AdminPageHeaderComponent, AdminStatePanelC
     <ur-admin-confirm-dialog
       [open]="dialogOpen()"
       [title]="targetPublish() ? 'Publish Class Offering' : 'Hide Class Offering'"
-      [summary]="targetPublish() ? 'Make this class visible in public discovery.' : 'Hide this class from public discovery without affecting existing student enrollments.'"
-      [confirmLabel]="targetPublish() ? 'Publish' : 'Hide'"
+      [summary]="targetPublish() ? 'Confirm the tutor’s proposed rate of ' + dialogRateLabel() + ' and publish this class to public discovery.' : 'Hide this class from public discovery without affecting existing student enrollments.'"
+      [confirmLabel]="targetPublish() ? 'Confirm rate and publish' : 'Hide'"
       [tone]="targetPublish() ? 'primary' : 'danger'"
       [busy]="busy()"
       [errorText]="dialogErr()"
@@ -127,12 +131,24 @@ export class ClassDetailComponent implements OnInit {
   readonly targetPublish = signal(false);
   readonly busy = signal(false);
   readonly dialogErr = signal('');
+  private readonly reviewedRate = signal<number | undefined>(undefined);
+  readonly dialogRateLabel = computed(() => this.formatRate(this.reviewedRate()));
+  readonly rateLabel = computed(() => {
+    const rate = this.detail()?.proposedHourlyRate;
+    return typeof rate === 'number' && Number.isInteger(rate) && rate >= 100 && rate <= 500
+      ? this.formatRate(rate)
+      : null;
+  });
 
   readonly isLiveAdmin = computed(() => !this.session.previewRole() && this.session.hasRole(['admin']));
   readonly canPublish = computed(() => {
     const c = this.detail();
-    return !!c && c.teacherApproved && c.teacherPublished && c.teacherActive && c.subjects.length > 0;
+    return !!c && c.status === 'Draft' && !!this.rateLabel() && c.teacherApproved && c.teacherPublished && c.teacherActive && c.subjects.length > 0;
   });
+
+  private formatRate(rate: number | undefined): string {
+    return rate === undefined ? '' : `LKR ${rate} per hour, per student`;
+  }
 
   private classId = '';
 
@@ -157,15 +173,18 @@ export class ClassDetailComponent implements OnInit {
   }
 
   openPubDialog(publish: boolean): void {
+    if (!this.isLiveAdmin() || (publish && !this.canPublish())) return;
+    this.reviewedRate.set(publish ? this.detail()?.proposedHourlyRate ?? undefined : undefined);
     this.targetPublish.set(publish);
     this.dialogErr.set('');
     this.dialogOpen.set(true);
   }
 
   submitPub(reason: string): void {
+    if (!this.dialogOpen() || this.busy() || !this.isLiveAdmin()) return;
     this.busy.set(true);
     this.dialogErr.set('');
-    this.api.setClassPublication(this.classId, this.targetPublish(), reason).subscribe({
+    this.api.setClassPublication(this.classId, this.targetPublish(), reason, this.reviewedRate()).subscribe({
       next: () => {
         this.busy.set(false);
         this.dialogOpen.set(false);

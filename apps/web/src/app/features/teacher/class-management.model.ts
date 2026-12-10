@@ -6,6 +6,7 @@ import { validLocalDate } from './teacher-account.model';
 export const AL_CLASS_GRADES: readonly string[] = ['Grade 12', 'Grade 13'];
 
 export interface ClassFields {
+  proposedHourlyRate?: number;
   title: string;
   grade: string;
   stream: string;
@@ -84,7 +85,9 @@ export function validClass(value: unknown): value is ClassFields {
     AL_CLASS_GRADES.includes(v.grade) &&
     !!teachingStreams.find((s) => s.name === v.stream && s.subjects.includes(v.subject)) &&
     ['Tamil', 'English', 'Sinhala'].includes(v.medium) &&
-    validCapacity(v.capacity)
+    validCapacity(v.capacity) &&
+    (v.proposedHourlyRate === undefined ||
+      (Number.isInteger(v.proposedHourlyRate) && v.proposedHourlyRate >= 100 && v.proposedHourlyRate <= 500))
   );
 }
 export function validBatchFields(value: BatchFields): boolean {
@@ -201,6 +204,7 @@ export function classBundle(value: unknown, ownerKey: string): ClassDraftBundle 
       medium: o.medium,
       description: o.description,
       capacity: Number(o.capacity),
+      proposedHourlyRate: o.proposedHourlyRate,
     })),
     batches: v.batches.map((b) => ({
       localId: b.localId,
@@ -234,6 +238,7 @@ export function classBundle(value: unknown, ownerKey: string): ClassDraftBundle 
 }
 /** Internal read presentation contract only; no production status enums/endpoints are asserted. */
 export interface ConfirmedClass {
+  proposedHourlyRate?: number;
   ownerId: string;
   serverReference: string;
   version: string;
@@ -323,6 +328,7 @@ export function confirmedClasses(value: unknown, owner: string): ConfirmedClass[
       title: v.title,
       statusLabel: v.statusLabel,
       pricingText: v.pricingText,
+      proposedHourlyRate: v.proposedHourlyRate,
       batches,
     });
   }

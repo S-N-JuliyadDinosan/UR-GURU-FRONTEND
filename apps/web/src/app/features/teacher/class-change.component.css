@@ -2,11 +2,11 @@
   display: block;
   min-width: 0;
   margin: 24px 0;
-  color: #10234a;
+  color: #092f31;
 }
 .change-panel {
   padding: clamp(16px, 3vw, 28px);
-  border: 1px solid #d6e4f5;
+  border: 1px solid #cde8e3;
   border-radius: 18px;
   background: #fff;
   overflow-wrap: anywhere;
@@ -41,7 +41,7 @@ h3 {
 .state {
   border-radius: 20px;
   padding: 8px 12px;
-  background: #edf4ff;
+  background: #eaf7f4;
   color: #254f95;
   font-size: 0.85rem;
 }
@@ -120,7 +120,7 @@ button {
 }
 button.secondary,
 .mode button {
-  color: #174591;
+  color: #00796b;
   background: #f4f8ff;
   border-color: #c5d8f5;
 }

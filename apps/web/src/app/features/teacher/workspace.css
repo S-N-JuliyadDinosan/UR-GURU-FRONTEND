@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #10234a;
+  color: #092f31;
 }
 h1 {
   margin: 10px 0 18px;
@@ -20,7 +20,7 @@ h2 {
   min-width: 0;
   padding: clamp(16px, 3vw, 24px);
   background: white;
-  border: 1px solid #d6e4f5;
+  border: 1px solid #cde8e3;
   border-radius: 16px;
 }
 label {
@@ -35,7 +35,7 @@ textarea,
 select {
   width: 100%;
   min-width: 0;
-  border: 1px solid #b9cde4;
+  border: 1px solid #b5dcd5;
   border-radius: 9px;
   padding: 10px;
   background: white;
@@ -58,20 +58,21 @@ button,
   padding: 8px 13px;
   margin: 4px 6px 0 0;
   border-radius: 10px;
-  border: 1px solid #c6d7ec;
-  background: #f3f7ff;
-  color: #174591;
+  border: 1px solid #a8dbd2;
+  background: #eaf7f4;
+  color: #00796b;
   font: inherit;
   cursor: pointer;
   text-decoration: none;
 }
 button[type='submit'] {
-  background: #164bd9;
+  background: #00796b;
+  border-color: #00796b;
   color: white;
 }
 article {
   padding: 12px 0;
-  border-top: 1px solid #e3ebf6;
+  border-top: 1px solid #d8ede9;
   overflow-wrap: anywhere;
 }
 article strong,
@@ -80,7 +81,7 @@ article small {
 }
 p,
 small {
-  color: #495f7a;
+  color: #4b6e6d;
 }
 video,
 img {
@@ -90,7 +91,7 @@ img {
   margin-top: 8px;
 }
 :focus-visible {
-  outline: 3px solid #6394e4;
+  outline: 3px solid #5eead4;
   outline-offset: 2px;
 }
 [role='alert'] {

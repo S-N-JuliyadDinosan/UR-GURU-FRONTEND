@@ -8,7 +8,7 @@ dialog {
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
-  background: #10234a80;
+  background: #092f3180;
 }
 button {
   font: inherit;

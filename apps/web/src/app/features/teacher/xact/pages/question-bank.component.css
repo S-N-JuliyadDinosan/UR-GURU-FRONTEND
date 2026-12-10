@@ -8,7 +8,7 @@
   border: 1px solid #b9d5f3;
   border-radius: 22px;
   background: #f6f9ff;
-  color: #10234a;
+  color: #092f31;
   overflow-wrap: anywhere;
 }
 header {
@@ -50,7 +50,7 @@ select {
   width: 100%;
   min-width: 0;
   background: #fff;
-  color: #10234a;
+  color: #092f31;
 }
 button {
   cursor: pointer;

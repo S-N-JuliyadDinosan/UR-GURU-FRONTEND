@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-width: 0;
-  color: #10234a;
+  color: #092f31;
 }
 header,
 .actions,
@@ -103,9 +103,9 @@ button,
   justify-content: center;
   min-height: 44px;
   padding: 12px 16px;
-  border: 1px solid #174bea;
+  border: 1px solid #00796b;
   border-radius: 10px;
-  background: #174bea;
+  background: #00796b;
   color: #fff;
   font: inherit;
   font-weight: 650;
@@ -115,9 +115,9 @@ button,
   max-width: 100%;
 }
 .secondary {
-  background: #f4f8ff;
-  color: #174591;
-  border-color: #bfd3f2;
+  background: #f2fbf9;
+  color: #00796b;
+  border-color: #b5dcd5;
 }
 button:disabled,
 select:disabled {

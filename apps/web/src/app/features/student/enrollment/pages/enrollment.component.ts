@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiClient } from '@ur/api/http/api-client.service';
@@ -30,17 +31,31 @@ interface PublicBatchDto {
 interface BatchPricingDto {
   id: string;
   batchName: string;
+  startsOn?: string;
+  sessionDates?: readonly BatchSessionDate[];
   pricing?: {
     isAvailable: boolean;
     currency: string | null;
     calculatedFee: number | null;
+    hourlyRate: number | null;
+    billableHours: number;
+    totalSessions: number;
+    periodStartsOn: string | null;
+    periodEndsOn: string | null;
   };
+}
+
+interface BatchSessionDate {
+  date: string;
+  startTime: string;
+  endTime: string;
+  timeZoneId: string;
 }
 
 @Component({
   selector: 'ur-student-enrollment',
   host: { '[class.payment-enrollment-step]': "step() === 'EN-02' || step() === 'EN-03'" },
-  imports: [RouterLink, TranslocoPipe],
+  imports: [DatePipe, RouterLink, TranslocoPipe],
   styleUrl: '../enrollment.styles.scss',
   template: `
     <div class="enrollment-page">
@@ -98,10 +113,34 @@ interface BatchPricingDto {
                     <span class="eb-choice-copy">
                       <strong>{{ b.batchName }}</strong>
                       <span>{{ b.status }} · Seats: {{ b.availableSeats ?? (b.capacity - (b.confirmedSeats ?? 0)) }} / {{ b.capacity }}</span>
+                      @if (b.startsOn) {
+                        <span>Starts {{ (b.startsOn + 'T00:00:00Z') | date:'EEEE, d MMM y':'UTC' }}</span>
+                      }
                     </span>
                   </button>
                 }
               </div>
+              @if (selectedBatchDetails(); as batch) {
+                <section class="eb-summary batch-schedule" aria-labelledby="batch-schedule-heading">
+                  <h3 id="batch-schedule-heading">Batch schedule</h3>
+                  @if (batch.startsOn) {
+                    <p>Start date: <strong>{{ (batch.startsOn + 'T00:00:00Z') | date:'EEEE, d MMM y':'UTC' }}</strong></p>
+                  }
+                  @if (selectedBatchFee(); as fee) {
+                    <p>Batch tuition: <strong>{{ fee }}</strong></p>
+                  }
+                  <ol>
+                    @for (session of batch.sessionDates ?? []; track $index) {
+                      <li>
+                        <strong>{{ (session.date + 'T00:00:00Z') | date:'EEEE, d MMM y':'UTC' }}</strong>
+                        <span>{{ session.startTime.slice(0, 5) }}–{{ session.endTime.slice(0, 5) }} · {{ session.timeZoneId }}</span>
+                      </li>
+                    } @empty {
+                      <li>No session dates are available for this batch.</li>
+                    }
+                  </ol>
+                </section>
+              }
             } @else if (classIdParam()) {
               @if (!loading() && !loadError()) {
                 <p class="eb-summary" role="status">{{ 'enrollment.noAvailableBatches' | transloco }}</p>
@@ -175,6 +214,9 @@ interface BatchPricingDto {
               }
             </section>
 
+            @if (pricingError()) {
+              <p class="er-error" role="alert">{{ pricingError() }}</p>
+            }
             <button type="button" class="btn" [disabled]="!canContinue()" (click)="goToReview()">
               {{ 'enrollment.continueBtn' | transloco }}
             </button>
@@ -279,8 +321,20 @@ interface BatchPricingDto {
                     </svg>
                   </span>
                   <span>{{ 'enrollment.classFeeLabel' | transloco }}</span>
-                  <strong>{{ 'enrollment.classFeeValue' | transloco }}</strong>
+                  <strong>{{ classIdParam() ? selectedBatchFee() : ('enrollment.classFeeValue' | transloco) }}</strong>
                 </div>
+                @if (classIdParam() && selectedBatchPricing(); as price) {
+                  <div class="er-row">
+                    <span>Teaching time</span>
+                    <strong>{{ price.totalSessions }} sessions · {{ price.billableHours }} hours · {{ price.currency || 'LKR' }} {{ price.hourlyRate }}/hour</strong>
+                  </div>
+                  @if (price.periodStartsOn && price.periodEndsOn) {
+                    <div class="er-row">
+                      <span>Covered period</span>
+                      <strong>{{ price.periodStartsOn }} – {{ price.periodEndsOn }}</strong>
+                    </div>
+                  }
+                }
                 <div class="er-row">
                   <span class="er-row-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24">
@@ -294,7 +348,7 @@ interface BatchPricingDto {
               </div>
               <div class="er-total">
                 <span>{{ 'enrollment.totalEstimated' | transloco }}</span>
-                <strong>{{ 'enrollment.totalValue' | transloco }}</strong>
+                <strong>{{ classIdParam() ? selectedBatchFee() : ('enrollment.totalValue' | transloco) }}</strong>
               </div>
             </section>
 
@@ -311,7 +365,7 @@ interface BatchPricingDto {
               <p class="er-error" role="alert">{{ 'enrollment.consentRequired' | transloco }}</p>
             }
 
-            <button type="button" class="btn" (click)="confirmEnrollment()">
+            <button type="button" class="btn" [disabled]="!canContinue()" (click)="confirmEnrollment()">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="2" y="5" width="20" height="14" rx="2" />
                 <path d="M2 10h20m-6 5h3" />
@@ -384,11 +438,18 @@ export class EnrollmentPageComponent implements OnInit {
   readonly realBatch = computed(() =>
     this.realBatches().find((batch) => batch.id === this.batchIdParam()),
   );
-  readonly selectedBatchFee = signal<string | null>(null);
+  readonly selectedBatchPricing = signal<NonNullable<BatchPricingDto['pricing']> | null>(null);
+  readonly selectedBatchDetails = signal<BatchPricingDto | null>(null);
+  readonly selectedBatchFee = computed(() => {
+    const pricing = this.selectedBatchPricing();
+    return pricing ? `${pricing.currency ?? 'LKR'} ${pricing.calculatedFee}` : null;
+  });
+  readonly pricingError = signal('');
+  private pricingRequest = 0;
   readonly loading = signal(false);
   readonly loadError = signal('');
   readonly canContinue = computed(() =>
-    !this.classIdParam() || (!this.loading() && !this.loadError() && !!this.realBatch()),
+    !this.classIdParam() || (!this.loading() && !this.loadError() && !!this.realBatch() && !!this.selectedBatchPricing()),
   );
   readonly consent = signal<boolean>(false);
   readonly consentError = signal<boolean>(false);
@@ -403,6 +464,11 @@ export class EnrollmentPageComponent implements OnInit {
       this.batchIdParam.set(batchId);
       this.classDetail.set(null);
       this.realBatches.set([]);
+      this.pricingRequest++;
+      this.selectedBatchPricing.set(null);
+      this.selectedBatchDetails.set(null);
+      this.pricingError.set('');
+      this.consent.set(false);
       this.loading.set(false);
       this.loadError.set('');
       if (classId) this.loadClassAndBatches(classId);
@@ -426,7 +492,7 @@ export class EnrollmentPageComponent implements OnInit {
             if (this.classIdParam() !== classId) return;
             this.loading.set(false);
             this.realBatches.set(batches ?? []);
-            const batch = this.realBatch() ?? this.realBatches()[0];
+            const batch = this.realBatch();
             if (batch) this.selectRealBatch(batch.id);
             else this.batchIdParam.set(null);
           },
@@ -446,21 +512,31 @@ export class EnrollmentPageComponent implements OnInit {
   }
 
   selectRealBatch(batchId: string): void {
+    this.consent.set(false);
+    this.consentError.set(false);
     this.batchIdParam.set(batchId);
     this.loadBatchPricing(batchId);
   }
 
   private loadBatchPricing(batchId: string): void {
     if (!this.api) return;
+    const request = ++this.pricingRequest;
+    this.selectedBatchPricing.set(null);
+    this.selectedBatchDetails.set(null);
+    this.pricingError.set('');
     this.api.get<BatchPricingDto>(`/batches/${encodeURIComponent(batchId)}`).subscribe({
       next: (res) => {
+        if (request !== this.pricingRequest) return;
+        this.selectedBatchDetails.set(res ?? null);
         if (res?.pricing?.isAvailable && res.pricing.calculatedFee != null) {
-          this.selectedBatchFee.set(`${res.pricing.currency ?? 'LKR'} ${res.pricing.calculatedFee}`);
+          this.selectedBatchPricing.set(res.pricing);
         } else {
-          this.selectedBatchFee.set(null);
+          this.pricingError.set('Pricing is unavailable for this batch.');
         }
       },
-      error: () => {},
+      error: () => {
+        if (request === this.pricingRequest) this.pricingError.set('Could not load batch pricing.');
+      },
     });
   }
 

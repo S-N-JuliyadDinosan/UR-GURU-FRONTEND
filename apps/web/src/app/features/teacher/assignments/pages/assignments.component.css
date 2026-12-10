@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-width: 0;
-  color: #07173f;
+  color: #092f31;
 }
 header,
 .actions {
@@ -13,7 +13,7 @@ header,
 }
 .panel {
   background: white;
-  border: 1px solid #d9e7f7;
+  border: 1px solid #cde8e3;
   border-radius: 16px;
   padding: clamp(14px, 3vw, 24px);
 }
@@ -33,7 +33,7 @@ textarea {
   min-width: 0;
   width: 100%;
   min-height: 44px;
-  border: 1px solid #bfd1e9;
+  border: 1px solid #b5dcd5;
   border-radius: 10px;
   padding: 10px;
   font: inherit;
@@ -46,15 +46,21 @@ textarea {
 }
 button,
 .primary {
-  background: #0d47ff;
+  background: #00796b;
+  border: 1px solid #00796b;
   color: white;
   padding: 11px 16px;
   border-radius: 10px;
   font-weight: 700;
   text-decoration: none;
 }
+button:hover:not(:disabled),
+.primary:hover {
+  background: #00665a;
+  border-color: #00665a;
+}
 a {
-  color: #0733d8;
+  color: #00796b;
 }
 .table-wrap {
   overflow-x: auto;
@@ -73,7 +79,7 @@ caption {
 th,
 td {
   padding: 12px 8px;
-  border-bottom: 1px solid #e3ecf6;
+  border-bottom: 1px solid #d8ede9;
 }
 td,
 h2,
@@ -82,7 +88,7 @@ p {
 }
 
 .review-heading {
-  background: #ecf3ff;
+  background: #eaf7f4;
   padding: 20px;
   border-radius: 12px;
 }

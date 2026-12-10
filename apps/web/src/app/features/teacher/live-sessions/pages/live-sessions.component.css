@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-width: 0;
-  color: #10234a;
+  color: #092f31;
 }
 .page-heading {
   display: flex;
@@ -182,7 +182,7 @@ button,
 }
 .secondary {
   background: #f4f8ff;
-  color: #174591;
+  color: #00796b;
   border-color: #bfd3f2;
 }
 .danger {

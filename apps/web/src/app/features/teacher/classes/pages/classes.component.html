@@ -74,6 +74,17 @@
         pattern=".*\S.*"
       ></textarea>
     </label>
+    <fieldset class="class-pricing">
+      <legend>Class pricing</legend>
+      <label for="tutor-hourly-rate">Hourly rate per student (LKR 100–500)</label>
+      <input id="tutor-hourly-rate" type="range" min="100" max="500" step="1"
+        name="hourlyRateSlider" [ngModel]="draft.proposedHourlyRate ?? 300"
+        (ngModelChange)="draft.proposedHourlyRate = +$event" aria-describedby="tutor-commission-note" />
+      <label for="tutor-hourly-amount">Rate in LKR</label>
+      <input id="tutor-hourly-amount" type="number" min="100" max="500" step="1"
+        name="hourlyRateAmount" [(ngModel)]="draft.proposedHourlyRate" required />
+      <p id="tutor-commission-note">The proposed platform commission is 20% of tuition. The remaining 80% is your estimated share.</p>
+    </fieldset>
     @if (classes.error()) {
       <p role="alert">{{ classes.error() | tutorText }}</p>
     }

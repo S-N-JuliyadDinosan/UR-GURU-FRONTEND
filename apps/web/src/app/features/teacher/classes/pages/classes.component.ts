@@ -116,6 +116,7 @@ export class ClassesPageComponent implements OnDestroy {
       medium: this.tutor.teachingMedia()[0] ?? '',
       description: '',
       capacity: 20,
+      proposedHourlyRate: 300,
     };
   }
   private fields(row: ClassFields): ClassFields {
@@ -127,6 +128,7 @@ export class ClassesPageComponent implements OnDestroy {
       medium: row.medium,
       description: row.description,
       capacity: row.capacity,
+      proposedHourlyRate: row.proposedHourlyRate,
     };
   }
   protected dirty(): boolean {

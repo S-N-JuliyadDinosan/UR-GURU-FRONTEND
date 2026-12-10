@@ -22,7 +22,7 @@
   }
   @if (application.snapshot(); as record) {
     @if (record.submittedAt) {
-      <p>{{ 'Submitted date' | tutorText }}: {{ record.submittedAt }}</p>
+      <p class="application-detail"><strong>{{ 'Submitted date' | tutorText }}</strong>: {{ record.submittedAt }}</p>
     }
     @if (record.teacherMessage) {
       <section class="notice">
@@ -31,8 +31,8 @@
       </section>
     }
     @for (item of record.evidence; track item.reference) {
-      <p>
-        {{ item.category | tutorText }} ·
+      <p class="application-detail">
+        <strong>{{ item.category | tutorText }}</strong> ·
         {{
           (item.review === 'accepted'
             ? 'Evidence accepted by review'
@@ -226,6 +226,9 @@
       }}</a>
     </section>
   }
+  @if (dashboardAccessError()) {
+    <p class="error" role="alert">{{ 'Dashboard access could not be refreshed. Sign in again and retry.' | tutorText }}</p>
+  }
   <div class="actions">
     @if (summaryMode()) {
       <a class="cancel-link" routerLink="/teacher/portal" [queryParams]="{ step: 'qualifications' }">
@@ -233,9 +236,11 @@
       </a>
     }
     @if (application.snapshot()?.state === 'approved') {
-      <a routerLink="/teacher/dashboard">{{ 'Dashboard' | tutorText }}</a>
+      <button type="button" [disabled]="openingDashboard()" (click)="openDashboard()">
+        {{ 'Dashboard' | tutorText }}
+      </button>
     }
-    <a routerLink="/teacher/profile">{{ 'Edit profile' | tutorText }}</a>
+    <a class="edit-application-profile" routerLink="/teacher/profile">{{ 'Edit profile' | tutorText }}</a>
     @if (summaryMode()) {
       <button
         class="access-primary"
